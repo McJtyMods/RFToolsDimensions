@@ -125,6 +125,10 @@ public class WorkbenchTileEntity extends GenericTileEntity {
     }
 
     private boolean createDimlet() {
+        if (!items.getStackInSlot(SLOT_OUTPUT).isEmpty()) {
+            return false;
+        }
+
         ItemStack emptyDimlet = items.getStackInSlot(SLOT_EMPTY_DIMLET);
         ItemStack memoryPart = items.getStackInSlot(SLOT_MEMORY_PART);
         ItemStack energyPart = items.getStackInSlot(SLOT_ENERGY_PART);
@@ -169,7 +173,7 @@ public class WorkbenchTileEntity extends GenericTileEntity {
         items.decrStackSize(SLOT_MEMORY_PART, 1);
         items.decrStackSize(SLOT_ENERGY_PART, 1);
         items.decrStackSize(SLOT_ESSENCE, 1);
-        for (int i = SLOT_PATTERN; i <= SLOT_PATTERN + PATTERN_DIM * PATTERN_DIM; i++) {
+        for (int i = SLOT_PATTERN; i < SLOT_PATTERN + PATTERN_DIM * PATTERN_DIM; i++) {
             items.decrStackSize(i, 1);
         }
         items.setStackInSlot(SLOT_OUTPUT, dimletStack);

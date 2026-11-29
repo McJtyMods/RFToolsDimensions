@@ -1,12 +1,11 @@
 package mcjty.rftoolsdim.dimension.data;
 
-import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import mcjty.lib.varia.LevelTools;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.compat.LostCityCompat;
+import mcjty.rftoolsdim.compat.RFToolsUtilityCompat;
 import mcjty.rftoolsdim.dimension.DimensionRegistry;
-import mcjty.rftoolsdim.dimension.TimeType;
 import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
 import mcjty.rftoolsdim.dimension.biomes.RFTBiomeProvider;
 import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
@@ -20,7 +19,6 @@ import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager;
 import mcjty.rftoolsdim.tools.Primes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,10 +27,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.SurfaceRules;
@@ -46,6 +45,7 @@ import javax.annotation.Nullable;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages runtime handling of a dimension. That includes the compiled descriptors and creation of dimensions
@@ -56,7 +56,7 @@ public class DimensionCreator {
 
     // This information can be used by the dimension builder to place the matter receiver if it can't find the commandblock
     // (because it may be overwritten by other things)
-    private final Map<ResourceLocation, Integer> platformHeightMap = new HashMap<>();
+    private final Map<ResourceLocation, Integer> platformHeightMap = new ConcurrentHashMap<>();
 
     // A transient map containing dimension names that are being created (with a timestamp). It's up to the
     // dimension builder to keep this up to date
@@ -78,6 +78,12 @@ public class DimensionCreator {
     public void clear() {
         platformHeightMap.clear();
         compiledDescriptorMap.clear();
+    }
+
+    public void clearDimension(ResourceLocation id) {
+        platformHeightMap.remove(id);
+        compiledDescriptorMap.remove(id);
+        reservedDimensionNames.remove(id.getPath());
     }
 
     /**
@@ -132,101 +138,129 @@ public class DimensionCreator {
         return world;
     }
 
-    // Check if a given name is available for making a dimension
-    // If pos is null we don't check on position
-    public boolean isNameAvailable(Level world, @Nullable BlockPos pos, String name) {
-        long currentTime = System.currentTimeMillis();
-        ReservedName reservedName = reservedDimensionNames.get(name);
-        if (reservedName != null) {
-            // We wait at least 10 seconds before freeing a reserved name
-            if (currentTime < reservedName.reservationTime + 10000) {
-                if (!reservedName.pos.equals(pos) || !reservedName.world.equals(world.dimension())) {
-                    return false;
-                }
+    public void releaseReservedName(Level world, BlockPos pos, String name) {
+        var reserved = reservedDimensionNames.get(name);
+        if (reserved != null && reserved.pos().equals(pos) && reserved.world().equals(world.dimension())) {
+            reservedDimensionNames.remove(name);
+        }
+        var id = dimensionId(name);
+        if (id != null) {
+            platformHeightMap.remove(id);
+        }
+    }
+
+    @Nullable
+    public String getNameError(Level world, @Nullable BlockPos pos, String name) {
+        ResourceLocation id = dimensionId(name);
+        if (id == null) {
+            return "Invalid dimension name: " + name;
+        }
+        var reserved = reservedDimensionNames.get(name);
+        if (reserved != null && System.currentTimeMillis() < reserved.reservationTime() + 10000
+                && (!reserved.pos().equals(pos) || !reserved.world().equals(world.dimension()))) {
+            return "Another Dimension Builder is using the name " + name + ".";
+        }
+
+        var server = world.getServer();
+        var key = LevelTools.getId(id);
+        if (PersistantDimensionManager.get(world).getData(id) != null || DynamicDimensionManager.isRegistered(server, key)) {
+            return "A dimension named " + id + " already exists.";
+        }
+        return DynamicDimensionManager.hasRetainedFiles(server, key) ? DynamicDimensionManager.retainedFilesMessage(id) : null;
+    }
+
+    @Nullable
+    private static ResourceLocation dimensionId(String name) {
+        for (String segment : name.split("/", -1)) {
+            if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) {
+                return null;
+            }
+        }
+        return ResourceLocation.tryParse(RFToolsDim.MODID + ":" + name);
+    }
+
+    public ServerLevel createWorld(Level world, String name, long seed, DimensionDescriptor descriptor,
+                                   DimensionDescriptor randomizedDescriptor, UUID owner, boolean createReceiver) {
+        ResourceLocation id = dimensionId(name);
+        if (id == null) {
+            throw new IllegalArgumentException("Invalid dimension name: " + name);
+        }
+        var manager = PersistantDimensionManager.get(world);
+        if (manager.getData(id) != null || manager.getData(descriptor) != null) {
+            throw new IllegalStateException("A dimension already uses the name or dimlets for " + id + ".");
+        }
+
+        CompiledDescriptor compiled = new CompiledDescriptor();
+        try {
+            compiled.compile(descriptor, randomizedDescriptor);
+        } catch (DescriptorError error) {
+            throw new IllegalArgumentException(error.getMessage(), error);
+        }
+        compiled.complete();
+        TerrainType terrain = compiled.getTerrainType();
+        if (terrain == null) {
+            throw new IllegalArgumentException("No terrain is available for " + id + ".");
+        }
+
+        var server = world.getServer();
+        var registries = server.registryAccess();
+        var biomes = registries.registryOrThrow(Registries.BIOME);
+        for (ResourceLocation biome : compiled.getBiomes()) {
+            if (!biomes.containsKey(biome)) {
+                throw new IllegalArgumentException("Biome " + biome + " is missing. Restore its mod or datapack, or replace the dimlet.");
             }
         }
 
-        ResourceLocation id = new ResourceLocation(RFToolsDim.MODID, name);
+        var settings = new DimensionSettings(seed, descriptor, randomizedDescriptor, id, compiled);
+        var dimensionType = terrain == TerrainType.CAVERN ? DimensionRegistry.CAVERN_ID : compiled.getTimeType().getDimensionType();
+        var type = registries.registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, dimensionType));
+        var preset = registries.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(terrain.getNoiseSettings());
+        var generator = new RFToolsChunkGenerator(
+                getStructures(server, settings),
+                new RFTBiomeProvider(registries.registryOrThrow(Registries.WORLD_PRESET).asLookup(), biomes.asLookup(), settings),
+                seed, Holder.direct(adapt(preset, settings)), settings
+        );
+        generator.featuresPerStep.get();
 
-        PersistantDimensionManager mgr = PersistantDimensionManager.get(world);
-        DimensionData data = mgr.getData(id);
-        return data == null;
+        var key = LevelTools.getId(id);
+        long sky = compiled.getSkyDimletTypes();
+        if (sky == 0 && terrain == TerrainType.CAVERN) {
+            sky = SkyDimletType.BLACK.getMask() | SkyDimletType.BLACKFOG.getMask();
+        }
+        var data = new DimensionData(id, descriptor, randomizedDescriptor, owner, sky);
+
+        return DynamicDimensionManager.createLevel(server, key, new LevelStem(type, generator), level -> {
+            if (compiled.getAttributeTypes().contains(AttributeType.CITIES) && LostCityCompat.hasLostCities()) {
+                LostCityCompat.registerDimension(key, LostCityCompat.getProfile(terrain));
+            }
+            if (createReceiver && RFToolsUtilityCompat.teleportationManager != null) {
+                placeMatterReceiver(level, name);
+            }
+            manager.register(data);
+        });
     }
 
-    // Check if a given dimlet descriptor is available for making a new dimension
-    public boolean isDescriptorAvailable(Level world, DimensionDescriptor descriptor) {
-        PersistantDimensionManager mgr = PersistantDimensionManager.get(world);
-        DimensionData data = mgr.getData(descriptor);
-        return data == null;
+    private void placeMatterReceiver(ServerLevel world, String name) {
+        // Read the spawn chunk before looking up the recorded platform height.
+        for (int y = world.getMaxBuildHeight() - 10; y > world.getMinBuildHeight(); y--) {
+            var pos = new BlockPos(8, y, 8);
+            if (world.getBlockState(pos).is(Blocks.COMMAND_BLOCK)) {
+                requireReceiver(world, pos, name);
+                return;
+            }
+        }
+        int y = Mth.clamp(getPlatformHeight(world.dimension().location()), world.getMinBuildHeight(), world.getMaxBuildHeight() - 3);
+        var pos = new BlockPos(8, y, 8);
+        requireReceiver(world, pos, name);
+        world.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        world.setBlockAndUpdate(pos.above(2), Blocks.AIR.defaultBlockState());
     }
 
-    public ServerLevel createWorld(Level world, String name, long seed,
-                                   DimensionDescriptor descriptor, DimensionDescriptor randomizedDescriptor,
-                                   UUID owner) {
-        ResourceLocation id = new ResourceLocation(RFToolsDim.MODID, name);
-
-        PersistantDimensionManager mgr = PersistantDimensionManager.get(world);
-        DimensionData data = mgr.getData(id);
-        if (data != null) {
-            RFToolsDim.setup.getLogger().error("There is already a dimension with this id: " + name);
-            throw new RuntimeException("There is already a dimension with this id: " + name);
+    private void requireReceiver(ServerLevel world, BlockPos pos, String name) {
+        var manager = RFToolsUtilityCompat.teleportationManager;
+        if (!manager.createReceiver(world, pos, name, -1) || !name.equals(manager.getReceiverName(world, pos))) {
+            throw new IllegalStateException("Could not place the Matter Receiver for " + name + ".");
         }
-
-        data = mgr.getData(descriptor);
-        if (data != null) {
-            RFToolsDim.setup.getLogger().error("There is already a dimension with this descriptor: " + name);
-            throw new RuntimeException("There is already a dimension with this descriptor: " + name);
-        }
-
-        randomizedDescriptor.log("Attempting to create dimension:");
-
-        CompiledDescriptor compiledDescriptor = new CompiledDescriptor();
-        try {
-            compiledDescriptor.compile(descriptor, randomizedDescriptor);
-        } catch (DescriptorError error) {
-            RFToolsDim.setup.getLogger().error("Error compiling dimension descriptor: " + error.getMessage());
-            throw new RuntimeException("Error compiling dimension descriptor: " + error.getMessage());
-        }
-        compiledDescriptor.complete();
-        compiledDescriptor.log("Compiled Descriptor:");
-        TerrainType terrainType = compiledDescriptor.getTerrainType();
-        DimensionSettings settings = new DimensionSettings(seed, descriptor.compact(), randomizedDescriptor.compact());
-        TimeType timeType = compiledDescriptor.getTimeType();
-
-        ResourceKey<Level> key = LevelTools.getId(id);
-
-        if (settings.getCompiledDescriptor().getAttributeTypes().contains(AttributeType.CITIES) && LostCityCompat.hasLostCities()) {
-            LostCityCompat.registerDimension(key, LostCityCompat.getProfile(terrainType));
-        }
-
-        RegistryAccess registryAccess = world.getServer().registryAccess();
-        ResourceLocation dimensionType = timeType.getDimensionType();
-        if (terrainType == TerrainType.CAVERN) {
-            dimensionType = DimensionRegistry.CAVERN_ID;
-        }
-        Holder<DimensionType> type = registryAccess.registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, dimensionType));
-        ServerLevel result = DynamicDimensionManager.getOrCreateLevel(world.getServer(), key,
-                (server, registryKey) -> {
-                    var noiseGeneratorSettings = registryAccess.registryOrThrow(Registries.NOISE_SETTINGS);
-                    var noiseSettingsIn = noiseGeneratorSettings.getOrThrow(terrainType.getNoiseSettings());
-                    var noiseSettings = adapt(noiseSettingsIn, settings);
-
-                    ChunkGenerator generator = new RFToolsChunkGenerator(
-                            getStructures(server, settings),
-                            new RFTBiomeProvider(
-                                    registryAccess.registryOrThrow(Registries.WORLD_PRESET).asLookup(),
-                                    registryAccess.registryOrThrow(Registries.BIOME).asLookup(), settings),
-                            seed, Holder.direct(noiseSettings), settings);
-                    return new LevelStem(type, generator);
-                });
-
-        long skyDimletTypes = compiledDescriptor.getSkyDimletTypes();
-        if (skyDimletTypes == 0 && terrainType == TerrainType.CAVERN) {
-            skyDimletTypes = SkyDimletType.BLACK.getMask() | SkyDimletType.BLACKFOG.getMask(); // Use black as default in case of cavern world
-        }
-        data = new DimensionData(id, descriptor, randomizedDescriptor, owner, skyDimletTypes);
-        mgr.register(data);
-        return result;
     }
 
     public static ServerLevel getOverworld() {
@@ -308,29 +342,29 @@ public class DimensionCreator {
         }
     }
 
-    // Returns null on success, otherwise an error string
+    // Returns null on success, otherwise an error string.
     public String createDimension(Level world, String name, long seed, String filename, UUID owner) {
-        ResourceKey<Level> id = LevelTools.getId(new ResourceLocation(RFToolsDim.MODID, name));
-        if (world.getServer().getLevel(id) != null) {
-            return "Dimension already exists!";
+        String nameError = getNameError(world, null, name);
+        if (nameError != null) {
+            return nameError;
         }
-
-        DimensionDescriptor descriptor = new DimensionDescriptor();
         if (!filename.endsWith(".json")) {
             filename += ".json";
         }
-        try(InputStream inputstream = RFToolsDim.class.getResourceAsStream("/data/rftoolsdim/rftdim/" + filename)) {
-            try(BufferedReader br = new BufferedReader(new InputStreamReader(inputstream, StandardCharsets.UTF_8))) {
-                JsonParser parser = new JsonParser();
-                JsonElement element = parser.parse(br);
-                descriptor.read(element.getAsJsonArray());
+        try (InputStream resource = RFToolsDim.class.getResourceAsStream("/data/rftoolsdim/rftdim/" + filename)) {
+            if (resource == null) {
+                return "Unknown dimension descriptor " + filename + ".";
             }
-        } catch (IOException ex) {
-            throw new UncheckedIOException(ex);
+            var descriptor = new DimensionDescriptor();
+            try (var reader = new BufferedReader(new InputStreamReader(resource, StandardCharsets.UTF_8))) {
+                descriptor.read(JsonParser.parseReader(reader).getAsJsonArray());
+            }
+            createWorld(world, name, seed, descriptor, DimensionDescriptor.EMPTY, owner, false);
+            return null;
+        } catch (IOException | RuntimeException error) {
+            RFToolsDim.setup.getLogger().error("Could not create dimension {}", name, error);
+            return "Could not create dimension " + name + ". See the server log.";
         }
-
-        createWorld(world, name, seed, descriptor, DimensionDescriptor.EMPTY, owner);
-        return null;
     }
 
     public void registerPlatformHeight(ResourceLocation location, int floorHeight) {

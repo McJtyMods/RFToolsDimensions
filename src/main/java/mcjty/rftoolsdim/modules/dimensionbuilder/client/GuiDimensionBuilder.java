@@ -72,7 +72,15 @@ public class GuiDimensionBuilder extends GenericGuiContainer<DimensionBuilderTil
         int pct = tileEntity.getBuildPercentage();
         int error = tileEntity.getErrorMode();
 
-        if (error == DimensionBuilderTileEntity.ERROR_NOOWNER) {
+        error1.tooltips();
+        error2.tooltips();
+        if (error == DimensionBuilderTileEntity.ERROR_CREATION && tileEntity != null) {
+            error1.text("Build error");
+            error2.text("Hover here");
+            error1.tooltips(tileEntity.getCreationError());
+            error2.tooltips(tileEntity.getCreationError());
+            percentage.text("");
+        } else if (error == DimensionBuilderTileEntity.ERROR_NOOWNER) {
             error1.text("Builder has");
             error2.text("no owner!");
             percentage.text("");

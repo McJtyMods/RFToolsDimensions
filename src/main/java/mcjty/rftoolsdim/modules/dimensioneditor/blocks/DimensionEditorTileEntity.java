@@ -21,9 +21,9 @@ import mcjty.lib.varia.Tools;
 import mcjty.rftoolsbase.tools.ManualHelper;
 import mcjty.rftoolsdim.compat.RFToolsUtilityCompat;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
-import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
 import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager;
 import mcjty.rftoolsdim.modules.dimensionbuilder.blocks.DimensionBuilderTileEntity;
+import mcjty.rftoolsdim.modules.dimensionbuilder.items.RealizedDimensionTab;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorConfig;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorModule;
 import mcjty.rftoolsdim.modules.dimlets.data.*;
@@ -158,10 +158,6 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
 
         if (ticksLeft == -1) {
             // We were not injecting. Start now.
-            String dimension = dimensionItemStack.getOrCreateTag().getString("dimension");
-            ResourceLocation id = new ResourceLocation(dimension);
-            DimensionData data = PersistantDimensionManager.get(level).getData(id);
-
             if (false) { // @todo 1.16 dimensionManager.getDimensionInformation(id).isCheater()) {
                 ticksCost = 1;
                 rfPerTick = 0;
@@ -194,8 +190,12 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
 
                 ticksLeft--;
                 if (ticksLeft <= 0) {
-                    String dimension = dimensionItemStack.getOrCreateTag().getString("dimension");
-                    ResourceLocation id = new ResourceLocation(dimension);
+                    DimensionData data = RealizedDimensionTab.getBoundDimension(level, dimensionItemStack);
+                    if (data == null) {
+                        stopInjecting();
+                        return;
+                    }
+                    ResourceLocation id = data.getId();
 
                     if (isMatterReceiver(injectableItemStack)) {
                         ServerLevel dimWorld = LevelTools.getLevel(level, LevelTools.getId(id));
@@ -225,7 +225,9 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
                             }
                         }
                     } else if (isTNT(injectableItemStack)) {
-                        safeDeleteDimension(id, dimensionItemStack);
+                        retireDimension(data, dimensionItemStack);
+                        stopInjecting();
+                        return;
                     } else {
                         DimletKey key = DimletTools.getDimletKey(injectableItemStack);
                         // @todo 1.16
@@ -246,37 +248,20 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         setState();
     }
 
-    private void safeDeleteDimension(ResourceLocation id, ItemStack dimensionTab) {
-        DimensionData data = PersistantDimensionManager.get(level).getData(id);
-        if (data == null) {
-            return;
-        }
-        ServerLevel dimension = LevelTools.getLevel(this.level, id);
-        int chunks = dimension.getChunkSource().chunkMap.size();
-        if (chunks > 0) {
-            // Dimension is still loaded. Do nothing.
-            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "Dimension cannot be deleted. It is still in use!", 10);
-            return;
-        }
-        if (data.getOwner() != null) {
-            if (getOwnerUUID() == null) {
-                Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "This machine has no proper owner and cannot delete dimensions!", 10);
-                return;
+    private void retireDimension(DimensionData data, ItemStack dimensionTab) {
+        DynamicDimensionManager.requestRetirement(level.getServer(), data.getId(), false, result -> {
+            if (!isRemoved()) {
+                if (result.success() && items.getStackInSlot(SLOT_DIMENSIONTARGET) == dimensionTab) {
+                    items.decrStackSize(SLOT_INJECTINPUT, 1);
+                    var tag = dimensionTab.getOrCreateTag();
+                    tag.remove("dimension");
+                    tag.putInt("ticksLeft", tag.getInt("tickCost"));
+                    RealizedDimensionTab.setDimensionInstance(dimensionTab, null);
+                    setChanged();
+                }
+                Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), result.message(), 10);
             }
-            if (!getOwnerUUID().equals(data.getOwner())) {
-                Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "This machine's owner differs from the dimensions owner!", 10);
-                return;
-            }
-            RFToolsUtilityCompat.teleportationManager.removeReceiverDestinations(level, LevelTools.getId(id));
-            PersistantDimensionManager mgr = PersistantDimensionManager.get(level);
-            mgr.forget(id);
-            DynamicDimensionManager.markDimensionForUnregistration(level.getServer(), LevelTools.getId(id));
-            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "Removed dimension '" + id.toString() + "'!", 10);
-
-            dimensionTab.getTag().remove("dimension");
-            int tickCost = dimensionTab.getTag().getInt("tickCost");
-            dimensionTab.getTag().putInt("ticksLeft", tickCost);
-        }
+        });
     }
 
     private int findGoodReceiverLocation(Level dimWorld) {
@@ -348,12 +333,10 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
             return ItemStack.EMPTY;
         }
 
-        String dimension = dimensionStack.getOrCreateTag().getString("dimension");
-        ResourceLocation id = new ResourceLocation(dimension);
-        DimensionData data = PersistantDimensionManager.get(level).getData(id);
+        DimensionData data = RealizedDimensionTab.getBoundDimension(level, dimensionStack);
 
         if (data == null) {
-            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "Not a valid dimension!", 10);
+            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "This dimension tab is no longer linked to a dimension.", 10);
             return ItemStack.EMPTY;
         }
         if (getOwnerUUID() != null && getOwnerUUID().equals(data.getOwner())) {
@@ -379,9 +362,7 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
             return ItemStack.EMPTY;
         }
 
-        String dimension = itemStack.getOrCreateTag().getString("dimension");
-        ResourceLocation id = new ResourceLocation(dimension);
-        DimensionData data = PersistantDimensionManager.get(level).getData(id);
+        DimensionData data = RealizedDimensionTab.getBoundDimension(level, itemStack);
         if (data == null) {
             // Not a valid dimension.
             stopInjecting();

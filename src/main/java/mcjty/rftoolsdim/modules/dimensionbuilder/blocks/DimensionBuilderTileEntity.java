@@ -17,7 +17,6 @@ import mcjty.lib.tileentity.TickingTileEntity;
 import mcjty.lib.varia.Sync;
 import mcjty.rftoolsbase.tools.ManualHelper;
 import mcjty.rftoolsdim.RFToolsDim;
-import mcjty.rftoolsdim.compat.RFToolsUtilityCompat;
 import mcjty.rftoolsdim.dimension.data.DimensionCreator;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
 import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
@@ -26,16 +25,15 @@ import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
 import mcjty.rftoolsdim.dimension.power.PowerHandler;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderConfig;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
+import mcjty.rftoolsdim.modules.dimensionbuilder.items.RealizedDimensionTab;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.util.Lazy;
 
@@ -52,6 +50,11 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
     @GuiValue
     private int errorMode = 0;
 
+    @GuiValue
+    private String creationError = "";
+
+    private ItemStack failedTab = ItemStack.EMPTY;
+
     public static final int SLOT_DIMENSION_TAB = 0;
 
     public static final Lazy<ContainerFactory> CONTAINER_FACTORY = Lazy.of(() -> new ContainerFactory(1)
@@ -62,6 +65,11 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
     @Cap(type = CapType.ITEMS_AUTOMATION)
     private final GenericItemHandler items = GenericItemHandler.create(this, CONTAINER_FACTORY)
             .itemValid((slot, stack) -> isRealizedTab(stack))
+            .onUpdate((slot, stack) -> {
+                if (stack.isEmpty()) {
+                    failedTab = ItemStack.EMPTY;
+                }
+            })
             .build();
 
     @Cap(type = CapType.ENERGY)
@@ -87,6 +95,7 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
     public static final short ERROR_NOOWNER = -1;
     public static final short ERROR_TOOMANYDIMENSIONS = -2;
     public static final short ERROR_COLLISION = -3;
+    public static final short ERROR_CREATION = -4;
 
 
     public DimensionBuilderTileEntity(BlockPos pos, BlockState state) {
@@ -137,8 +146,12 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
 
     @Override
     public void tickServer() {
-        CompoundTag tagCompound = hasTab();
-        if (tagCompound == null) {
+        CompoundTag tab = hasTab();
+        ItemStack stack = items.getStackInSlot(SLOT_DIMENSION_TAB);
+        if (tab == null) {
+            failedTab = ItemStack.EMPTY;
+            errorMode = OK;
+            creationError = "";
             setState(-1);
             return;
         }
@@ -148,147 +161,85 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
             return;
         }
 
-        int ticksLeft = tagCompound.getInt("ticksLeft");
-        if (ticksLeft > 0) {
-            ticksLeft = createDimensionTick(tagCompound, ticksLeft);
-        } else {
-            maintainDimensionTick(tagCompound);
+        if (tab.contains("dimension")) {
+            maintainDimensionTick(stack);
+            setState(0);
+        } else if (failedTab != stack) {
+            errorMode = OK;
+            creationError = "";
+            setState(createDimensionTick(stack, tab));
         }
-
-        setState(ticksLeft);
     }
 
-    private void maintainDimensionTick(CompoundTag tagCompound) {
-        if (tagCompound.contains("dimension")) {
-            String dimension = tagCompound.getString("dimension");
-            ResourceLocation id = new ResourceLocation(dimension);
-            DimensionData data = PersistantDimensionManager.get(level).getData(id);
-            if (data == null) {
-                return;
-            }
-            long rf = energyStorage.getEnergy();
-
-            long energy = data.getEnergy();
-            long maxEnergy = PowerHandler.calculateMaxDimensionPower(id, level) - energy;
-            if (rf > maxEnergy) {
-                rf = maxEnergy;
-            }
-            energyStorage.consumeEnergy(rf);
-            data.setEnergy(level, energy + rf);
-            PersistantDimensionManager.get(level).save();
+    private void maintainDimensionTick(ItemStack stack) {
+        DimensionData data = RealizedDimensionTab.getBoundDimension(level, stack);
+        if (data == null || DimensionCreator.get().getCompiledDescriptor(level, data.getId()) == null) {
+            errorMode = ERROR_CREATION;
+            creationError = "This dimension tab is stale. Extract its dimlets in the Enscriber.";
+            return;
         }
+        errorMode = OK;
+        creationError = "";
+        long energy = data.getEnergy();
+        long rf = Math.min(energyStorage.getEnergy(), data.getMaxEnergy(level) - energy);
+        energyStorage.consumeEnergy(rf);
+        data.setEnergy(level, energy + rf);
+        PersistantDimensionManager.get(level).save();
     }
 
     private static final Random random = new Random();
 
-    private int createDimensionTick(CompoundTag tagCompound, int ticksLeft) {
-
-        // @todo 1.16
-//        if (GeneralConfiguration.dimensionBuilderNeedsOwner) {
-//            if (getOwnerUUID() == null) {
-//                // No valid owner so we don't build the dimension.
-//                errorMode = ERROR_NOOWNER;
-//                return ticksLeft;
-//            }
-//            if (GeneralConfiguration.maxDimensionsPerPlayer >= 0) {
-//                int tickCost = tagCompound.getInt("tickCost");
-//                if (ticksLeft == tickCost || ticksLeft < 5) {
-//                    // Check if we are allow to make the dimension.
-//                    RfToolsDimensionManager manager = RfToolsDimensionManager.getDimensionManager(getWorld());
-//                    int cnt = manager.countOwnedDimensions(getOwnerUUID());
-//                    if (cnt >= GeneralConfiguration.maxDimensionsPerPlayer) {
-//                        errorMode = ERROR_TOOMANYDIMENSIONS;
-//                        return ticksLeft;
-//                    }
-//                }
-//            }
-//        }
-        errorMode = OK;
-
-        // If we are creating a dimension we should reserve the name
-        String name = tagCompound.getString("name");
+    private int createDimensionTick(ItemStack stack, CompoundTag tab) {
+        String name = tab.getString("name");
+        int ticksLeft = Math.max(1, tab.getInt("ticksLeft"));
+        String nameError = DimensionCreator.get().getNameError(level, worldPosition, name);
+        if (nameError != null) {
+            errorMode = ERROR_CREATION;
+            creationError = nameError;
+            return ticksLeft;
+        }
         DimensionCreator.get().markReservedName(level, worldPosition, name);
 
-        int createCost = tagCompound.getInt("rfCreateCost");
-        float inf = infusableHandler.getInfusedFactor();
-        createCost = (int) (createCost * (2.0f - inf) / 2.0f);
-
-        if (isCheaterDimension(tagCompound) || (energyStorage.getEnergyStored() >= createCost)) {
-            if (!DimensionCreator.get().isNameAvailable(level, worldPosition, name)) {
-                // The name is not available. Stop building!
-                errorMode = ERROR_COLLISION;
-                setChanged();
-                return ticksLeft;
-            }
-
-            if (isCheaterDimension(tagCompound)) {
-                ticksLeft = 0;
-            } else {
-                energyStorage.consumeEnergy(createCost);
-                ticksLeft--;
-                if (random.nextFloat() < inf) {
-                    // Randomly reduce another tick if the device is infused.
-                    ticksLeft--;
-                    if (ticksLeft < 0) {
-                        ticksLeft = 0;
-                    }
-                }
-            }
-            tagCompound.putInt("ticksLeft", ticksLeft);
-            if (ticksLeft <= 0) {
-                String descriptorString = tagCompound.getString("descriptor");
-                DimensionDescriptor descriptor = new DimensionDescriptor();
-                descriptor.read(descriptorString);
-
-                DimensionDescriptor randomizedDescriptor = descriptor.createRandomizedDescriptor(random);
-
-                if (!DimensionCreator.get().isNameAvailable(level, worldPosition, name)) {
-                    // Error!
-                    errorMode = ERROR_COLLISION;
-                    setChanged();
-                    return 0;
-                }
-                if (!DimensionCreator.get().isDescriptorAvailable(level, descriptor)) {
-                    // Error!
-                    errorMode = ERROR_COLLISION;
-                    setChanged();
-                    return 0;
-                }
-
-                long seed = random.nextLong();
-                ServerLevel newworld = DimensionCreator.get().createWorld(this.level, name, seed, descriptor, randomizedDescriptor, getOwnerUUID());
-                ResourceLocation id = new ResourceLocation(RFToolsDim.MODID, name);
-                tagCompound.putString("dimension", id.toString());
-                CompiledDescriptor compiledDescriptor = DimensionCreator.get().getCompiledDescriptor(newworld);
-                tagCompound.putInt("rfMaintainCost", compiledDescriptor.getActualPowerCost());
-                setChanged();
-
-                placeMatterReceiver(newworld, name);
-            }
+        float infused = infusableHandler.getInfusedFactor();
+        int createCost = (int) (tab.getInt("rfCreateCost") * (2.0f - infused) / 2.0f);
+        if (energyStorage.getEnergyStored() < createCost) {
+            return ticksLeft;
         }
-        return ticksLeft;
-    }
-
-    private void placeMatterReceiver(ServerLevel newworld, String name) {
-        int y = newworld.getMaxBuildHeight() - 10;
-        while (y >= newworld.getMinBuildHeight() + 1) {
-            if (newworld.getBlockState(new BlockPos(8, y, 8)).getBlock() == Blocks.COMMAND_BLOCK) {
-                RFToolsUtilityCompat.createTeleporter(newworld, new BlockPos(8, y, 8), name);
-                return;
-            }
-            y--;
+        energyStorage.consumeEnergy(createCost);
+        ticksLeft = Math.max(0, ticksLeft - (random.nextFloat() < infused ? 2 : 1));
+        if (ticksLeft > 0) {
+            tab.putInt("ticksLeft", ticksLeft);
+            setChanged();
+            return ticksLeft;
         }
-        // It failed, the commandblock may have been overwritten. Luckily we recorded the height
-        // of the platform somewhere
-        int platformHeight = DimensionCreator.get().getPlatformHeight(newworld.dimension().location());
-        RFToolsUtilityCompat.createTeleporter(newworld, new BlockPos(8, platformHeight, 8), name);
-        newworld.setBlockAndUpdate(new BlockPos(8, platformHeight+1, 8), Blocks.AIR.defaultBlockState());
-        newworld.setBlockAndUpdate(new BlockPos(8, platformHeight+2, 8), Blocks.AIR.defaultBlockState());
-    }
 
-    private boolean isCheaterDimension(CompoundTag tag) {
-        // @todo 1.16
-        return false;
+        var descriptor = new DimensionDescriptor();
+        ServerLevel dimension;
+        try {
+            descriptor.read(tab.getString("descriptor"));
+            var randomized = descriptor.createRandomizedDescriptor(random);
+            dimension = DimensionCreator.get().createWorld(level, name, random.nextLong(), descriptor, randomized, getOwnerUUID(), true);
+        } catch (RuntimeException failure) {
+            failedTab = stack;
+            errorMode = ERROR_CREATION;
+            String message = failure.getMessage();
+            creationError = message == null ? "Dimension creation failed. See the server log." : message;
+            RFToolsDim.setup.getLogger().error("Could not create dimension {}", name, failure);
+            DimensionCreator.get().releaseReservedName(level, worldPosition, name);
+            ticksLeft = 1;
+            tab.putInt("ticksLeft", ticksLeft);
+            setChanged();
+            return ticksLeft;
+        }
+
+        DimensionData data = PersistantDimensionManager.get(level).getData(dimension.dimension().location());
+        int maintainCost = DimensionCreator.get().getCompiledDescriptor(dimension).getActualPowerCost();
+        tab.putString("dimension", data.getId().toString());
+        tab.putInt("ticksLeft", 0);
+        tab.putInt("rfMaintainCost", maintainCost);
+        RealizedDimensionTab.setDimensionInstance(stack, data);
+        setChanged();
+        return 0;
     }
 
     public OperationType getState() {
@@ -350,6 +301,10 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
 
     public int getErrorMode() {
         return errorMode;
+    }
+
+    public String getCreationError() {
+        return creationError;
     }
 
     public static boolean isRealizedTab(ItemStack stack) {

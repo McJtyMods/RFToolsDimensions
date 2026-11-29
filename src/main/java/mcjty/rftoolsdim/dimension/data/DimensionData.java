@@ -16,6 +16,7 @@ public class DimensionData implements IDimensionInformation {
     private final DimensionDescriptor descriptor;
     private final DimensionDescriptor randomizedDescriptor;
     private final UUID owner;
+    private final UUID instanceId;
     private final long skyDimletTypes;
     private long energy;
     private int activityProbes;
@@ -27,6 +28,7 @@ public class DimensionData implements IDimensionInformation {
         this.descriptor = descriptor;
         this.randomizedDescriptor = randomizedDescriptor;
         this.owner = owner;
+        this.instanceId = UUID.randomUUID();
         this.skyDimletTypes = skyDimletTypes;
         activityProbes = 0;
     }
@@ -44,6 +46,7 @@ public class DimensionData implements IDimensionInformation {
         }
         skyDimletTypes = tag.getLong("skytypes");
         activityProbes = tag.getInt("probes");
+        instanceId = tag.hasUUID("instance") ? tag.getUUID("instance") : null;
         if (tag.contains("owner")) {
             owner = tag.getUUID("owner");
         } else {
@@ -58,6 +61,9 @@ public class DimensionData implements IDimensionInformation {
         tag.putLong("energy", energy);
         tag.putLong("skytypes", skyDimletTypes);
         tag.putInt("probes", activityProbes);
+        if (instanceId != null) {
+            tag.putUUID("instance", instanceId);
+        }
         if (owner != null) {
             tag.putUUID("owner", owner);
         }
@@ -65,6 +71,10 @@ public class DimensionData implements IDimensionInformation {
 
     public ResourceLocation getId() {
         return id;
+    }
+
+    public UUID getInstanceId() {
+        return instanceId;
     }
 
     public DimensionDescriptor getDescriptor() {

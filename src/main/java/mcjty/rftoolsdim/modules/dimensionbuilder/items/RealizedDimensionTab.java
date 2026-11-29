@@ -35,8 +35,35 @@ import net.minecraftforge.server.ServerLifecycleHooks;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.List;
+import java.util.Objects;
 
 public class RealizedDimensionTab extends Item implements ITooltipSettings {
+
+    private static final String INSTANCE = "rftoolsdim_instance";
+
+    @Nullable
+    public static DimensionData getBoundDimension(Level world, ItemStack stack) {
+        var tag = stack.getTag();
+        if (tag == null) {
+            return null;
+        }
+        var id = tag.contains("dimension") ? ResourceLocation.tryParse(tag.getString("dimension")) : null;
+        var data = id == null ? null : PersistantDimensionManager.get(world).getData(id);
+        var instance = tag.hasUUID(INSTANCE) ? tag.getUUID(INSTANCE) : null;
+        return data != null && Objects.equals(data.getInstanceId(), instance) ? data : null;
+    }
+
+    public static void setDimensionInstance(ItemStack stack, @Nullable DimensionData data) {
+        writeInstance(stack.getOrCreateTag(), data);
+    }
+
+    private static void writeInstance(CompoundTag tag, @Nullable DimensionData data) {
+        if (data != null && data.getInstanceId() != null) {
+            tag.putUUID(INSTANCE, data.getInstanceId());
+        } else {
+            tag.remove(INSTANCE);
+        }
+    }
 
     public RealizedDimensionTab() {
         super(new Item.Properties().stacksTo(1));
@@ -48,10 +75,13 @@ public class RealizedDimensionTab extends Item implements ITooltipSettings {
         ItemStack stack = player.getItemInHand(hand);
         if ((!world.isClientSide) && player.isShiftKeyDown()) {
             CompoundTag tagCompound = stack.getTag();
+            if (tagCompound == null) {
+                return InteractionResultHolder.success(stack);
+            }
             Logging.message(player, tagCompound.getString("descriptor"));
             if (tagCompound.contains("dimension")) {
                 String dimension = tagCompound.getString("dimension");
-                DimensionData data = PersistantDimensionManager.get(world).getData(new ResourceLocation(dimension));
+                DimensionData data = getBoundDimension(world, stack);
                 if (data != null) {
                     player.displayClientMessage(ComponentFactory.literal(ChatFormatting.BLUE + "Energy: " + ChatFormatting.WHITE + data.getEnergy()), false);
                     DimensionDescriptor descriptor = data.getDescriptor();
@@ -59,11 +89,14 @@ public class RealizedDimensionTab extends Item implements ITooltipSettings {
                     player.displayClientMessage(ComponentFactory.literal("-----------------------------"), false);
                     DimensionDescriptor randomized = data.getRandomizedDescriptor();
                     randomized.dump(player);
+                } else {
+                    Logging.warn(player, "This dimension tab is no longer linked to a dimension.");
+                    return InteractionResultHolder.success(stack);
                 }
 
                 ResourceKey<Level> id = LevelTools.getId(dimension);
                 ServerLevel serverWorld = ServerLifecycleHooks.getCurrentServer().getLevel(id);
-                ChunkGenerator generator = serverWorld.getChunkSource().getGenerator();
+                ChunkGenerator generator = serverWorld == null ? null : serverWorld.getChunkSource().getGenerator();
                 if (generator instanceof RFToolsChunkGenerator) {
                     DimensionSettings settings = ((RFToolsChunkGenerator) generator).getDimensionSettings();
                     player.displayClientMessage(ComponentFactory.literal(ChatFormatting.BLUE + "Seed: " + ChatFormatting.WHITE + settings.getSeed()), false);
