@@ -9,7 +9,7 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import java.util.List;
 
 public interface IFeature {
-    boolean generate(WorldGenLevel reader, ChunkGenerator generator, RandomSource rand, BlockPos pos,
+    boolean generate(WorldGenLevel reader, ChunkGenerator generator, BlockPos pos,
                      List<BlockState> states, List<BlockState> liquids, long prime);
 
     static BlockState select(List<BlockState> states, RandomSource random) {

@@ -3,6 +3,10 @@ package mcjty.rftoolsdim.dimension.descriptor;
 import com.google.gson.*;
 import mcjty.lib.varia.ComponentFactory;
 import mcjty.rftoolsdim.RFToolsDim;
+import mcjty.rftoolsdim.dimension.features.FeatureType;
+import mcjty.rftoolsdim.dimension.terraintypes.AttributeType;
+import mcjty.rftoolsdim.dimension.terraintypes.StructureSelection;
+import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
@@ -136,18 +140,29 @@ public class DimensionDescriptor {
             DimletKey terrainDimlet = DimletDictionary.get().getRandomDimlet(DimletType.TERRAIN, random);
             if (terrainDimlet != null) {
                 addRandomDimlets(DimletType.BLOCK, randomized, random, Math.min(1, random.nextInt(5)-2));
-                addAttributeDimlets(randomized, random);
-                addFluidDimlets(randomized, random, 1);
+                TerrainType terrain = TerrainType.byName(terrainDimlet.key());
+                addAttributeDimlet(randomized, random, terrain);
+                boolean noOceans = has(dimlets, DimletType.ATTRIBUTE, AttributeType.NOOCEANS.getName())
+                        || has(randomized, DimletType.ATTRIBUTE, AttributeType.NOOCEANS.getName());
+                if (terrain != null && terrain.supportsOceans() && !noOceans && !has(dimlets, DimletType.FLUID)) {
+                    addFluidDimlets(randomized, random, 1);
+                }
                 randomized.add(terrainDimlet);
             }
         }
         if (!has(dimlets, DimletType.STRUCTURE)) {
             if (random.nextFloat() < .05) {
                 randomized.add(new DimletKey(DimletType.STRUCTURE, "none"));
-            } if (random.nextFloat() < .6) {
+            } else if (random.nextFloat() < .6) {
                 randomized.add(new DimletKey(DimletType.STRUCTURE, "default"));
             } else {
-                addRandomDimlets(DimletType.STRUCTURE, randomized, random, random.nextInt(4) + 1);
+                int count = random.nextInt(4) + 1;
+                for (int i = 0; i < count; i++) {
+                    var structure = DimletDictionary.get().getRandomDimlet(DimletType.STRUCTURE, random);
+                    if (structure != null && !StructureSelection.isMode(StructureSelection.normalize(structure.key()))) {
+                        randomized.add(structure);
+                    }
+                }
             }
         }
 
@@ -159,7 +174,7 @@ public class DimensionDescriptor {
             int cnt = random.nextInt(4);
             for (int i = 0 ; i < cnt-1 ; i++) {
                 DimletKey featureDimlet = DimletDictionary.get().getRandomDimlet(DimletType.FEATURE, random);
-                if (featureDimlet != null) {
+                if (featureDimlet != null && FeatureType.byName(featureDimlet.key()) != FeatureType.NONE) {
                     if (random.nextFloat() < .2f) {
                         addTagDimlets(randomized, random);
                     } else {
@@ -199,8 +214,19 @@ public class DimensionDescriptor {
         return randomizedDescriptor;
     }
 
-    private void addAttributeDimlets(List<DimletKey> randomized, Random random) {
-        addRandomDimlets(DimletType.ATTRIBUTE, randomized, random, random.nextInt(3));
+    private void addAttributeDimlet(List<DimletKey> randomized, Random random, TerrainType terrain) {
+        if (random.nextInt(3) == 0 || has(dimlets, DimletType.ATTRIBUTE) || has(dimlets, DimletType.FLUID)) {
+            return;
+        }
+        var key = DimletDictionary.get().getRandomDimlet(DimletType.ATTRIBUTE, random);
+        if (key != null && (AttributeType.byName(key.key()) != AttributeType.WATERWORLD
+                || terrain != null && terrain.supportsOceans())) {
+            randomized.add(key);
+        }
+    }
+
+    private static boolean has(List<DimletKey> dimlets, DimletType type, String key) {
+        return dimlets.contains(new DimletKey(type, key));
     }
 
     private void addBiomeDimlets(List<DimletKey> randomized, Random random) {

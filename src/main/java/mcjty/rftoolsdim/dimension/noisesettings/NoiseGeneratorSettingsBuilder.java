@@ -1,7 +1,6 @@
 package mcjty.rftoolsdim.dimension.noisesettings;
 
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -121,7 +120,6 @@ public class NoiseGeneratorSettingsBuilder {
     }
 
     public NoiseGeneratorSettings build(DimensionSettings settings) {
-        List<ResourceLocation> structures = settings.getCompiledDescriptor().getStructures();
 //        Map<StructureFeature<?>, StructureFeatureConfiguration> structMap = new HashMap<>();
 //        for (ResourceLocation structure : structures) {
 //            if (structure.getPath().equals("none")) {

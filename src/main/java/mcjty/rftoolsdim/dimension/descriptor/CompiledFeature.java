@@ -12,8 +12,21 @@ public class CompiledFeature {
     private final List<BlockState> blocks = new ArrayList<>();
     private final List<BlockState> fluids = new ArrayList<>();
 
-    public CompiledFeature(FeatureType featureType) {
+    private final boolean explicitBlocks;
+    private final boolean explicitFluids;
+
+    public CompiledFeature(FeatureType featureType, boolean explicitBlocks, boolean explicitFluids) {
+        this.explicitBlocks = explicitBlocks;
+        this.explicitFluids = explicitFluids;
         this.featureType = featureType;
+    }
+
+    public boolean hasExplicitBlocks() {
+        return explicitBlocks;
+    }
+
+    public boolean hasExplicitFluids() {
+        return explicitFluids;
     }
 
     public FeatureType getFeatureType() {

@@ -47,6 +47,10 @@ public enum TerrainType {
         return name;
     }
 
+    public boolean supportsOceans() {
+        return this == NORMAL || this == CAVERN;
+    }
+
     public boolean isVoidLike() {
         return voidLike;
     }

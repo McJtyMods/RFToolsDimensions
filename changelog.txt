@@ -1,4 +1,10 @@
 1.21-12.0.6:
+- Fixed Structure and Sky dimlets, including Structure None and No Clouds
+- Fixed dark chat, hotbar, and held item rendering in RFTools dimensions
+- New dimensions always generate an arrival platform and can generate RFTools features in Nether and End biomes
+- Fixed spawn hut glass pane connections and enabled fixed time on Cavern terrain
+- The Enscriber explains unsupported terrain, fluid, and feature combinations
+- New dimensions use their own seed for terrain, structures, and features
 - Fixed the Dimlet Workbench consuming ingredients when its output slot is occupied
 - Fixed the Researcher resetting progress when more of the same Lost Knowledge is added
 - Fixed the Enscriber rejecting Owner dimlets when they are required

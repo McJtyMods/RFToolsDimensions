@@ -203,7 +203,7 @@ public class DimletTools {
             case BIOME -> getReadableNameBiome(dimletKey);
             case SKY -> dimletKey.key().toLowerCase();
             case FEATURE -> dimletKey.key().toLowerCase();
-            case STRUCTURE -> ResourceLocation.parse(dimletKey.key()).getPath();
+            case STRUCTURE -> getReadableNameStructure(dimletKey.key());
             case TIME -> dimletKey.key().toLowerCase();
             case BLOCK -> getReadableNameBlock(dimletKey);
             case TAG -> dimletKey.key().toLowerCase();
@@ -211,6 +211,12 @@ public class DimletTools {
             case DIGIT -> dimletKey.key();
             case ADMIN -> dimletKey.key();
         };
+    }
+
+    private static String getReadableNameStructure(String key) {
+        boolean tag = key.startsWith("#");
+        var id = ResourceLocation.tryParse(tag ? key.substring(1) : key);
+        return id == null ? key : (tag ? "#" : "") + id.getPath();
     }
 
     @NotNull

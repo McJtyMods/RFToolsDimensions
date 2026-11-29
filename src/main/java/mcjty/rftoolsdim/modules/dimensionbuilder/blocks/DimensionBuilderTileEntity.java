@@ -225,8 +225,9 @@ public class DimensionBuilderTileEntity extends TickingTileEntity {
         ServerLevel dimension;
         try {
             descriptor.read(tab.descriptor());
-            var randomized = descriptor.createRandomizedDescriptor(random);
-            dimension = DimensionCreator.get().createWorld(level, name, random.nextLong(), descriptor, randomized, getOwnerUUID(), true);
+            long seed = random.nextLong();
+            var randomized = descriptor.createRandomizedDescriptor(new Random(seed));
+            dimension = DimensionCreator.get().createWorld(level, name, seed, descriptor, randomized, getOwnerUUID(), true);
         } catch (RuntimeException failure) {
             failedTab = stack;
             errorMode = ERROR_CREATION;

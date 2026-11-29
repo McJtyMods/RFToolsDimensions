@@ -18,6 +18,9 @@ displayName="RFToolsDimensions"
 description='''
 Create dimensions and power them with Forge Energy
 '''
+[[mixins]]
+config="rftoolsdim.mixins.json"
+
 [[dependencies.rftoolsdim]]
     modId="neoforge"
     type="required"

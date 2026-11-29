@@ -6,6 +6,7 @@ import mcjty.rftoolsbase.api.dimension.IDimensionManager;
 import mcjty.rftoolsdim.apiimpl.DimensionManager;
 import mcjty.rftoolsdim.dimension.client.OverlayRenderer;
 import mcjty.rftoolsdim.dimension.data.DimensionCreator;
+import mcjty.rftoolsdim.dimension.power.PowerHandler;
 import mcjty.rftoolsdim.modules.blob.BlobModule;
 import mcjty.rftoolsdim.modules.decorative.DecorativeModule;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
@@ -22,6 +23,7 @@ import mcjty.rftoolsdim.setup.Config;
 import mcjty.rftoolsdim.setup.ModSetup;
 import mcjty.rftoolsdim.setup.RFToolsDimMessages;
 import mcjty.rftoolsdim.setup.Registration;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -62,10 +64,9 @@ public class RFToolsDim {
         bus.addListener(this::onRegisterCapabilities);
 
         if (dist.isClient()) {
-            NeoForge.EVENT_BUS.addListener(ClientSetup::onPlayerLogin);
-            NeoForge.EVENT_BUS.addListener(ClientSetup::onDimensionChange);
+            NeoForge.EVENT_BUS.addListener(ClientSetup::onPlayerLogout);
             NeoForge.EVENT_BUS.addListener(OverlayRenderer::render);
-            bus.addListener(ClientSetup::init);
+            bus.addListener(ClientSetup::registerDimensionEffects);
             bus.addListener(modules::initClient);
 //            FMLJavaModLoadingContext.get().getModEventBus().addListener(ClientEventHandlers::onClientTick);
         }
@@ -114,5 +115,8 @@ public class RFToolsDim {
 
     private void onJoinWorld(PlayerEvent.PlayerLoggedInEvent event) {
         DimensionCreator.get().clear();
+        if (event.getEntity() instanceof ServerPlayer player) {
+            PowerHandler.syncOnLogin(player);
+        }
     }
 }

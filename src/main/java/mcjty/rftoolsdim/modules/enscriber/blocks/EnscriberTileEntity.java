@@ -139,9 +139,20 @@ public class EnscriberTileEntity extends GenericTileEntity {
         }
 
         DimensionDescriptor descriptor = convertToDimensionDescriptor(player);
-        ItemStack realizedTab = createRealizedTab(descriptor);
-
         DimensionData data = PersistantDimensionManager.get(level).getData(descriptor);
+        CompiledDescriptor compiled = new CompiledDescriptor();
+        try {
+            compiled.compile(descriptor, data == null ? DimensionDescriptor.EMPTY : data.getRandomizedDescriptor());
+            if (data == null) {
+                compiled.validateSelections();
+            }
+        } catch (DescriptorError validationError) {
+            if (data == null) {
+                Logging.warn(player, validationError.getMessage());
+                return;
+            }
+        }
+        ItemStack realizedTab = createRealizedTab(descriptor, data, compiled);
         if (data != null) {
             name = data.getId().getPath();
             player.displayClientMessage(ComponentFactory.literal("This dimension already existed! If this is what you wanted then that's fine. Otherwise you need digit dimlets to make new unique dimensions. The dimlet sequence uniquely identifies a dimension. Names can't be changed")
@@ -171,31 +182,18 @@ public class EnscriberTileEntity extends GenericTileEntity {
      * Create a realized dimension tab by taking a map of ids per type and storing
      * that in the NBT of the realized dimension tab.
      */
-    private ItemStack createRealizedTab(DimensionDescriptor descriptor) {
+    private ItemStack createRealizedTab(DimensionDescriptor descriptor, @Nullable DimensionData data, CompiledDescriptor compiledDescriptor) {
         ItemStack realizedTab = new ItemStack(DimensionBuilderModule.REALIZED_DIMENSION_TAB.get(), 1);
         RealizedTabData tab = realizedTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA,  RealizedTabData.DEFAULT);
         String compact = descriptor.compact();
         tab = tab.withDescriptor(compact);
-
-        PersistantDimensionManager mgr = PersistantDimensionManager.get(level);
-        DimensionData data = mgr.getData(descriptor);
-
-        CompiledDescriptor compiledDescriptor = new CompiledDescriptor();
 
         if (data != null) {
             // The dimension was already created.
             RealizedDimensionTab.setDimensionInstance(realizedTab, data);
             tab = tab.withTicksLeft(0);
             tab = tab.withDimension(data.getId());
-            try {
-                compiledDescriptor.compile(descriptor, data.getRandomizedDescriptor());
-            } catch (DescriptorError ignore) {
-            }
         } else {
-            try {
-                compiledDescriptor.compile(descriptor, DimensionDescriptor.EMPTY);  // Randomized part not known yet
-            } catch (DescriptorError ignore) {
-            }
             tab = tab.withTicksLeft(compiledDescriptor.getActualTickCost());
         }
 
@@ -241,10 +239,16 @@ public class EnscriberTileEntity extends GenericTileEntity {
     }
 
     private void validateDimlets() {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
         DimensionDescriptor descriptor = convertToDimensionDescriptor(null);
         CompiledDescriptor compiledDescriptor = new CompiledDescriptor();
         try {
             compiledDescriptor.compile(descriptor, DimensionDescriptor.EMPTY);  // We just need to check the descriptor. Not randomized
+            if (PersistantDimensionManager.get(level).getData(descriptor) == null) {
+                compiledDescriptor.validateSelections();
+            }
             error = DescriptorError.OK;
         } catch (DescriptorError e) {
             error = e;

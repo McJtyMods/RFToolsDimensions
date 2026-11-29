@@ -172,6 +172,7 @@ public class DimletDictionary {
                     dimletKeys.add(key);
                 }
             }
+            dimletKeys.sort(Comparator.comparing(DimletKey::key));
             dimletsByRarityAndType.put(pair, dimletKeys);
         }
         return dimletsByRarityAndType.get(pair);

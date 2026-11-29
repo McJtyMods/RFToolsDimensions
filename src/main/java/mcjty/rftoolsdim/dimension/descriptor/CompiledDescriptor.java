@@ -10,6 +10,7 @@ import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
 import mcjty.rftoolsdim.dimension.biomes.BiomeControllerType;
 import mcjty.rftoolsdim.dimension.features.FeatureType;
 import mcjty.rftoolsdim.dimension.terraintypes.AttributeType;
+import mcjty.rftoolsdim.dimension.terraintypes.StructureSelection;
 import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
@@ -40,11 +41,12 @@ public class CompiledDescriptor {
     private BlockState baseLiquid = null;
 
     private final Set<AdminDimletType> adminDimletTypes = EnumSet.noneOf(AdminDimletType.class);
-    private final Set<CompiledFeature> features = new HashSet<>();
+    private final Set<CompiledFeature> features;
+    private final boolean dimensionWorldgen;
     private BiomeControllerType biomeControllerType = null;
     private final Set<TagKey<Biome>> biomeCategories = new HashSet<>();
     private final List<ResourceLocation> biomes = new ArrayList<>();
-    private final List<ResourceLocation> structures = new ArrayList<>();
+    private final List<String> structures = new ArrayList<>();
     private long skyDimletTypes = 0;
     private TimeType timeType = null;
 
@@ -52,6 +54,15 @@ public class CompiledDescriptor {
     private int maintainCostPerTick = 0;
     private int randomizedCostPerTick = 0;
     private int actualTickCost = 0;
+
+    public CompiledDescriptor() {
+        this(true);
+    }
+
+    public CompiledDescriptor(boolean dimensionWorldgen) {
+        this.dimensionWorldgen = dimensionWorldgen;
+        features = dimensionWorldgen ? new LinkedHashSet<>() : new HashSet<>();
+    }
 
     /**
      * Compile this descriptor
@@ -96,6 +107,36 @@ public class CompiledDescriptor {
         }
         if (!collectedTags.isEmpty()) {
             throw ERROR(DANGLING_TAGS);
+        }
+    }
+
+    public void validateSelections() throws DescriptorError {
+        if (structures.stream().anyMatch(StructureSelection::isMode) && structures.stream().distinct().count() > 1) {
+            throw ERROR(CONFLICTING_STRUCTURES);
+        }
+        if (attributeTypes.contains(AttributeType.WATERWORLD)) {
+            if (attributeTypes.contains(AttributeType.NOOCEANS)) {
+                throw ERROR(CONFLICTING_OCEANS);
+            }
+            if (terrainType != null && !terrainType.supportsOceans()) {
+                throw ERROR(WATERWORLD_TERRAIN);
+            }
+        }
+        if (baseLiquid != null && terrainType != null
+                && (!terrainType.supportsOceans() || attributeTypes.contains(AttributeType.NOOCEANS))) {
+            throw ERROR(TERRAIN_FLUID);
+        }
+        if (features.size() > 1 && features.stream().anyMatch(feature -> feature.getFeatureType() == FeatureType.NONE)) {
+            throw ERROR(CONFLICTING_FEATURES);
+        }
+        for (var feature : features) {
+            var type = feature.getFeatureType();
+            if (feature.hasExplicitFluids() && !type.supportsFluid()) {
+                throw ERROR(FEATURE_FLUID);
+            }
+            if (type == FeatureType.NONE && feature.hasExplicitBlocks()) {
+                throw ERROR(FEATURE_NONE_BLOCK);
+            }
         }
     }
 
@@ -159,9 +200,14 @@ public class CompiledDescriptor {
             case BIOME:
                 biomes.add(ResourceLocation.parse(name));
                 break;
-            case STRUCTURE:
-                structures.add(ResourceLocation.parse(name));
+            case STRUCTURE: {
+                String selection = StructureSelection.normalize(name);
+                if (selection == null) {
+                    throw ERROR(BAD_STRUCTURE, name);
+                }
+                structures.add(selection);
                 break;
+            }
             case SKY: {
                 SkyDimletType skyDimletType = SkyDimletType.byName(name);
                 if (skyDimletType != null) {
@@ -217,12 +263,17 @@ public class CompiledDescriptor {
         if (feature == null) {
             throw ERROR(BAD_FEATURE, name);
         }
-        CompiledFeature compiledFeature = new CompiledFeature(feature);
+        CompiledFeature compiledFeature = new CompiledFeature(feature, !collectedTags.isEmpty() || !collectedBlocks.isEmpty(), !collectedFluids.isEmpty());
 
         for (ResourceLocation rl : collectedTags) {
+            List<BlockState> tagBlocks = new ArrayList<>();
             for (Holder<Block> holder : TagTools.getBlocksForTag(rl)) {
-                collectedBlocks.add(holder.value().defaultBlockState());
+                tagBlocks.add(holder.value().defaultBlockState());
             }
+            if (dimensionWorldgen) {
+                tagBlocks.sort(Comparator.comparing(Tools::getId));
+            }
+            collectedBlocks.addAll(tagBlocks);
         }
         collectedTags.clear();
 
@@ -296,8 +347,8 @@ public class CompiledDescriptor {
         for (TagKey<Biome> category : biomeCategories) {
             header += "\n        CATEGORY: " + category.location().toString();
         }
-        for (ResourceLocation structure : structures) {
-            header += "\n    STRUCTURE: " + structure.toString();
+        for (String structure : structures) {
+            header += "\n    STRUCTURE: " + structure;
         }
         for (CompiledFeature feature : features) {
             header += "\n    FEATURE: " + feature.getFeatureType().getName();
@@ -329,7 +380,7 @@ public class CompiledDescriptor {
         return attributeTypes;
     }
 
-    public List<ResourceLocation> getStructures() {
+    public List<String> getStructures() {
         return structures;
     }
 

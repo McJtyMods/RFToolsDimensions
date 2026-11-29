@@ -3,36 +3,47 @@ package mcjty.rftoolsdim.dimension.terraintypes;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.compat.LostCityCompat;
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
+import mcjty.rftoolsdim.dimension.features.RFTFeature;
 import mcjty.rftoolsdim.dimension.noisesettings.NoiseSamplingSettingsBuilder;
 import mcjty.rftoolsdim.dimension.noisesettings.NoiseSettingsBuilder;
 import mcjty.rftoolsdim.dimension.noisesettings.NoiseSliderBuilder;
 import mcjty.rftoolsdim.dimension.terraintypes.generators.*;
 import mcjty.rftoolsdim.tools.PerlinNoiseGenerator14;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.neoforged.neoforge.common.util.Lazy;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -42,7 +53,7 @@ import java.util.function.Consumer;
 public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     public static final MapCodec<RFToolsChunkGenerator> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance
-            .group(Codec.list(StructureSet.CODEC).fieldOf("structures").forGetter(ins -> ins.overrideStructures),
+            .group(RegistryOps.retrieveRegistryLookup(Registries.STRUCTURE).forGetter(ins -> ins.structures),
                     BiomeSource.CODEC.fieldOf("biome_source").forGetter((ins) -> ins.biomeSource),
                     Codec.LONG.fieldOf("seed").stable().forGetter(RFToolsChunkGenerator::getSeed),
                     NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(NoiseBasedChunkGenerator::generatorSettings),
@@ -51,18 +62,19 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     // Mirror because the one in NoiseBasedChunkGenerator is private
     private final DimensionSettings dimensionSettings;
-    private final List<Holder<StructureSet>> overrideStructures;
+    private final HolderLookup.RegistryLookup<Structure> structures;
     private final long seed;
 
-    private PerlinNoiseGenerator14 perlinNoise = null;
+    private final PerlinNoiseGenerator14 perlinNoise;
 
-    public RFToolsChunkGenerator(List<Holder<StructureSet>> overrideStructures,
+    public RFToolsChunkGenerator(HolderLookup.RegistryLookup<Structure> structures,
                                  BiomeSource biomeSource, long seed,
                                  Holder<NoiseGeneratorSettings> settingsSupplier, DimensionSettings dimensionSettings) {
         super(biomeSource, settingsSupplier);
         this.dimensionSettings = dimensionSettings;
-        this.overrideStructures = overrideStructures;
+        this.structures = structures;
         this.seed = seed;
+        this.perlinNoise = new PerlinNoiseGenerator14(seed, 4);
         this.featuresPerStep = Lazy.of(() -> {
             return FeatureSorter.buildFeaturesPerStep(List.copyOf(biomeSource.possibleBiomes()), (biome) -> {
                 List<HolderSet<PlacedFeature>> features = biome.value().getGenerationSettings().features();
@@ -76,12 +88,25 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         });
     }
 
-    // @todo 1.19.3
-//    @Override
-//    @Nonnull
-//    public Stream<Holder<StructureSet>> possibleStructureSets() {
-//        return overrideStructures.stream();
-//    }
+    @Override
+    public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> structureSets, RandomState randomState, long levelSeed) {
+        if (!dimensionSettings.usesDimensionWorldgen()) {
+            return super.createState(structureSets, randomState, levelSeed);
+        }
+        var selections = dimensionSettings.getCompiledDescriptor().getStructures();
+        if (selections.isEmpty() || selections.contains(StructureSelection.DEFAULT)) {
+            return super.createState(structureSets, randomState, levelSeed);
+        }
+        if (selections.contains(StructureSelection.NONE)) {
+            return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, levelSeed, List.of());
+        }
+        var sets = StructureSelection.resolve(selections, structures, structureSets, missing ->
+                RFToolsDim.setup.getLogger().warn("Dimension {} is missing structure selection {}", dimensionSettings.getDescription(), missing));
+        var biomes = biomeSource.possibleBiomes();
+        var compatibleSets = sets.stream().filter(set -> set.value().structures().stream()
+                .anyMatch(entry -> entry.structure().value().biomes().stream().anyMatch(biomes::contains))).toList();
+        return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, levelSeed, compatibleSets);
+    }
 
     // Refresh after changing settings
     public void changeSettings(Consumer<NoiseSettingsBuilder> noiseBuilderConsumer,
@@ -116,6 +141,16 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         return generatorSettings().value();
     }
 
+    @Nullable
+    public static Long initializeLevelSeed(ServerLevel level, ChunkGenerator generator) {
+        if (generator instanceof RFToolsChunkGenerator rftools && rftools.dimensionSettings.usesDimensionWorldgen()) {
+            long seed = rftools.getSeed();
+            level.biomeManager = new BiomeManager(level, BiomeManager.obfuscateSeed(seed));
+            return seed;
+        }
+        return null;
+    }
+
     public long getSeed() {
         return seed;
     }
@@ -125,15 +160,22 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
     }
 
     public PerlinNoiseGenerator14 getPerlinNoise() {
-        if (perlinNoise == null) {
-            perlinNoise = new PerlinNoiseGenerator14(seed, 4);
-        }
         return perlinNoise;
     }
 
     private void checkForCities(WorldGenRegion region, TerrainType terrainType) {
         if (LostCityCompat.hasLostCities() && dimensionSettings.getCompiledDescriptor().getAttributeTypes().contains(AttributeType.CITIES)) {
             LostCityCompat.registerDimension(region.getLevel(), region.getLevel().dimension(), LostCityCompat.getProfile(terrainType));
+        }
+    }
+
+    @Override
+    public void applyCarvers(WorldGenRegion level, long levelSeed, RandomState randomState, BiomeManager biomes,
+                             StructureManager structures, ChunkAccess chunk, GenerationStep.Carving carving) {
+        super.applyCarvers(level, levelSeed, randomState, biomes, structures, chunk, carving);
+        if (dimensionSettings.usesDimensionWorldgen() && carving == GenerationStep.Carving.AIR) {
+            // Vanilla decoration can read neighboring chunks. Finish these features before that stage starts.
+            RFTFeature.generateDimensionFeatures(level, this, chunk.getPos());
         }
     }
 

@@ -20,29 +20,36 @@ public class DimensionSettings {
                     Codec.LONG.fieldOf("seed").forGetter(DimensionSettings::getSeed),
                     Codec.STRING.fieldOf("dimlets").forGetter(DimensionSettings::getDimlets),
                     Codec.STRING.fieldOf("randomized").forGetter(DimensionSettings::getRandomized),
-                    ResourceLocation.CODEC.optionalFieldOf("dimension").forGetter(settings -> settings.dimension)
+                    ResourceLocation.CODEC.optionalFieldOf("dimension").forGetter(settings -> settings.dimension),
+                    Codec.BOOL.optionalFieldOf("dimension_worldgen", false).forGetter(DimensionSettings::usesDimensionWorldgen)
             ).apply(instance, DimensionSettings::new));
 
     private final long seed;
     private final String dimlets;
     private final String randomized;
     private final Optional<ResourceLocation> dimension;
+    private final boolean dimensionWorldgen;
     private volatile CompiledDescriptor compiledDescriptor;
 
-    private DimensionSettings(long seed, String dimlets, String randomized, Optional<ResourceLocation> dimension) {
+    private DimensionSettings(long seed, String dimlets, String randomized, Optional<ResourceLocation> dimension, boolean dimensionWorldgen) {
         this.seed = seed;
         this.dimlets = dimlets;
         this.randomized = randomized;
         this.dimension = dimension;
+        this.dimensionWorldgen = dimensionWorldgen;
     }
 
     public DimensionSettings(long seed, DimensionDescriptor descriptor, DimensionDescriptor randomized, ResourceLocation dimension, CompiledDescriptor compiledDescriptor) {
-        this(seed, descriptor.compact(), randomized.compact(), Optional.of(dimension));
+        this(seed, descriptor.compact(), randomized.compact(), Optional.of(dimension), true);
         this.compiledDescriptor = compiledDescriptor;
     }
 
     public String getDescription() {
         return dimension.map(ResourceLocation::toString).orElseGet(() -> "with seed " + seed);
+    }
+
+    public boolean usesDimensionWorldgen() {
+        return dimensionWorldgen;
     }
 
     public long getSeed() {
@@ -63,7 +70,7 @@ public class DimensionSettings {
             descriptor.read(getDimlets());
             DimensionDescriptor randomizedDescriptor = new DimensionDescriptor();
             randomizedDescriptor.read(getRandomized());
-            CompiledDescriptor compiled = new CompiledDescriptor();
+            CompiledDescriptor compiled = new CompiledDescriptor(usesDimensionWorldgen());
             try {
                 compiled.compile(descriptor, randomizedDescriptor);
             } catch (DescriptorError error) {

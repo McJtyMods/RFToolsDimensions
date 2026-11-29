@@ -17,7 +17,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -71,11 +70,15 @@ public class PowerHandler {
             }
             handlePower(overworld, doEffects);
 
-            sendOutPower(overworld);
+            RFToolsDimMessages.sendToAll(createSyncPacket((ServerLevel) overworld));
         }
     }
 
-    private void sendOutPower(Level overworld) {
+    public static void syncOnLogin(ServerPlayer player) {
+        RFToolsDimMessages.sendToPlayer(createSyncPacket(player.getServer().overworld()), player);
+    }
+
+    private static PackagePropageDataToClients createSyncPacket(ServerLevel overworld) {
         PersistantDimensionManager mgr = PersistantDimensionManager.get(overworld);
         Map<ResourceLocation, ClientDimensionData.ClientData> clientDataMap = new HashMap<>();
         for (var entry : mgr.getData().entrySet()) {
@@ -83,8 +86,7 @@ public class PowerHandler {
             clientDataMap.put(entry.getKey(), new ClientDimensionData.ClientData(energy, PowerHandler.calculateMaxDimensionPower(entry.getKey(), overworld),
                     entry.getValue().getSkyTypes()));
         }
-        RFToolsDimMessages.sendToAll(new PackagePropageDataToClients(clientDataMap,
-                ((ServerLevel) overworld).getSeed()));
+        return new PackagePropageDataToClients(clientDataMap, overworld.getSeed());
     }
 
     private void handlePower(Level overworld, boolean doEffects) {

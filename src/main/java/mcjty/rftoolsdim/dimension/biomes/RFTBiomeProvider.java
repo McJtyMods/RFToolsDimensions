@@ -22,6 +22,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -102,7 +103,11 @@ public class RFTBiomeProvider extends BiomeSource {
             RFToolsDim.setup.getLogger().warn("Dimension {} is missing requested biomes {}", settings.getDescription(), missing);
         }
 
-        List<Holder<Biome>> all = biomeLookup.listElements().collect(Collectors.toList());
+        var biomeEntries = biomeLookup.listElements();
+        if (settings.usesDimensionWorldgen()) {
+            biomeEntries = biomeEntries.sorted(Comparator.comparing(entry -> entry.key().location()));
+        }
+        List<Holder<Biome>> all = biomeEntries.collect(Collectors.toList());
         List<Holder<Biome>> candidates = explicit.isEmpty() ? all : explicit;
         boolean restricted = !requested.isEmpty() || !categories.isEmpty();
         List<Holder<Biome>> allowed = categories.isEmpty() ? candidates
