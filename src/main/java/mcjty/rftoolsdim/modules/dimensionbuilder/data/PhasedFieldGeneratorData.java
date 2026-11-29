@@ -2,7 +2,6 @@ package mcjty.rftoolsdim.modules.dimensionbuilder.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import mcjty.lib.varia.CompositeStreamCodec;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -28,10 +27,10 @@ public record PhasedFieldGeneratorData(long energy) {
             );
 
     public static long getEnergy(ItemStack stack) {
-        return stack.getOrDefault(DimensionBuilderModule.ITEM_PHASED_FIELD_GENERATOR_DATA, DEFAULT).energy();
+        return stack.getOrDefault(DimensionBuilderModule.ITEM_PHASED_FIELD_GENERATOR_DATA.get(), DEFAULT).energy();
     }
 
     public static void setEnergy(ItemStack stack, long energy) {
-        stack.set(DimensionBuilderModule.ITEM_PHASED_FIELD_GENERATOR_DATA, new PhasedFieldGeneratorData(energy));
+        stack.set(DimensionBuilderModule.ITEM_PHASED_FIELD_GENERATOR_DATA.get(), new PhasedFieldGeneratorData(energy));
     }
 }

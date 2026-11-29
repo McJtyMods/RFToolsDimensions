@@ -1,7 +1,7 @@
 package mcjty.rftoolsdim.dimension.data;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nonnull;
 import java.util.Map;
@@ -10,23 +10,23 @@ public class ClientDimensionData {
 
     private static final ClientDimensionData INSTANCE = new ClientDimensionData();
 
-    private Map<ResourceLocation, ClientData> clientDataMap = Map.of();
+    private Map<Identifier, ClientData> clientDataMap = Map.of();
     private long worldSeed = -1;
 
     public static ClientDimensionData get() {
         return INSTANCE;
     }
 
-    public long getPower(ResourceLocation id) {
+    public long getPower(Identifier id) {
         return clientDataMap.getOrDefault(id, ClientData.NONE).power;
     }
 
-    public long getMaxPower(ResourceLocation id) {
+    public long getMaxPower(Identifier id) {
         return clientDataMap.getOrDefault(id, ClientData.NONE).max;
     }
 
     @Nonnull
-    public ClientData getClientData(ResourceLocation id) {
+    public ClientData getClientData(Identifier id) {
         return clientDataMap.getOrDefault(id, ClientData.NONE);
     }
 
@@ -34,7 +34,7 @@ public class ClientDimensionData {
         return worldSeed;
     }
 
-    public void updateDataFromServer(Map<ResourceLocation, ClientData> clientDataMap, long seed) {
+    public void updateDataFromServer(Map<Identifier, ClientData> clientDataMap, long seed) {
         this.clientDataMap = clientDataMap;
         this.worldSeed = seed;
     }

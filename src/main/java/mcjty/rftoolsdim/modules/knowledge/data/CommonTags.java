@@ -1,12 +1,10 @@
 package mcjty.rftoolsdim.modules.knowledge.data;
 
 import mcjty.lib.varia.TagTools;
-import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.common.Tags;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -20,7 +18,7 @@ public class CommonTags {
             commonTags = new HashSet<>();
             commonTags.add(BlockTags.SAND);
             commonTags.add(BlockTags.FENCES);
-            commonTags.add(BlockTags.SAPLINGS);
+            commonTags.add(TagTools.createBlockTagKey(Identifier.withDefaultNamespace("saplings")));
             commonTags.add(BlockTags.LEAVES);
             commonTags.add(BlockTags.LOGS);
             commonTags.add(BlockTags.RAILS);
@@ -31,44 +29,44 @@ public class CommonTags {
             commonTags.add(BlockTags.PLANKS);
             commonTags.add(BlockTags.STAIRS);
             commonTags.add(BlockTags.DIRT);
-            commonTags.add(Tags.Blocks.GLASS_BLOCKS);
-            commonTags.add(Tags.Blocks.GLASS_PANES);
-            commonTags.add(Tags.Blocks.CHESTS);
-            commonTags.add(Tags.Blocks.COBBLESTONES);
-            commonTags.add(Tags.Blocks.NETHERRACKS);
-            commonTags.add(Tags.Blocks.OBSIDIANS);
-            commonTags.add(Tags.Blocks.GRAVELS);
-            commonTags.add(Tags.Blocks.SANDSTONE_BLOCKS);
-            commonTags.add(Tags.Blocks.END_STONES);
-            commonTags.add(Tags.Blocks.STONES);
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "glass_blocks")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "glass_panes")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "chests")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "cobblestones")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "netherracks")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "obsidians")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "gravels")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "sandstone_blocks")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "end_stones")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "stones")));
 
-            commonTags.add(Tags.Blocks.ORES);
-            commonTags.add(Tags.Blocks.ORES_COAL);
-            commonTags.add(Tags.Blocks.ORES_DIAMOND);
-            commonTags.add(Tags.Blocks.ORES_EMERALD);
-            commonTags.add(Tags.Blocks.ORES_GOLD);
-            commonTags.add(Tags.Blocks.ORES_REDSTONE);
-            commonTags.add(Tags.Blocks.ORES_QUARTZ);
-            commonTags.add(Tags.Blocks.ORES_IRON);
-            commonTags.add(Tags.Blocks.ORES_LAPIS);
-            commonTags.add(Tags.Blocks.ORES_COPPER);
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "ores/tin")));
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "ores/silver")));
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "ores/manganese")));
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "ores/platinum")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/coal")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/diamond")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/emerald")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/gold")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/redstone")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/quartz")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/iron")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/lapis")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/copper")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/tin")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/silver")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/manganese")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "ores/platinum")));
 
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_COAL);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_DIAMOND);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_EMERALD);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_GOLD);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_REDSTONE);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_IRON);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_LAPIS);
-            commonTags.add(Tags.Blocks.STORAGE_BLOCKS_COPPER);
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/tin")));
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/silver")));
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/manganese")));
-            commonTags.add(TagTools.createBlockTagKey(ResourceLocation.fromNamespaceAndPath("c", "storage_blocks/platinum")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/coal")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/diamond")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/emerald")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/gold")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/redstone")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/iron")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/lapis")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/copper")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/tin")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/silver")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/manganese")));
+            commonTags.add(TagTools.createBlockTagKey(Identifier.fromNamespaceAndPath("c", "storage_blocks/platinum")));
         }
     }
 

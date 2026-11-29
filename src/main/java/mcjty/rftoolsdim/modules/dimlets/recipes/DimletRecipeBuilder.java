@@ -1,24 +1,29 @@
 package mcjty.rftoolsdim.modules.dimlets.recipes;
 
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import mcjty.lib.datagen.DataGen;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Sets;
 import mcjty.lib.crafting.IRecipeBuilder;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import net.minecraft.advancements.*;
-import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.level.ItemLike;
-import javax.annotation.Nonnull;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -48,7 +53,7 @@ public class DimletRecipeBuilder implements IRecipeBuilder<DimletRecipeBuilder> 
 
     @Override
     public DimletRecipeBuilder define(Character symbol, TagKey<Item> tagIn) {
-        return this.define(symbol, Ingredient.of(tagIn));
+        return this.define(symbol, Ingredient.of(DataGen.recipeItems().getOrThrow(tagIn)));
     }
 
     public DimletRecipeBuilder dimletKey(DimletKey dimletKey) {
@@ -102,33 +107,35 @@ public class DimletRecipeBuilder implements IRecipeBuilder<DimletRecipeBuilder> 
 
     @Override
     public void build(RecipeOutput consumerIn, String save) {
-        ResourceLocation resourcelocation = BuiltInRegistries.ITEM.getKey(this.result);
-        if ((ResourceLocation.parse(save)).equals(resourcelocation)) {
+        Identifier resourcelocation = BuiltInRegistries.ITEM.getKey(this.result);
+        if ((Identifier.parse(save)).equals(resourcelocation)) {
             throw new IllegalStateException("Shaped Recipe " + save + " should remove its 'save' argument");
         } else {
-            this.build(consumerIn, ResourceLocation.parse(save));
+            this.build(consumerIn, Identifier.parse(save));
         }
     }
 
     @Override
-    public void build(RecipeOutput consumerIn, ResourceLocation id) {
+    public void build(RecipeOutput consumerIn, Identifier id) {
         this.validate(id);
-        this.advancementBuilder.parent(ResourceLocation.parse("recipes/root"))
-                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
-                .rewards(AdvancementRewards.Builder.recipe(id))
+        ResourceKey<Recipe<?>> recipeId = ResourceKey.create(Registries.RECIPE, id);
+        this.advancementBuilder.parent(Identifier.parse("recipes/root"))
+                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipeId))
+                .rewards(AdvancementRewards.Builder.recipe(recipeId))
                 .requirements(AdvancementRequirements.Strategy.OR);
         String folder = "dimlets";
-        ResourceLocation advancementId = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "recipes/" + folder + "/" + id.getPath());
+        Identifier advancementId = Identifier.fromNamespaceAndPath(id.getNamespace(), "recipes/" + folder + "/" + id.getPath());
         AdvancementHolder advancement = this.advancementBuilder.build(advancementId);
 
         ShapedRecipePattern shapedPattern = ShapedRecipePattern.of(this.key, this.pattern);
-        ItemStack resultStack = new ItemStack(this.result, this.count);
-        ShapedRecipe shapedRecipe = new ShapedRecipe(this.group == null ? "" : this.group, CraftingBookCategory.MISC, shapedPattern, resultStack);
+        ShapedRecipe shapedRecipe = new ShapedRecipe(new Recipe.CommonInfo(false),
+                new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, this.group == null ? "" : this.group),
+                shapedPattern, new ItemStackTemplate(this.result, this.count));
         DimletRecipe dimletRecipe = new DimletRecipe(shapedRecipe, dimletKey);
-        consumerIn.accept(id, dimletRecipe, advancement);
+        consumerIn.accept(recipeId, dimletRecipe, advancement);
     }
 
-    private void validate(ResourceLocation id) {
+    private void validate(Identifier id) {
         if (this.pattern.isEmpty()) {
             throw new IllegalStateException("No pattern is defined for shaped recipe " + id + "!");
         } else {

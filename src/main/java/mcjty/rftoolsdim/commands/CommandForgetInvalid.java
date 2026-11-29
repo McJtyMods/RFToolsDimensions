@@ -12,7 +12,7 @@ import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
 import mcjty.rftoolsdim.dimension.terraintypes.RFToolsChunkGenerator;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class CommandForgetInvalid implements Command<CommandSourceStack> {
 
@@ -20,7 +20,7 @@ public class CommandForgetInvalid implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("forgetinvalid")
-                .requires(cs -> cs.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(CMD);
     }
 
@@ -29,7 +29,7 @@ public class CommandForgetInvalid implements Command<CommandSourceStack> {
         var source = context.getSource();
         var manager = PersistantDimensionManager.get(source.getLevel());
         int count = 0;
-        for (ResourceLocation id : manager.getData().keySet()) {
+        for (Identifier id : manager.getData().keySet()) {
             if (RFToolsDim.MODID.equals(id.getNamespace())) {
                 var world = source.getServer().getLevel(LevelTools.getId(id));
                 if (world == null || !(world.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator)) {

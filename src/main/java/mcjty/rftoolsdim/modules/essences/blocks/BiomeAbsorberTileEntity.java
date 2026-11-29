@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.modules.essences.blocks;
 
+import net.minecraft.core.component.DataComponentGetter;
 import mcjty.lib.blocks.BaseBlock;
 import mcjty.lib.blocks.RotationType;
 import mcjty.lib.builder.BlockBuilder;
@@ -15,7 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
@@ -34,9 +35,9 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
         super(EssencesModule.TYPE_BIOME_ABSORBER.get(), pos, state);
     }
 
-    public static BaseBlock createBlock() {
+    public static BaseBlock createBlock(BlockBehaviour.Properties properties) {
         return new BaseBlock(new BlockBuilder()
-                .properties(BlockBehaviour.Properties.of()
+                .properties(properties
                         .strength(2.0f)
                         .sound(SoundType.METAL)
                         .noOcclusion())
@@ -56,21 +57,21 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
     }
 
     private static String getBiomeName(ItemStack stack) {
-        BiomeAbsorberData data = stack.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA);
+        BiomeAbsorberData data = stack.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA.get());
         if  (data == null || data.biome() == null) {
             return "<Not Set>";
         } else {
-            return I18n.get(data.biome().toLanguageKey(Registries.BIOME.location().getPath()).replace('/', '.'));
+            return I18n.get(data.biome().toLanguageKey(Registries.BIOME.identifier().getPath()).replace('/', '.'));
         }
     }
 
-    public static ResourceLocation getBiome(ItemStack stack) {
-        BiomeAbsorberData data = stack.getOrDefault(EssencesModule.ITEM_BIOME_ABSORBER_DATA, BiomeAbsorberData.DEFAULT);
+    public static Identifier getBiome(ItemStack stack) {
+        BiomeAbsorberData data = stack.getOrDefault(EssencesModule.ITEM_BIOME_ABSORBER_DATA.get(), BiomeAbsorberData.DEFAULT);
         return data.biome();
     }
 
     private static String getProgressName(ItemStack stack) {
-        BiomeAbsorberData data = stack.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA);
+        BiomeAbsorberData data = stack.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA.get());
         if  (data == null) {
             return "n.a.";
         } else {
@@ -80,7 +81,7 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
     }
 
     public static int getProgress(ItemStack stack) {
-        BiomeAbsorberData data = stack.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA);
+        BiomeAbsorberData data = stack.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA.get());
         if (data == null) {
             return -1;
         } else {
@@ -92,7 +93,7 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
     protected void tickClient() {
         BiomeAbsorberData data = getData(EssencesModule.BIOME_ABSORBER_DATA);
         if (data.absorbing() > 0) {
-            RandomSource rand = level.random;
+            RandomSource rand = level.getRandom();
 
             double u = rand.nextFloat() * 2.0f - 1.0f;
             double v = (float) (rand.nextFloat() * 2.0f * Math.PI);
@@ -111,7 +112,7 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
     }
 
     @Nullable
-    public ResourceLocation getAbsorbingBiome() {
+    public Identifier getAbsorbingBiome() {
         BiomeAbsorberData data = getData(EssencesModule.BIOME_ABSORBER_DATA);
         return data.biome();
     }
@@ -119,7 +120,7 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
     @Override
     protected void tickServer() {
         BiomeAbsorberData data = getData(EssencesModule.BIOME_ABSORBER_DATA);
-        ResourceLocation biomeId = data.biome();
+        Identifier biomeId = data.biome();
         int absorbing = data.absorbing();
         if (biomeId == null) {
             Holder<Biome> biome = getLevel().getBiome(getBlockPos());
@@ -138,9 +139,9 @@ public class BiomeAbsorberTileEntity extends TickingTileEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
-        BiomeAbsorberData data = input.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA);
+        BiomeAbsorberData data = input.get(EssencesModule.ITEM_BIOME_ABSORBER_DATA.get());
         if (data != null) {
             setData(EssencesModule.BIOME_ABSORBER_DATA, data);
         }

@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.modules.blob.entities;
 
+import net.minecraft.server.level.ServerLevel;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
 import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
 import mcjty.rftoolsdim.modules.blob.BlobConfig;
@@ -8,7 +9,7 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -77,8 +78,8 @@ public class DimensionalBlobEntity extends Monster {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide) {
-            DimensionData data = PersistantDimensionManager.get(level()).getData(level().dimension().location());
+        if (!level().isClientSide()) {
+            DimensionData data = PersistantDimensionManager.get(level()).getData(level().dimension().identifier());
             if (data != null) {
                 if (data.getEnergy() >= BlobConfig.BLOB_REGENERATION_LEVEL.get()) {
                     tickCounter--;
@@ -93,7 +94,7 @@ public class DimensionalBlobEntity extends Monster {
 
     @Nullable
     @Override
-    public SpawnGroupData finalizeSpawn(@Nonnull ServerLevelAccessor worldIn, @Nonnull DifficultyInstance difficultyIn, @Nonnull MobSpawnType reason, @Nullable SpawnGroupData spawnDataIn) {
+    public SpawnGroupData finalizeSpawn(@Nonnull ServerLevelAccessor worldIn, @Nonnull DifficultyInstance difficultyIn, @Nonnull EntitySpawnReason reason, @Nullable SpawnGroupData spawnDataIn) {
         AttributeInstance attr = getAttributes().getInstance(Attributes.MAX_HEALTH);
         if (attr != null) {
             attr.setBaseValue(getDefaultMaxHealth(rarity));
@@ -110,8 +111,7 @@ public class DimensionalBlobEntity extends Monster {
                 .add(Attributes.MAX_HEALTH, getDefaultMaxHealthSetup(rarity));
     }
 
-    @Override
-    public float getScale() {
+    public float getBlobScale() {
         return switch (rarity) {
             case COMMON, UNCOMMON -> 1.5f;
             case RARE -> 2.2f;
@@ -158,7 +158,7 @@ public class DimensionalBlobEntity extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) {
+        if (level().isClientSide()) {
             this.squishFactor += (this.squishAmount - this.squishFactor) * 0.5F;
             this.prevSquishFactor = this.squishFactor;
 
@@ -171,7 +171,7 @@ public class DimensionalBlobEntity extends Monster {
             this.squishAmount *= 0.6F;
         } else {
             if (random.nextFloat() < .05) {
-                List<Player> players = level().getNearbyPlayers(PREDICATE, this, targetBox);
+                List<Player> players = ((ServerLevel) level()).getNearbyPlayers(PREDICATE, this, targetBox);
                 for (Player player : players) {
                     infectPlayer(player);
                 }

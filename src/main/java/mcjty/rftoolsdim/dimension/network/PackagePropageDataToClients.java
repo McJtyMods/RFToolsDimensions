@@ -5,31 +5,31 @@ import mcjty.rftoolsdim.dimension.data.ClientDimensionData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.Identifier;
+import mcjty.lib.network.PayloadContext;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public record PackagePropageDataToClients(Map<ResourceLocation, ClientDimensionData.ClientData> clientDataMap, long seed) implements CustomPacketPayload  {
+public record PackagePropageDataToClients(Map<Identifier, ClientDimensionData.ClientData> clientDataMap, long seed) implements CustomPacketPayload  {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "propagate_data_to_clients");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "propagate_data_to_clients");
     public static final CustomPacketPayload.Type<PackagePropageDataToClients> TYPE = new Type<>(ID);
 
     public static final StreamCodec<FriendlyByteBuf, PackagePropageDataToClients> CODEC = StreamCodec.of(
             (buf, packet) -> {
                 buf.writeInt(packet.clientDataMap.size());
                 for (var entry : packet.clientDataMap.entrySet()) {
-                    buf.writeResourceLocation(entry.getKey());
+                    buf.writeIdentifier(entry.getKey());
                     entry.getValue().writeToBuf(buf);
                 }
                 buf.writeLong(packet.seed);
             },
             buf -> {
                 int size = buf.readInt();
-                Map<ResourceLocation, ClientDimensionData.ClientData> clientDataMap = new HashMap<>(size);
+                Map<Identifier, ClientDimensionData.ClientData> clientDataMap = new HashMap<>(size);
                 for (int i = 0; i < size; i++) {
-                    ResourceLocation id = buf.readResourceLocation();
+                    Identifier id = buf.readIdentifier();
                     clientDataMap.put(id, ClientDimensionData.ClientData.create(buf));
                 }
                 long seed = buf.readLong();
@@ -42,7 +42,7 @@ public record PackagePropageDataToClients(Map<ResourceLocation, ClientDimensionD
         return TYPE;
     }
 
-    public void handle(IPayloadContext ctx) {
+    public void handle(PayloadContext ctx) {
         ctx.enqueueWork(() -> ClientDimensionData.get().updateDataFromServer(clientDataMap, seed));
     }
 

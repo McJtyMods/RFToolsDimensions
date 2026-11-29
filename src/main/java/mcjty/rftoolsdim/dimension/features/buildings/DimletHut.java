@@ -3,11 +3,12 @@ package mcjty.rftoolsdim.dimension.features.buildings;
 import mcjty.rftoolsdim.dimension.DimensionRegistry;
 import mcjty.rftoolsdim.modules.decorative.DecorativeModule;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 
 public class DimletHut extends BuildingTemplate {
 
@@ -19,7 +20,7 @@ public class DimletHut extends BuildingTemplate {
         palette('X', DecorativeModule.DIMENSIONAL_PATTERN2_BLOCK);
         palette('.', DecorativeModule.DIMENSIONAL_BLANK);
         palette('*', Blocks.GLOWSTONE);
-        palette('1', Blocks.LIGHT_BLUE_STAINED_GLASS);
+        palette('1', Blocks.STAINED_GLASS.pick(DyeColor.LIGHT_BLUE));
         palette(' ', Blocks.AIR);
         palette('D', Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
         palette('d', Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));

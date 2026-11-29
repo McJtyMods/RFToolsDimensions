@@ -26,12 +26,12 @@ public class FlatGenerator {
         BlockState defaultBlock = generator.getDefaultBlock();
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
 
-        int minBuildHeight = chunkAccess.getMinBuildHeight();
+        int minBuildHeight = chunkAccess.getMinY();
         for (int y = minBuildHeight; y < FLATHEIGHT; ++y) {
             BlockState b = y < (minBuildHeight+2) ? bedrock : defaultBlock;
             for (int x = 0; x < 16; ++x) {
                 for (int z = 0; z < 16; ++z) {
-                    chunkAccess.setBlockState(mpos.set(x, y, z), b, false);
+                    chunkAccess.setBlockState(mpos.set(x, y, z), b, 0);
                     heightmap.update(x, y, z, b);
                     heightmap1.update(x, y, z, b);
                 }
@@ -42,10 +42,10 @@ public class FlatGenerator {
 
     @NotNull
     public static NoiseColumn getBaseColumn(int pX, int pZ, LevelHeightAccessor level, RFToolsChunkGenerator generator) {
-        BlockState[] states = new BlockState[FLATHEIGHT-level.getMinBuildHeight()];
+        BlockState[] states = new BlockState[FLATHEIGHT-level.getMinY()];
         Arrays.fill(states, generator.getDefaultBlock());
         states[0] = Blocks.BEDROCK.defaultBlockState();
         states[1] = Blocks.BEDROCK.defaultBlockState();
-        return new NoiseColumn(level.getMinBuildHeight(), states);
+        return new NoiseColumn(level.getMinY(), states);
     }
 }

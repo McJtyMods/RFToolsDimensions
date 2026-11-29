@@ -1,5 +1,8 @@
 package mcjty.rftoolsdim.modules.knowledge.items;
 
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.tooltips.ITooltipSettings;
 import mcjty.lib.varia.LevelTools;
@@ -10,7 +13,6 @@ import mcjty.rftoolsdim.modules.knowledge.KnowledgeModule;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeKey;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import mcjty.rftoolsdim.modules.knowledge.data.LostKnowledgeData;
-import mcjty.rftoolsdim.setup.Registration;
 import mcjty.lib.gui.ManualEntry;
 import mcjty.rftoolsbase.tools.ManualHelper;
 import net.minecraft.network.chat.Component;
@@ -20,7 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -40,7 +42,7 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
 
     @Nullable
     public static String getReasonString(ItemStack stack) {
-        LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA);
+        LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA.get());
         if (data != null) {
             return data.reason();
         }
@@ -48,7 +50,7 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
     }
 
     private String getPatternString(ItemStack stack) {
-        LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA);
+        LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA.get());
         if (data != null) {
             String pattern = data.pattern();
             KnowledgeKey kkey = KnowledgeKey.create(pattern);
@@ -57,8 +59,8 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
         return "<Unknown>";
     }
 
-    public LostKnowledgeItem(DimletRarity rarity) {
-        super(Registration.createStandardProperties());
+    public LostKnowledgeItem(Item.Properties properties, DimletRarity rarity) {
+        super(properties);
         this.rarity = rarity;
     }
 
@@ -68,7 +70,7 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
 
     @Nullable
     public static KnowledgeKey getKnowledgeKey(ItemStack stack) {
-        LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA);
+        LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA.get());
         if (data != null) {
             String pattern = data.pattern();
             return KnowledgeKey.create(pattern);
@@ -77,9 +79,11 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
     }
 
     @Override
-    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flags) {
-        super.appendHoverText(itemStack, context, list, flags);
+    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flags) {
+        super.appendHoverText(itemStack, context, display, tooltipConsumer, flags);
+        List<Component> list = new ArrayList<>();
         tooltipBuilder.get().makeTooltip(Tools.getId(this), itemStack, list, flags);
+        list.forEach(tooltipConsumer);
     }
 
     public static ItemStack createUnresearchedLostKnowledge(DimletRarity rarity) {
@@ -113,7 +117,7 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
     private static ItemStack createLostKnowledgeStack(KnowledgeKey kkey, @Nullable String reason) {
         LostKnowledgeItem item = getKnowledgeItem(kkey.rarity());
         ItemStack result = new ItemStack(item);
-        result.set(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA, new LostKnowledgeData(kkey.serialize(), reason));
+        result.set(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA.get(), new LostKnowledgeData(kkey.serialize(), reason));
         return result;
     }
 

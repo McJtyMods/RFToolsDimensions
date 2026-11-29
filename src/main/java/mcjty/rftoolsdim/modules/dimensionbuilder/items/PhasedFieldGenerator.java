@@ -1,10 +1,17 @@
 package mcjty.rftoolsdim.modules.dimensionbuilder.items;
 
+import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.StoragePreconditions;
+import net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext;
+import team.reborn.energy.api.EnergyStorage;
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.tooltips.ITooltipSettings;
 import mcjty.lib.varia.IEnergyItem;
 import mcjty.lib.varia.Tools;
-import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.DimensionConfig;
 import mcjty.rftoolsdim.dimension.power.PowerHandler;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderConfig;
@@ -18,8 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.common.util.Lazy;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import mcjty.lib.varia.Lazy;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -38,22 +44,16 @@ public class PhasedFieldGenerator extends Item implements IEnergyItem, ITooltipS
         return Long.toString(PhasedFieldGeneratorData.getEnergy(stack));
     }
 
-    public PhasedFieldGenerator() {
-        super(RFToolsDim.setup.defaultProperties().stacksTo(1));
+    public PhasedFieldGenerator(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     @Override
-    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        if (oldStack.isEmpty() != newStack.isEmpty()) {
-            return true;
-        }
-        return oldStack.getItem() != newStack.getItem();
-    }
-
-    @Override
-    public void appendHoverText(@Nonnull ItemStack stack, @Nullable TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, list, flagIn);
+    public void appendHoverText(@Nonnull ItemStack stack, @Nullable TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltipConsumer, flagIn);
+        List<Component> list = new ArrayList<>();
         tooltipBuilder.get().makeTooltip(Tools.getId(this), stack, list, flagIn);
+        list.forEach(tooltipConsumer);
     }
 
     @Override
@@ -114,36 +114,40 @@ public class PhasedFieldGenerator extends Item implements IEnergyItem, ITooltipS
         return false;
     }
 
-    public IEnergyStorage createEnergyStorage(ItemStack container) {
-        return new IEnergyStorage() {
+    public EnergyStorage createEnergyStorage(ContainerItemContext context) {
+        return new EnergyStorage() {
+
             @Override
-            public int receiveEnergy(int maxReceive, boolean simulate) {
-                return (int) receiveEnergyL(container, maxReceive, simulate);
+            public long getAmount() {
+                return getEnergyStoredL(context.getItemVariant().toStack()) * context.getAmount();
             }
 
             @Override
-            public int extractEnergy(int maxExtract, boolean simulate) {
-                return (int) extractEnergyL(container, maxExtract, simulate);
+            public long getCapacity() {
+                return (long) DimensionBuilderConfig.PHASEDFIELD_MAXENERGY.get() * context.getAmount();
             }
 
             @Override
-            public int getEnergyStored() {
-                return (int) getEnergyStoredL(container);
-            }
-
-            @Override
-            public int getMaxEnergyStored() {
-                return (int) getMaxEnergyStoredL(container);
-            }
-
-            @Override
-            public boolean canExtract() {
+            public boolean supportsExtraction() {
                 return false;
             }
 
             @Override
-            public boolean canReceive() {
-                return true;
+            public long insert(long amount, TransactionContext transaction) {
+                StoragePreconditions.notNegative(amount);
+                long count = context.getAmount();
+                if (count == 0 || context.getItemVariant().getItem() != PhasedFieldGenerator.this) {
+                    return 0;
+                }
+                ItemStack stack = context.getItemVariant().toStack();
+                long inserted = receiveEnergyL(stack, amount / count, false);
+                return inserted == 0 ? 0 : inserted * context.exchange(ItemVariant.of(stack), count, transaction);
+            }
+
+            @Override
+            public long extract(long amount, TransactionContext transaction) {
+                StoragePreconditions.notNegative(amount);
+                return 0;
             }
         };
     }

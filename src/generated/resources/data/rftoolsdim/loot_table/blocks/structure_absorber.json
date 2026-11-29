@@ -2,7 +2,6 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
@@ -24,7 +23,6 @@
           "name": "rftoolsdim:structure_absorber"
         }
       ],
-      "name": "structure_absorber",
       "rolls": 1.0
     }
   ],

@@ -17,7 +17,7 @@
     },
     "facing=up": {
       "model": "rftoolsdim:block/dimlet_workbench",
-      "x": -90
+      "x": 270
     },
     "facing=west": {
       "model": "rftoolsdim:block/dimlet_workbench",

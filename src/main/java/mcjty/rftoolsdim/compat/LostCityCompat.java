@@ -1,33 +1,42 @@
 package mcjty.rftoolsdim.compat;
 
-import mcjty.lib.varia.Logging;
+import mcjty.rftoolsdim.RFToolsDim;
+import java.lang.reflect.Method;
+import net.fabricmc.loader.api.FabricLoader;
 import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.neoforged.fml.InterModComms;
-import net.neoforged.fml.ModList;
 
 public class LostCityCompat {
 
-    private static boolean hasLostCities = false;
+    private static Object api;
+    private static Method registerDimension;
 
     public static void register() {
-        hasLostCities = ModList.get().isLoaded("lostcities");
-        if (hasLostCities()) {
-            registerInternal();
+        if (!FabricLoader.getInstance().isModLoaded("lostcities")) {
+            return;
+        }
+        try {
+            var mod = Class.forName("mcjty.lostcities.LostCities");
+            var apiType = Class.forName("mcjty.lostcities.api.ILostCities");
+            api = mod.getField("lostCitiesImp").get(null);
+            registerDimension = apiType.getMethod("registerDimension", ServerLevel.class, ResourceKey.class, String.class);
+        } catch (ReflectiveOperationException e) {
+            RFToolsDim.setup.getLogger().warn("Could not initialize Lost Cities integration", e);
         }
     }
 
-    private static boolean registered = false;
-    private static LostCityInternal lostCityInternal = new LostCityInternal();
-
     public static boolean hasLostCities() {
-        return hasLostCities;
+        return registerDimension != null;
     }
 
     public static void registerDimension(ServerLevel level, ResourceKey<Level> key, String profile) {
-        lostCityInternal.lostCities.registerDimension(level, key, profile);
+        try {
+            registerDimension.invoke(api, level, key, profile);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not register a Lost Cities dimension", e);
+        }
     }
 
     public static String getProfile(TerrainType terrainType) {
@@ -35,15 +44,6 @@ public class LostCityCompat {
             case CAVERN -> "cavern";
             default -> "default";
         };
-    }
-
-    private static void registerInternal() {
-        if (registered) {
-            return;
-        }
-        registered = true;
-        Logging.log("RFTools Dimensions detected LostCities: enabling support");
-        InterModComms.sendTo("lostcities", "getLostCities", LostCityInternal.GetLostCity::new);
     }
 
 }

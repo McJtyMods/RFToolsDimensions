@@ -1,10 +1,10 @@
 package mcjty.rftoolsdim.modules.dimlets.recipes;
 
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import mcjty.lib.crafting.AbstractRecipeAdaptor;
 import mcjty.rftoolsdim.modules.dimlets.DimletModule;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletTools;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -33,19 +33,13 @@ public class DimletRecipe extends AbstractRecipeAdaptor {
 
     @Nonnull
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider access) {
+    public ItemStack assemble(@Nonnull CraftingInput inv) {
         return DimletTools.getDimletStack(key);
     }
 
     @Nonnull
     @Override
-    public ItemStack assemble(@Nonnull CraftingInput inv, HolderLookup.Provider access) {
-        return DimletTools.getDimletStack(key);
-    }
-
-    @Nonnull
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends CraftingRecipe> getSerializer() {
         return DimletModule.DIMLET_RECIPE_SERIALIZER.get();
     }
 }

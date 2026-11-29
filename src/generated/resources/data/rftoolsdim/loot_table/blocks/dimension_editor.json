@@ -2,7 +2,6 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
@@ -23,7 +22,6 @@
           "name": "rftoolsdim:dimension_editor"
         }
       ],
-      "name": "dimension_editor",
       "rolls": 1.0
     }
   ],

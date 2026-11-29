@@ -1,5 +1,7 @@
 package mcjty.rftoolsdim.dimension.noisesettings;
 
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.biome.Biome;
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -9,7 +11,6 @@ import net.minecraft.world.level.levelgen.NoiseSettings;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
 import java.util.Collections;
-import java.util.List;
 
 public class NoiseGeneratorSettingsBuilder {
     private BlockState baseBlock = Blocks.STONE.defaultBlockState();
@@ -82,8 +83,8 @@ public class NoiseGeneratorSettingsBuilder {
         return this;
     }
 
-    public NoiseGeneratorSettingsBuilder ruleSource(SurfaceRuleDataBuilder ruleSource) {
-        this.ruleSource = ruleSource.build();
+    public NoiseGeneratorSettingsBuilder ruleSource(SurfaceRuleDataBuilder ruleSource, HolderGetter<Biome> biomes) {
+        this.ruleSource = ruleSource.build(biomes);
         return this;
     }
 
@@ -121,7 +122,7 @@ public class NoiseGeneratorSettingsBuilder {
 
     public NoiseGeneratorSettings build(DimensionSettings settings) {
 //        Map<StructureFeature<?>, StructureFeatureConfiguration> structMap = new HashMap<>();
-//        for (ResourceLocation structure : structures) {
+//        for (Identifier structure : structures) {
 //            if (structure.getPath().equals("none")) {
 //                structMap.clear();  // No structures
 //                break;

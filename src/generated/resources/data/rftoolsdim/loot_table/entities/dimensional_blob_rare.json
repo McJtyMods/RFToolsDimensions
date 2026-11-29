@@ -2,13 +2,11 @@
   "type": "minecraft:entity",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "entries": [
         {
           "type": "minecraft:item",
           "functions": [
             {
-              "add": false,
               "count": {
                 "type": "minecraft:uniform",
                 "max": 5.0,
@@ -29,7 +27,6 @@
           "name": "rftoolsdim:rare_essence"
         }
       ],
-      "name": "dimensional_blob_rare",
       "rolls": 1.0
     }
   ],

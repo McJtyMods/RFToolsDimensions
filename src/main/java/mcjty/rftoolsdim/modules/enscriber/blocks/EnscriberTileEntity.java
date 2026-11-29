@@ -1,5 +1,10 @@
 package mcjty.rftoolsdim.modules.enscriber.blocks;
 
+import static mcjty.rftoolsdim.setup.Registration.standardBlockProperties;
+import net.minecraft.core.RegistryAccess;
+import com.mojang.serialization.MapCodec;
+import static mcjty.lib.setup.Registration.ITEM_INVENTORY;
+import net.minecraft.core.component.DataComponentGetter;
 import mcjty.lib.api.container.DefaultContainerProvider;
 import mcjty.lib.blockcommands.Command;
 import mcjty.lib.blockcommands.ServerCommand;
@@ -9,7 +14,6 @@ import mcjty.lib.builder.BlockBuilder;
 import mcjty.lib.container.ContainerFactory;
 import mcjty.lib.container.GenericContainer;
 import mcjty.lib.container.GenericItemHandler;
-import mcjty.lib.setup.Registration;
 import mcjty.lib.tileentity.Cap;
 import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericTileEntity;
@@ -40,11 +44,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -96,21 +103,26 @@ public class EnscriberTileEntity extends GenericTileEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        HolderLookup.Provider provider = level == null ? RegistryAccess.EMPTY : level.registryAccess();
         items.save(tag, "items", provider);
+        output.store(MapCodec.assumeMapUnsafe(CompoundTag.CODEC), tag);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
+        HolderLookup.Provider provider = input.lookup();
         items.load(tag, "items", provider);
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
-        items.applyImplicitComponents(input.get(Registration.ITEM_INVENTORY));
+        items.applyImplicitComponents(input.get(ITEM_INVENTORY.get()));
     }
 
     @Override
@@ -124,8 +136,8 @@ public class EnscriberTileEntity extends GenericTileEntity {
     }
 
 
-    public static BaseBlock createBlock() {
-        return new BaseBlock(new BlockBuilder()
+    public static BaseBlock createBlock(BlockBehaviour.Properties properties) {
+        return new BaseBlock(new BlockBuilder().properties(standardBlockProperties(properties))
                 .tileEntitySupplier(EnscriberTileEntity::new)
                 .infusable()
                 .manualEntry(ManualHelper.create("rftoolsbase:dimensions/enscriber"))
@@ -141,7 +153,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
     public String getDimensionName() {
         ItemStack stack = items.getStackInSlot(SLOT_TAB);
         if (!stack.isEmpty() && stack.getItem() == DimensionBuilderModule.REALIZED_DIMENSION_TAB.get()) {
-            RealizedTabData tab = stack.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA);
+            RealizedTabData tab = stack.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get());
             if (tab != null) {
                 return tab.name().orElse(null);
             }
@@ -188,15 +200,15 @@ public class EnscriberTileEntity extends GenericTileEntity {
         ItemStack realizedTab = createRealizedTab(descriptor, data, compiled);
         if (data != null) {
             name = data.getId().getPath();
-            player.displayClientMessage(ComponentFactory.literal("This dimension already existed! If this is what you wanted then that's fine. Otherwise you need digit dimlets to make new unique dimensions. The dimlet sequence uniquely identifies a dimension. Names can't be changed")
-                    .withStyle(ChatFormatting.YELLOW), false);
+            player.sendSystemMessage(ComponentFactory.literal("This dimension already existed! If this is what you wanted then that's fine. Otherwise you need digit dimlets to make new unique dimensions. The dimlet sequence uniquely identifies a dimension. Names can't be changed")
+                    .withStyle(ChatFormatting.YELLOW));
         } else if (name.isBlank() && descriptor.getDimlets().isEmpty()) {
             name = getAvailableRandomDimensionName();
         } else {
             String nameError = DimensionCreator.get().getNameError(level, null, name);
             if (nameError != null) {
-                player.displayClientMessage(ComponentFactory.literal(nameError)
-                        .withStyle(ChatFormatting.YELLOW), false);
+                player.sendSystemMessage(ComponentFactory.literal(nameError)
+                        .withStyle(ChatFormatting.YELLOW));
                 return;
             }
         }
@@ -206,8 +218,8 @@ public class EnscriberTileEntity extends GenericTileEntity {
             items.setStackInSlot(i, ItemStack.EMPTY);
         }
 
-        RealizedTabData tab = realizedTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA,  RealizedTabData.DEFAULT);
-        realizedTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, tab.withName(name));
+        RealizedTabData tab = realizedTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(),  RealizedTabData.DEFAULT);
+        realizedTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), tab.withName(name));
         items.setStackInSlot(SLOT_TAB, realizedTab);
 
         setChanged();
@@ -228,7 +240,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
      */
     private ItemStack createRealizedTab(DimensionDescriptor descriptor, @Nullable DimensionData data, CompiledDescriptor compiledDescriptor) {
         ItemStack realizedTab = new ItemStack(DimensionBuilderModule.REALIZED_DIMENSION_TAB.get(), 1);
-        RealizedTabData tab = realizedTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA,  RealizedTabData.DEFAULT);
+        RealizedTabData tab = realizedTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(),  RealizedTabData.DEFAULT);
         String compact = descriptor.compact();
         tab = tab.withDescriptor(compact);
 
@@ -244,7 +256,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
         tab = tab.withTickCost(compiledDescriptor.getActualTickCost());
         tab = tab.withRfCreateCost(compiledDescriptor.getCreateCostPerTick());
         tab = tab.withRfMaintainCost(compiledDescriptor.getActualPowerCost());
-        realizedTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, tab);
+        realizedTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), tab);
 
         return realizedTab;
     }
@@ -267,7 +279,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
                 if (settings != null) {
                     // Make sure the dimlet is not blacklisted.
                     dimlets.add(key);
-                    RealizedTabData tab = stack.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA);
+                    RealizedTabData tab = stack.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get());
                     // @todo 1.16 is this the way?
                     if (tab != null && tab.forcedSeed() != 0) {
                         forcedSeed = tab.forcedSeed();
@@ -305,7 +317,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
 
     private void extractDimlets() {
         ItemStack realizedTab = items.getStackInSlot(SLOT_TAB);
-        RealizedTabData tab = realizedTab.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA);
+        RealizedTabData tab = realizedTab.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get());
         if (tab != null) {
 //            long forcedSeed = tab.forcedSeed();
             String descString = tab.descriptor();

@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "item": "minecraft:enchanting_table"
-    },
-    "F": {
-      "item": "rftoolsbase:machine_frame"
-    },
-    "X": {
-      "item": "minecraft:comparator"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    },
-    "u": {
-      "item": "rftoolsdim:empty_dimlet"
-    }
+    "C": "minecraft:enchanting_table",
+    "F": "rftoolsbase:machine_frame",
+    "X": "minecraft:comparator",
+    "r": "minecraft:redstone",
+    "u": "rftoolsdim:empty_dimlet"
   },
   "pattern": [
     "rur",
@@ -24,7 +13,6 @@
     "rur"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:researcher"
   }
 }
