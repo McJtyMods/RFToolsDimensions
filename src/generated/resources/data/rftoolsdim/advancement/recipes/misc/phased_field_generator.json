@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:phased_field_generator"
+        "recipes": "rftoolsdim:phased_field_generator"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

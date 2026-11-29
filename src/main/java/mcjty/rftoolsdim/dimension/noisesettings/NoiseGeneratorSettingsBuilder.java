@@ -1,38 +1,50 @@
 package mcjty.rftoolsdim.dimension.noisesettings;
 
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.NoiseRouter;
-import net.minecraft.world.level.levelgen.NoiseSettings;
-import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
 
-import java.util.Collections;
-import java.util.List;
+import java.util.Optional;
 
 public class NoiseGeneratorSettingsBuilder {
-    private BlockState baseBlock = Blocks.STONE.defaultBlockState();
-    private BlockState liquidBlock = Blocks.WATER.defaultBlockState();
-    private int seaLevel = -64;
-    private boolean disableMobGeneration = false;
-    private boolean aquifersEnabled = false;
-    private boolean noiseCavesEnabled = false;
-    private boolean oreVeinsEnabled = false;
-    private boolean noodleCavesEnabled = false;
-    private boolean legacyRandomSource = true;
-    private NoiseSettings noiseSettings;
 
-    private NoiseRouter router;
-    private SurfaceRules.RuleSource ruleSource;
+    private final NoiseGeneratorSettings original;
+    private BlockState base;
+    private BlockState liquid;
+    private Holder<MaterialRule> rule;
+    private int seaLevel;
+    private Optional<Aquifer.Config> aquifers;
 
-    public NoiseGeneratorSettingsBuilder baseBlock(BlockState baseBlock) {
-        this.baseBlock = baseBlock;
+    private NoiseGeneratorSettingsBuilder(NoiseGeneratorSettings original) {
+        this.original = original;
+        base = original.defaultBlock();
+        liquid = original.defaultFluid();
+        rule = original.materialRule();
+        seaLevel = original.seaLevel();
+        aquifers = original.aquifers();
+    }
+
+    public static NoiseGeneratorSettingsBuilder create(NoiseGeneratorSettings original) {
+        return new NoiseGeneratorSettingsBuilder(original);
+    }
+
+    public NoiseGeneratorSettingsBuilder baseBlock(BlockState base) {
+        this.base = base;
         return this;
     }
 
-    public NoiseGeneratorSettingsBuilder liquidBlock(BlockState liquidBlock) {
-        this.liquidBlock = liquidBlock;
+    public NoiseGeneratorSettingsBuilder liquidBlock(BlockState liquid) {
+        if (liquid != null) {
+            this.liquid = liquid;
+        }
+        return this;
+    }
+
+    public NoiseGeneratorSettingsBuilder ruleSource(Holder<MaterialRule> rule) {
+        this.rule = rule;
         return this;
     }
 
@@ -41,144 +53,14 @@ public class NoiseGeneratorSettingsBuilder {
         return this;
     }
 
-    public NoiseGeneratorSettingsBuilder disableMobGeneration(boolean disableMobGeneration) {
-        this.disableMobGeneration = disableMobGeneration;
+    public NoiseGeneratorSettingsBuilder aquifersEnabled(boolean enabled) {
+        aquifers = enabled ? original.aquifers() : Optional.empty();
         return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder aquifersEnabled(boolean aquifersEnabled) {
-        this.aquifersEnabled = aquifersEnabled;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder noiseCavesEnabled(boolean noiseCavesEnabled) {
-        this.noiseCavesEnabled = noiseCavesEnabled;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder oreVeinsEnabled(boolean oreVeinsEnabled) {
-        this.oreVeinsEnabled = oreVeinsEnabled;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder noodleCavesEnabled(boolean noodleCavesEnabled) {
-        this.noodleCavesEnabled = noodleCavesEnabled;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder legacyRandomSource(boolean legacyRandomSource) {
-        this.legacyRandomSource = legacyRandomSource;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder noiseSettings(NoiseSettingsBuilder noiseSettings) {
-        // @todo 1.19
-//        this.noiseSettings = noiseSettings.build();
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder noiseSettings(NoiseSettings noiseSettings) {
-        this.noiseSettings = noiseSettings;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder ruleSource(SurfaceRuleDataBuilder ruleSource) {
-        this.ruleSource = ruleSource.build();
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder ruleSource(SurfaceRules.RuleSource ruleSource) {
-        this.ruleSource = ruleSource;
-        return this;
-    }
-
-    public NoiseGeneratorSettingsBuilder router(NoiseRouter router) {
-        this.router = router;
-        return this;
-    }
-
-    public static NoiseGeneratorSettingsBuilder create() {
-        return new NoiseGeneratorSettingsBuilder();
-    }
-
-    public static NoiseGeneratorSettingsBuilder create(NoiseGeneratorSettings settings) {
-        return new NoiseGeneratorSettingsBuilder()
-                .noiseSettings(settings.noiseSettings())
-                .ruleSource(settings.surfaceRule())
-                .aquifersEnabled(settings.isAquifersEnabled())
-                .disableMobGeneration(settings.disableMobGeneration())
-                .legacyRandomSource(settings.useLegacyRandomSource())
-                .liquidBlock(settings.defaultFluid())
-                .baseBlock(settings.defaultBlock())
-                .router(settings.noiseRouter())
-                //@todo 1.18.2
-//                .noiseCavesEnabled(settings.isNoiseCavesEnabled())
-//                .noodleCavesEnabled(settings.isNoodleCavesEnabled())
-//                .oreVeinsEnabled(settings.isOreVeinsEnabled())
-                .seaLevel(settings.seaLevel())
-                ;
     }
 
     public NoiseGeneratorSettings build(DimensionSettings settings) {
-//        Map<StructureFeature<?>, StructureFeatureConfiguration> structMap = new HashMap<>();
-//        for (ResourceLocation structure : structures) {
-//            if (structure.getPath().equals("none")) {
-//                structMap.clear();  // No structures
-//                break;
-//            } else if (structure.getPath().equals("default"))  {
-//                structMap.clear();
-//                addDefaults(structMap);
-//            } else {
-//                StructureFeature<?> feature = ForgeRegistries.STRUCTURE_FEATURES.getValue(structure);
-//                if (feature != null) {
-//                    structMap.put(feature, new StructureFeatureConfiguration(4, 2, 654564546));
-//                }
-//            }
-//        }
-//        var structs = ImmutableMap.copyOf(structMap);
-//        StructureSettings structureSettings = new StructureSettings(Optional.empty(), structs);
-        return new NoiseGeneratorSettings(
-                noiseSettings,
-                baseBlock, liquidBlock,
-                router,
-                ruleSource,
-                Collections.emptyList(),    // @todo 1.19 what to fill here
-                seaLevel, disableMobGeneration, aquifersEnabled, /*noiseCavesEnabled, */oreVeinsEnabled, /*noodleCavesEnabled, */legacyRandomSource);
-    }
-
-//    private void addDefaults(Map<StructureFeature<?>, StructureFeatureConfiguration> structMap) {
-//        structMap.putAll(StructureSettings.DEFAULTS);
-//    }
-
-    public NoiseGeneratorSettings build() {
-
-//        var structs = ImmutableMap.<StructureFeature<?>, StructureFeatureConfiguration>builder()
-//                .put(StructureFeature.VILLAGE, new StructureFeatureConfiguration(34, 8, 10387312))
-//                .put(StructureFeature.DESERT_PYRAMID, new StructureFeatureConfiguration(32, 8, 14357617))
-//                .put(StructureFeature.IGLOO, new StructureFeatureConfiguration(32, 8, 14357618))
-//                .put(StructureFeature.JUNGLE_TEMPLE, new StructureFeatureConfiguration(32, 8, 14357619))
-//                .put(StructureFeature.SWAMP_HUT, new StructureFeatureConfiguration(32, 8, 14357620))
-//                .put(StructureFeature.PILLAGER_OUTPOST, new StructureFeatureConfiguration(32, 8, 165745296))
-//                .put(StructureFeature.STRONGHOLD, new StructureFeatureConfiguration(1, 0, 0))
-//                .put(StructureFeature.OCEAN_MONUMENT, new StructureFeatureConfiguration(32, 5, 10387313))
-//                .put(StructureFeature.END_CITY, new StructureFeatureConfiguration(20, 11, 10387313))
-//                .put(StructureFeature.WOODLAND_MANSION, new StructureFeatureConfiguration(80, 20, 10387319))
-//                .put(StructureFeature.BURIED_TREASURE, new StructureFeatureConfiguration(1, 0, 0))
-//                .put(StructureFeature.MINESHAFT, new StructureFeatureConfiguration(1, 0, 0))
-//                .put(StructureFeature.RUINED_PORTAL, new StructureFeatureConfiguration(40, 15, 34222645))
-//                .put(StructureFeature.SHIPWRECK, new StructureFeatureConfiguration(24, 4, 165745295))
-//                .put(StructureFeature.OCEAN_RUIN, new StructureFeatureConfiguration(20, 8, 14357621))
-//                .put(StructureFeature.BASTION_REMNANT, new StructureFeatureConfiguration(27, 4, 30084232))
-//                .put(StructureFeature.NETHER_BRIDGE, new StructureFeatureConfiguration(27, 4, 30084232))
-//                .put(StructureFeature.NETHER_FOSSIL, new StructureFeatureConfiguration(2, 1, 14357921))
-//                .build();
-//        StructureSettings structureSettings = new StructureSettings(Optional.empty(), structs);
-        return new NoiseGeneratorSettings(
-                noiseSettings,
-                baseBlock, liquidBlock,
-                router,
-                ruleSource,
-                Collections.emptyList(),    // @todo 1.19 what to fill here
-                seaLevel, disableMobGeneration, aquifersEnabled, /*noiseCavesEnabled, */oreVeinsEnabled, /*noodleCavesEnabled, */legacyRandomSource);
+        return new NoiseGeneratorSettings(original.noiseSettings(), base, liquid, original.noiseRouter(), rule,
+                original.spawnTarget(), seaLevel, original.disableMobGeneration(), aquifers,
+                original.useLegacyRandomSource(), original.debugFunctions());
     }
 }

@@ -9,28 +9,29 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.server.MinecraftServer;
+import mcjty.lib.network.PayloadContext;
 
 import java.util.HashSet;
 import java.util.Set;
 
 public record PacketSyncDimensionListChanges(Set<ResourceKey<Level>> newDimensions, Set<ResourceKey<Level>> removedDimensions) implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "syncdimensionlistchanges");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "syncdimensionlistchanges");
     public static final CustomPacketPayload.Type<PacketSyncDimensionListChanges> TYPE = new Type<>(ID);
 
     public static final StreamCodec<FriendlyByteBuf, PacketSyncDimensionListChanges> CODEC = StreamCodec.of(
             (buf, packet) -> {
                 buf.writeVarInt(packet.newDimensions.size());
                 for (final ResourceKey<Level> key : packet.newDimensions) {
-                    buf.writeResourceLocation(key.location());
+                    buf.writeIdentifier(key.identifier());
                 }
 
                 buf.writeVarInt(packet.removedDimensions.size());
                 for (final ResourceKey<Level> key : packet.removedDimensions) {
-                    buf.writeResourceLocation(key.location());
+                    buf.writeIdentifier(key.identifier());
                 }
             },
             buf -> {
@@ -39,13 +40,13 @@ public record PacketSyncDimensionListChanges(Set<ResourceKey<Level>> newDimensio
 
                 final int newDimensionCount = buf.readVarInt();
                 for (int i = 0; i < newDimensionCount; i++) {
-                    final ResourceLocation worldID = buf.readResourceLocation();
+                    final Identifier worldID = buf.readIdentifier();
                     newDimensions.add(ResourceKey.create(Registries.DIMENSION, worldID));
                 }
 
                 final int removedDimensionCount = buf.readVarInt();
                 for (int i = 0; i < removedDimensionCount; i++) {
-                    final ResourceLocation worldID = buf.readResourceLocation();
+                    final Identifier worldID = buf.readIdentifier();
                     removedDimensions.add(ResourceKey.create(Registries.DIMENSION, worldID));
                 }
                 return new PacketSyncDimensionListChanges(newDimensions, removedDimensions);
@@ -57,7 +58,7 @@ public record PacketSyncDimensionListChanges(Set<ResourceKey<Level>> newDimensio
         return TYPE;
     }
 
-    public void handle(IPayloadContext ctx) {
+    public void handle(PayloadContext ctx) {
         ctx.enqueueWork(() -> {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player != null) {
@@ -82,7 +83,7 @@ public record PacketSyncDimensionListChanges(Set<ResourceKey<Level>> newDimensio
      * when that's used to add or remove dynamic dimensions,
      * so mods shouldn't need to call this themselves
      */
-    public static void updateClientDimensionLists(Set<ResourceKey<Level>> newDimensions, Set<ResourceKey<Level>> removedDimensions) {
-        RFToolsDimMessages.sendToAll(new PacketSyncDimensionListChanges(newDimensions,removedDimensions));
+    public static void updateClientDimensionLists(MinecraftServer server, Set<ResourceKey<Level>> newDimensions, Set<ResourceKey<Level>> removedDimensions) {
+        RFToolsDimMessages.sendToAll(server, new PacketSyncDimensionListChanges(newDimensions,removedDimensions));
     }
 }

@@ -1,5 +1,7 @@
 package mcjty.rftoolsdim.modules.dimlets.data;
 
+import mcjty.rftoolsdim.setup.DimletTags;
+import net.fabricmc.loader.api.FabricLoader;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -13,11 +15,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.common.Tags;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,16 +37,16 @@ public class DimletPackages {
 
         String namespace = modid.toLowerCase(Locale.ROOT);
         JsonArray entries = new JsonArray();
-        writeEntries(entries, access.registryOrThrow(Registries.STRUCTURE), namespace, DimletType.STRUCTURE,
+        writeEntries(entries, access.lookupOrThrow(Registries.STRUCTURE), namespace, DimletType.STRUCTURE,
                 structure -> DimletSettings.create(DimletRarity.UNCOMMON, 100, 100, 100).build());
-        writeEntries(entries, access.registryOrThrow(Registries.BIOME), namespace, DimletType.BIOME,
+        writeEntries(entries, access.lookupOrThrow(Registries.BIOME), namespace, DimletType.BIOME,
                 biome -> DimletSettings.create(DimletRarity.COMMON, 10, 10, 1).build());
         writeEntries(entries, BuiltInRegistries.BLOCK, namespace, DimletType.BLOCK, block -> {
             var state = block.defaultBlockState();
             if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) {
                 return null;
             }
-            if (state.is(Tags.Blocks.ORES)) {
+            if (state.is(DimletTags.block("ores"))) {
                 return DimletSettings.create(DimletRarity.UNCOMMON, 100, 100, 100).build();
             }
             return DimletSettings.create(DimletRarity.COMMON, 10, 10, 10).build();
@@ -66,11 +65,11 @@ public class DimletPackages {
 
     private static <T> void writeEntries(JsonArray entries, Registry<T> registry, String namespace, DimletType type,
                                          Function<T, DimletSettings> defaults) {
-        for (ResourceLocation id : registry.keySet().stream().sorted().toList()) {
+        for (Identifier id : registry.keySet().stream().sorted().toList()) {
             if (!id.getNamespace().equals(namespace) || DimletDictionary.get().getSettings(new DimletKey(type, id.toString())) != null) {
                 continue;
             }
-            DimletSettings settings = defaults.apply(registry.get(id));
+            DimletSettings settings = defaults.apply(registry.getValue(id));
             if (settings != null) {
                 JsonObject entry = new JsonObject();
                 entry.addProperty("type", type.name().toLowerCase(Locale.ROOT));
@@ -85,7 +84,7 @@ public class DimletPackages {
         if (!filename.matches("[A-Za-z0-9_.-]+[.]json")) {
             throw new IllegalArgumentException("Expected a .json filename in config/rftoolsdim");
         }
-        return FMLPaths.CONFIGDIR.get().resolve("rftoolsdim").resolve(filename);
+        return FabricLoader.getInstance().getConfigDir().resolve("rftoolsdim").resolve(filename);
     }
 
     public static void readPackage(RegistryAccess access, String filename, BiFunction<DimletKey, DimletSettings, Boolean> consumer) {
@@ -154,9 +153,9 @@ public class DimletPackages {
         return switch (key.type()) {
             case BIOME, BLOCK, FLUID, STRUCTURE -> {
                 String name = key.key();
-                ResourceLocation id = ResourceLocation.tryParse(name.startsWith("#") ? name.substring(1) : name);
+                Identifier id = Identifier.tryParse(name.startsWith("#") ? name.substring(1) : name);
                 yield id != null && !id.getNamespace().equals("minecraft") && !id.getNamespace().equals(RFToolsDim.MODID)
-                        && !ModList.get().isLoaded(id.getNamespace());
+                        && !FabricLoader.getInstance().isModLoaded(id.getNamespace());
             }
             default -> false;
         };

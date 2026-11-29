@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:dimensional_small_blocks"
+        "recipes": "rftoolsdim:dimensional_small_blocks"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

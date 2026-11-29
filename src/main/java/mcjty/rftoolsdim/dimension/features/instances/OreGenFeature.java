@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguration;
+import net.minecraft.world.level.levelgen.feature.OreFeature;
+import net.minecraft.world.level.levelgen.feature.BlockReplacement;
 import net.minecraft.world.level.levelgen.structure.templatesystem.BlockMatchTest;
 
 import java.util.List;
@@ -26,25 +26,25 @@ public class OreGenFeature implements IFeature {
         Block base = rftoolsGenerator.getDefaultBlock().getBlock();
         var baseTarget = new BlockMatchTest(base);
         var deepTarget = new BlockMatchTest(Blocks.DEEPSLATE);
-        var veins = states.stream().distinct().map(state -> new OreConfiguration(
+        var veins = states.stream().distinct().map(state -> new OreFeature(
                 base == Blocks.STONE
-                        ? List.of(OreConfiguration.target(baseTarget, state), OreConfiguration.target(deepTarget, state))
-                        : List.of(OreConfiguration.target(baseTarget, state)),
+                        ? List.of(new BlockReplacement(baseTarget, state), new BlockReplacement(deepTarget, state))
+                        : List.of(new BlockReplacement(baseTarget, state)),
                 9)).toList();
 
-        var chunk = new ChunkPos(origin);
-        int minY = Math.max(level.getMinBuildHeight() + 3, -60);
-        int maxY = Math.min(level.getMaxBuildHeight() - 3, 60);
+        var chunk = ChunkPos.containing(origin);
+        int minY = Math.max(level.getMinY() + 3, -60);
+        int maxY = Math.min(level.getMaxY() - 3, 60);
         if (minY > maxY) {
             return false;
         }
-        var random = RandomSource.create(level.getSeed() ^ Mth.getSeed(chunk.x, 0, chunk.z) ^ salt);
+        var random = RandomSource.create(level.getSeed() ^ Mth.getSeed(chunk.x(), 0, chunk.z()) ^ salt);
         boolean generated = false;
         for (int attempt = 0; attempt < 12; attempt++) {
             // Keep the ore feature's search and writes within the chunk being generated.
             var pos = new BlockPos(chunk.getMinBlockX() + 4 + random.nextInt(8),
                     Mth.nextInt(random, minY, maxY), chunk.getMinBlockZ() + 4 + random.nextInt(8));
-            generated |= Feature.ORE.place(veins.get(random.nextInt(veins.size())), level, generator, random, pos);
+            generated |= veins.get(random.nextInt(veins.size())).place(level, generator, random, pos);
         }
         return generated;
     }

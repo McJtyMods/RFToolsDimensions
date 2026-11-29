@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:empty_dimension_tab"
+        "recipes": "rftoolsdim:empty_dimension_tab"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

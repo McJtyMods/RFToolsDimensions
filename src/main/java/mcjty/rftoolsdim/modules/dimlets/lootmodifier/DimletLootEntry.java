@@ -4,47 +4,40 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import mcjty.rftoolsdim.modules.dimlets.DimletModule;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletRarity;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletTools;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
-import net.minecraft.world.level.storage.loot.entries.LootPoolSingletonContainer;
+import java.util.Optional;
+import net.minecraft.world.level.storage.loot.entries.SingleEntryContainerBase;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 
-public class DimletLootEntry extends LootPoolSingletonContainer {
+public class DimletLootEntry extends SingleEntryContainerBase {
 
-    private static final MapCodec<DimletLootEntry> CODEC = RecordCodecBuilder.mapCodec(
-            instance -> singletonFields(instance)
+    public static final MapCodec<DimletLootEntry> CODEC = RecordCodecBuilder.mapCodec(
+            instance -> uniformFields(instance)
                     .and(rarityCodec().fieldOf("rarity").forGetter(DimletLootEntry::getRarity))
                     .apply(instance, DimletLootEntry::new)
     );
 
     private final DimletRarity rarity;
 
-    public static MapCodec<DimletLootEntry> codec() {
-        return CODEC;
-    }
 
-    private DimletLootEntry(int weightIn, int qualityIn, List<LootItemCondition> conditionsIn, List<LootItemFunction> functionsIn, DimletRarity rarity) {
+    private DimletLootEntry(int weightIn, int qualityIn, Optional<Holder<LootItemCondition>> conditionsIn, Optional<Holder<LootItemFunction>> functionsIn, DimletRarity rarity) {
         super(weightIn, qualityIn, conditionsIn, functionsIn);
         this.rarity = rarity;
     }
 
-    private final RandomSource random = RandomSource.create(546);
-
     @Override
     protected void createItemStack(Consumer<ItemStack> stackConsumer, LootContext context) {
-        DimletKey dimlet = DimletDictionary.get().getRandomDimlet(rarity, random);
+        DimletKey dimlet = DimletDictionary.get().getRandomDimlet(rarity, context.getRandom());
         if (dimlet != null) {
             stackConsumer.accept(DimletTools.getDimletStack(dimlet));
         }
@@ -54,11 +47,11 @@ public class DimletLootEntry extends LootPoolSingletonContainer {
         return rarity;
     }
 
-    public LootPoolEntryType getType() {
-        return DimletModule.DIMLET_LOOT_ENTRY.get();
+    public MapCodec<DimletLootEntry> codec() {
+        return CODEC;
     }
 
-    public static LootPoolSingletonContainer.Builder<?> builder(DimletRarity rarity) {
+    public static SingleEntryContainerBase.Builder<?> builder(DimletRarity rarity) {
         return simpleBuilder((weight, quality, conditions, functions) -> new DimletLootEntry(weight, quality, conditions, functions, rarity));
     }
 

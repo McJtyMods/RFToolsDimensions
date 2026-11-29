@@ -1,59 +1,70 @@
 package mcjty.rftoolsdim.modules.dimensionbuilder.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import mcjty.lib.client.RenderHelper;
-import mcjty.lib.client.RenderSettings;
+import mcjty.lib.client.AbstractDynamicBakedModel;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import mcjty.rftoolsdim.modules.dimensionbuilder.blocks.DimensionBuilderTileEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nonnull;
+public class DimensionBuilderRenderer implements BlockEntityRenderer<DimensionBuilderTileEntity, DimensionBuilderRenderer.State> {
 
-public class DimensionBuilderRenderer implements BlockEntityRenderer<DimensionBuilderTileEntity> {
-
-    public static final ResourceLocation STAGES = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "block/dimensionstages");
+    public static final Identifier STAGES = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "block/dimensionstages");
 
     public DimensionBuilderRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    public static class State extends BlockEntityRenderState {
+        boolean hasTab;
+        int color;
+    }
+
     @Override
-    public void render(DimensionBuilderTileEntity te, float v, @Nonnull PoseStack matrixStack, @Nonnull MultiBufferSource buffer, int combinedLight, int combinedOverlay) {
+    public State createRenderState() {
+        return new State();
+    }
 
-        int errorMode = te.getErrorMode();
-        int r;
-        int g;
-        int b;
-        if (errorMode != 0) {
-            r = 255;
-            g = b = 0;
-        } else {
-            r = g = b = 255;
-        }
+    @Override
+    public void extractRenderState(DimensionBuilderTileEntity block, State state, float partialTick, Vec3 camera, CrumblingOverlay overlay) {
+        BlockEntityRenderer.super.extractRenderState(block, state, partialTick, camera, overlay);
+        state.hasTab = block.hasTab() != null;
+        state.color = block.getErrorMode() == 0 ? 0x80ffffff : 0x80ff0000;
+    }
 
-        IItemHandler handler = te.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, te.getBlockPos(), null);
-        if (handler != null && !handler.getStackInSlot(DimensionBuilderTileEntity.SLOT_DIMENSION_TAB).isEmpty()) {
-            matrixStack.pushPose();
-            matrixStack.translate(0.1, 1.2, 0.1);
-            matrixStack.scale(0.8f, 0.8f, 0.8f);
-            RenderHelper.renderBillboardQuadBright(matrixStack, buffer, 0.5f, STAGES, RenderSettings.builder()
-                    .color(r, g, b)
-                    .renderType(RenderType.translucent())
-                    .alpha(128)
-                    .build());
-            matrixStack.popPose();
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.hasTab) {
+            renderBillboard(pose, collector, camera, STAGES, RenderTypes.translucentMovingBlock(), 1.6f, .4f, state.color);
         }
+    }
+
+    public static void renderBillboard(PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera,
+                                       Identifier texture, RenderType renderType, float height, float radius, int color) {
+        var sprite = AbstractDynamicBakedModel.getTexture(texture);
+        pose.pushPose();
+        pose.translate(0.5f, height, 0.5f);
+        pose.rotate(camera.orientation);
+        collector.submitCustomGeometry(pose, renderType, (captured, vertices) -> {
+            vertices.addVertex(captured, -radius, -radius, 0).setUv(sprite.getU0(), sprite.getV1()).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+            vertices.addVertex(captured, radius, -radius, 0).setUv(sprite.getU1(), sprite.getV1()).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+            vertices.addVertex(captured, radius, radius, 0).setUv(sprite.getU1(), sprite.getV0()).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+            vertices.addVertex(captured, -radius, radius, 0).setUv(sprite.getU0(), sprite.getV0()).setColor(color).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 0, 1);
+        });
+        pose.popPose();
     }
 
     public static void register() {
         BlockEntityRenderers.register(DimensionBuilderModule.TYPE_DIMENSION_BUILDER.get(), DimensionBuilderRenderer::new);
     }
-
 }

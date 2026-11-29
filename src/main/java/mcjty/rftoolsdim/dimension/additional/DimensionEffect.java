@@ -4,7 +4,7 @@ import mcjty.rftoolsdim.RFToolsDim;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Mob;
@@ -13,12 +13,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 import java.util.Map;
 
-public record DimensionEffect(ResourceLocation id, int amplifier) {
+public record DimensionEffect(Identifier id, int amplifier) {
 
     public static final String NONE = "none";
     public static final String STRONG_MOBS = "strong_mobs";
     public static final String BRUTAL_MOBS = "brutal_mobs";
-    private static final ResourceLocation STRONG_MOBS_ID = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "strong_mobs");
+    private static final Identifier STRONG_MOBS_ID = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "strong_mobs");
 
     public static boolean isValid(String name) {
         return NONE.equals(name) || STRONG_MOBS.equals(name) || BRUTAL_MOBS.equals(name) || parse(name) != null;
@@ -26,7 +26,7 @@ public record DimensionEffect(ResourceLocation id, int amplifier) {
 
     public static DimensionEffect parse(String name) {
         int separator = name.indexOf('@');
-        ResourceLocation id = ResourceLocation.tryParse(separator < 0 ? name : name.substring(0, separator));
+        Identifier id = Identifier.tryParse(separator < 0 ? name : name.substring(0, separator));
         if (id == null || !BuiltInRegistries.MOB_EFFECT.containsKey(id)) {
             return null;
         }
@@ -41,14 +41,14 @@ public record DimensionEffect(ResourceLocation id, int amplifier) {
         }
     }
 
-    public static void applyPlayerEffects(ServerPlayer player, Map<ResourceLocation, Integer> effects, boolean pulse) {
+    public static void applyPlayerEffects(ServerPlayer player, Map<Identifier, Integer> effects, boolean pulse) {
         for (var entry : effects.entrySet()) {
-            var effect = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceKey.create(Registries.MOB_EFFECT, entry.getKey())).orElse(null);
+            var effect = BuiltInRegistries.MOB_EFFECT.get(ResourceKey.create(Registries.MOB_EFFECT, entry.getKey())).orElse(null);
             if (effect == null) {
                 continue;
             }
             int amplifier = entry.getValue();
-            if (effect.value().isInstantenous()) {
+            if (effect.value().isInstantaneous()) {
                 if (pulse) {
                     player.addEffect(new MobEffectInstance(effect, 1, amplifier, true, true));
                 }

@@ -1,7 +1,7 @@
 package mcjty.rftoolsdim.dimension;
 
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeSet;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -13,7 +13,7 @@ public enum TimeType {
 
     private final String name;
     private final KnowledgeSet set;
-    private final ResourceLocation dimensionType;
+    private final Identifier dimensionType;
 
     private static final Map<String, TimeType> TYPE_BY_NAME = new HashMap<>();
 
@@ -23,7 +23,7 @@ public enum TimeType {
         }
     }
 
-    TimeType(String name, KnowledgeSet set, ResourceLocation dimensionType) {
+    TimeType(String name, KnowledgeSet set, Identifier dimensionType) {
         this.name = name;
         this.set = set;
         this.dimensionType = dimensionType;
@@ -37,7 +37,7 @@ public enum TimeType {
         return set;
     }
 
-    public ResourceLocation getDimensionType() {
+    public Identifier getDimensionType() {
         return dimensionType;
     }
 

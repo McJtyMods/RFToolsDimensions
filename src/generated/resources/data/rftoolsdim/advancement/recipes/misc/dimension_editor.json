@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:dimension_editor"
+        "recipes": "rftoolsdim:dimension_editor"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

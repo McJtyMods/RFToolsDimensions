@@ -18,7 +18,7 @@ import mcjty.rftoolsdim.setup.Registration;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
@@ -49,7 +49,7 @@ public class KnowledgeManager {
 
     private final DimletDictionary dictionary;
     private final Map<TagKey<Block>, Integer> blockTagScores = new HashMap<>();
-    private final Map<String, ResourceLocation> clientBlockKnowledgeTags = new HashMap<>();
+    private final Map<String, Identifier> clientBlockKnowledgeTags = new HashMap<>();
     private final Map<DimletKey, KnowledgeKey> knowledgeKeys = new HashMap<>();
     private final Map<DimletRarity, Map<String, Set<KnowledgeKey>>> legacyBlockKeys = new EnumMap<>(DimletRarity.class);
 
@@ -91,7 +91,7 @@ public class KnowledgeManager {
         }
     }
 
-    public void receiveBlockKnowledgeTags(Map<String, ResourceLocation> tags) {
+    public void receiveBlockKnowledgeTags(Map<String, Identifier> tags) {
         clientBlockKnowledgeTags.putAll(tags);
         knowledgeKeys.clear();
     }
@@ -149,15 +149,15 @@ public class KnowledgeManager {
             case DIGIT -> null;
             case ADMIN -> null;
             case BLOCK -> getReasonBlock(level, key);
-            case TAG -> ResourceLocation.parse(key.key()).getPath();
-            case FLUID -> ResourceLocation.parse(key.key()).getNamespace();
+            case TAG -> Identifier.parse(key.key()).getPath();
+            case FLUID -> Identifier.parse(key.key()).getNamespace();
         };
     }
 
     @Nullable
     private String getReasonBiome(CommonLevelAccessor level, DimletKey key) {
-        ResourceLocation rl = ResourceLocation.parse(key.key());
-        Biome biome = level.registryAccess().registryOrThrow(Registries.BIOME).get(rl);
+        Identifier rl = Identifier.parse(key.key());
+        Biome biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getValue(rl);
         if (biome != null) {
             return getMostImportantIsTag(level, rl);
         }
@@ -165,8 +165,8 @@ public class KnowledgeManager {
     }
 
     @Nullable
-    private String getMostImportantIsTag(CommonLevelAccessor level, ResourceLocation rl) {
-        return level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(ResourceKey.create(Registries.BIOME, rl))
+    private String getMostImportantIsTag(CommonLevelAccessor level, Identifier rl) {
+        return level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, rl))
                 .tags()
                 .filter(t -> t.location().getPath().startsWith("is_"))
                 .sorted(Comparator.comparing(o -> o.location().getPath()))
@@ -177,7 +177,7 @@ public class KnowledgeManager {
 
     @Nullable
     private String getReasonBlock(CommonLevelAccessor level, DimletKey key) {
-        ResourceLocation tag = getBlockKnowledgeTag(level, key);
+        Identifier tag = getBlockKnowledgeTag(level, key);
         return tag == null ? null : tag.toString();
     }
 
@@ -210,7 +210,7 @@ public class KnowledgeManager {
     }
 
     private KnowledgeSet getFluidKnowledgeSet(DimletKey key) {
-        return setForHash(ResourceLocation.parse(key.key()).getNamespace().hashCode());
+        return setForHash(Identifier.parse(key.key()).getNamespace().hashCode());
     }
 
     private KnowledgeSet getBiomeCategoryKnowledgeSet(DimletKey key) {
@@ -228,27 +228,27 @@ public class KnowledgeManager {
             case "c:glass_blocks" -> "forge:glass";
             default -> key.key();
         };
-        return setForHash(ResourceLocation.parse(recipeTag).hashCode());
+        return setForHash(Identifier.parse(recipeTag).hashCode());
     }
 
     private KnowledgeSet getBlockKnowledgeSet(CommonLevelAccessor level, DimletKey key) {
-        ResourceLocation tag = getBlockKnowledgeTag(level, key);
+        Identifier tag = getBlockKnowledgeTag(level, key);
         return tag == null ? KnowledgeSet.SET1 : setForHash(tag.hashCode());
     }
 
     @Nullable
-    public ResourceLocation getBlockKnowledgeTag(CommonLevelAccessor level, DimletKey key) {
+    public Identifier getBlockKnowledgeTag(CommonLevelAccessor level, DimletKey key) {
         if (level instanceof ServerLevel serverLevel) {
-            List<ResourceLocation> tags = BlockKnowledgeData.get(serverLevel).getOrAssign(key.key(), this::findBlockKnowledgeTags);
+            List<Identifier> tags = BlockKnowledgeData.get(serverLevel).getOrAssign(key.key(), this::findBlockKnowledgeTags);
             return tags.isEmpty() ? null : tags.get(0);
         }
         return clientBlockKnowledgeTags.get(key.key());
     }
 
     // Save tied tags too, so knowledge from older versions can still unlock its recipe groups.
-    private List<ResourceLocation> findBlockKnowledgeTags(String id) {
-        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id));
-        List<ResourceLocation> best = new ArrayList<>();
+    private List<Identifier> findBlockKnowledgeTags(String id) {
+        Block block = BuiltInRegistries.BLOCK.getValue(Identifier.parse(id));
+        List<Identifier> best = new ArrayList<>();
         int bestScore = -1;
         for (TagKey<Block> tag : block.builtInRegistryHolder().tags().toList()) {
             int score = scoreBlockTag(tag);
@@ -266,7 +266,7 @@ public class KnowledgeManager {
 
     private int scoreBlockTag(TagKey<Block> tag) {
         return blockTagScores.computeIfAbsent(tag,
-                id -> BuiltInRegistries.BLOCK.getTag(id).map(blocks -> blocks.size()).orElse(0) + (commonTags.isCommon(id) ? 10 : 0));
+                id -> BuiltInRegistries.BLOCK.get(id).map(blocks -> blocks.size()).orElse(0) + (commonTags.isCommon(id) ? 10 : 0));
     }
 
     private KnowledgeSet getStructureKnowledgeSet(DimletKey key) {
@@ -274,7 +274,7 @@ public class KnowledgeManager {
         if (name.startsWith("#")) {
             return setForHash(name.hashCode());
         }
-        return setForHash(ResourceLocation.parse(name).hashCode());
+        return setForHash(Identifier.parse(name).hashCode());
     }
 
     private KnowledgeSet setForHash(int hash) {
@@ -295,7 +295,7 @@ public class KnowledgeManager {
             if (dimlet.type() != DimletType.BLOCK || dictionary.getSettings(dimlet).getRarity() != rarity) {
                 continue;
             }
-            List<ResourceLocation> tags = data.getOrAssign(dimlet.key(), this::findBlockKnowledgeTags);
+            List<Identifier> tags = data.getOrAssign(dimlet.key(), this::findBlockKnowledgeTags);
             if (tags.stream().anyMatch(tag -> tag.getPath().equals(tagPath))) {
                 keys.add(getKnowledgeKey(overworld, dimlet));
             }
@@ -305,8 +305,8 @@ public class KnowledgeManager {
 
     /// Create a knowledge set based on the category of a biome
     private KnowledgeSet getBiomeKnowledgeSet(CommonLevelAccessor level, DimletKey key) {
-        ResourceLocation rl = ResourceLocation.parse(key.key());
-        Biome biome = level.registryAccess().registryOrThrow(Registries.BIOME).get(rl);
+        Identifier rl = Identifier.parse(key.key());
+        Biome biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getValue(rl);
         if (biome == null) {
             RFToolsDim.setup.getLogger().error("Biome '" + key.key() + "' is missing!");
             return KnowledgeSet.SET1;

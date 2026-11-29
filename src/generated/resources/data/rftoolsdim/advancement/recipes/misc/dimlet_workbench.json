@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:dimlet_workbench"
+        "recipes": "rftoolsdim:dimlet_workbench"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

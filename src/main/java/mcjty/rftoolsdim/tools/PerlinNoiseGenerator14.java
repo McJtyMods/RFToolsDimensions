@@ -7,14 +7,17 @@ import java.util.Random;
 
 public class PerlinNoiseGenerator14 {
    private final SimplexNoise[] noiseLevels;
+   private final SimplexNoise[] noiseLevelsWithOffsets;
    private final int levels;
 
    public PerlinNoiseGenerator14(long seed, int levelsIn) {
       this.levels = levelsIn;
       this.noiseLevels = new SimplexNoise[levelsIn];
+      this.noiseLevelsWithOffsets = new SimplexNoise[levelsIn];
 
       for(int i = 0; i < levelsIn; ++i) {
-         this.noiseLevels[i] = new SimplexNoise(new LegacyRandomSource(seed));
+         this.noiseLevels[i] = new SimplexNoise(new LegacyRandomSource(seed), true);
+         this.noiseLevelsWithOffsets[i] = new SimplexNoise(new LegacyRandomSource(seed));
       }
 
    }
@@ -29,7 +32,7 @@ public class PerlinNoiseGenerator14 {
       double d1 = 1.0D;
 
       for(int i = 0; i < this.levels; ++i) {
-         d0 += this.noiseLevels[i].getValue(x * d1 + (useNoiseOffsets ? this.noiseLevels[i].xo : 0.0D), y * d1 + (useNoiseOffsets ? this.noiseLevels[i].yo : 0.0D)) / d1;
+         d0 += (useNoiseOffsets ? this.noiseLevelsWithOffsets[i] : this.noiseLevels[i]).get(x * d1, y * d1) / d1;
          d1 /= 2.0D;
       }
 

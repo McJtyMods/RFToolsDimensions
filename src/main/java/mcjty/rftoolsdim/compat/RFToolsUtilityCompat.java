@@ -1,35 +1,20 @@
 package mcjty.rftoolsdim.compat;
 
+import mcjty.rftoolsbase.api.screens.IScreenModuleRegistry;
 import mcjty.rftoolsbase.api.teleportation.ITeleportationManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.WorldGenLevel;
-import net.neoforged.fml.InterModComms;
-import net.neoforged.fml.ModList;
-
-import java.util.function.Function;
 
 public class RFToolsUtilityCompat {
 
-    public static void register() {
-        if (ModList.get().isLoaded("rftoolsutility")) {
-            registerInternal();
-        }
+    public static ITeleportationManager teleportationManager;
+
+    public static void registerTeleportation(ITeleportationManager manager, IScreenModuleRegistry screens) {
+        teleportationManager = manager;
     }
-
-    private static boolean registered = false;
-    public static ITeleportationManager teleportationManager = null;
-
-    private static void registerInternal() {
-        if (registered) {
-            return;
-        }
-        registered = true;
-        InterModComms.sendTo("rftoolsutility", "getTeleportationManager", GetTeleportationManager::new);
-    }
-
 
     public static void createTeleporter(WorldGenLevel reader, BlockPos pos, String name) {
         if (teleportationManager != null) {
@@ -56,12 +41,4 @@ public class RFToolsUtilityCompat {
         }
     }
 
-    public static class GetTeleportationManager implements Function<ITeleportationManager, Void> {
-
-        @Override
-        public Void apply(ITeleportationManager tm) {
-            RFToolsUtilityCompat.teleportationManager = tm;
-            return null;
-        }
-    }
 }

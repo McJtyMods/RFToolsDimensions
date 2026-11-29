@@ -1,5 +1,12 @@
 package mcjty.rftoolsdim.modules.dimensioneditor.blocks;
 
+import static mcjty.rftoolsdim.setup.Registration.standardBlockProperties;
+import net.minecraft.core.RegistryAccess;
+import com.mojang.serialization.MapCodec;
+import static mcjty.lib.setup.Registration.ITEM_INVENTORY;
+import static mcjty.lib.setup.Registration.ITEM_INFUSABLE;
+import static mcjty.lib.setup.Registration.ITEM_ENERGY;
+import net.minecraft.core.component.DataComponentGetter;
 import mcjty.lib.api.container.DefaultContainerProvider;
 import mcjty.lib.api.infusable.DefaultInfusable;
 import mcjty.lib.api.infusable.IInfusable;
@@ -11,7 +18,6 @@ import mcjty.lib.builder.BlockBuilder;
 import mcjty.lib.container.ContainerFactory;
 import mcjty.lib.container.GenericContainer;
 import mcjty.lib.container.GenericItemHandler;
-import mcjty.lib.setup.Registration;
 import mcjty.lib.tileentity.Cap;
 import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericEnergyStorage;
@@ -41,6 +47,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.BlockItem;
@@ -49,11 +57,12 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 
 import javax.annotation.Nonnull;
 import java.util.UUID;
@@ -121,27 +130,32 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        HolderLookup.Provider provider = level == null ? RegistryAccess.EMPTY : level.registryAccess();
         energyStorage.save(tag, "energy", provider);
         items.save(tag, "items", provider);
         infusable.save(tag, "infusable");
+        output.store(MapCodec.assumeMapUnsafe(CompoundTag.CODEC), tag);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
+        HolderLookup.Provider provider = input.lookup();
         energyStorage.load(tag, "energy", provider);
         items.load(tag, "items", provider);
         infusable.load(tag, "infusable");
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
-        energyStorage.applyImplicitComponents(input.get(Registration.ITEM_ENERGY));
-        items.applyImplicitComponents(input.get(Registration.ITEM_INVENTORY));
-        infusable.applyImplicitComponents(input.get(Registration.ITEM_INFUSABLE));
+        energyStorage.applyImplicitComponents(input.get(ITEM_ENERGY.get()));
+        items.applyImplicitComponents(input.get(ITEM_INVENTORY.get()));
+        infusable.applyImplicitComponents(input.get(ITEM_INFUSABLE.get()));
     }
 
     @Override
@@ -152,8 +166,8 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         infusable.collectImplicitComponents(builder);
     }
 
-    public static BaseBlock createBlock() {
-        return new BaseBlock(new BlockBuilder()
+    public static BaseBlock createBlock(BlockBehaviour.Properties properties) {
+        return new BaseBlock(new BlockBuilder().properties(standardBlockProperties(properties))
                 .tileEntitySupplier(DimensionEditorTileEntity::new)
                 .infusable()
                 .manualEntry(ManualHelper.create("rftoolsbase:dimensions/dimension_editor"))
@@ -262,9 +276,9 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
             }
         }
 
-        if (editingInput != input || editingTab != dimensionTab) {
-            editingInput = input;
-            editingTab = dimensionTab;
+        if (!ItemStack.matches(editingInput, input) || !ItemStack.matches(editingTab, dimensionTab)) {
+            editingInput = input.copy();
+            editingTab = dimensionTab.copy();
             if (receiver) {
                 ticksCost = 1000;
                 rfPerTick = 200;
@@ -305,8 +319,9 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
             }
         } else {
             int maintainCost = DimensionCreator.get().injectDimlet(level, data, dimlet);
-            var tab = dimensionTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, RealizedTabData.DEFAULT);
-            dimensionTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, tab.withRfMaintainCost(maintainCost));
+            var tab = dimensionTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), RealizedTabData.DEFAULT);
+            dimensionTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), tab.withRfMaintainCost(maintainCost));
+            items.setStackInSlot(SLOT_DIMENSIONTARGET, dimensionTab);
             items.decrStackSize(SLOT_INJECTINPUT, 1);
         }
         stopInjecting();
@@ -321,7 +336,7 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         int y = findSuitableEmptySpot(dimension, 8, 8);
         BlockPos pos = new BlockPos(8, y == -1 ? dimension.getHeight() / 2 : y + 1, 8);
         String name = RFToolsUtilityCompat.getReceiverName(input);
-        ItemEnergy itemEnergy = input.get(Registration.ITEM_ENERGY);
+        ItemEnergy itemEnergy = input.get(ITEM_ENERGY.get());
         long energy = itemEnergy == null ? 0 : itemEnergy.energy();
         if (!manager.createReceiver(dimension, pos, name, (int) energy)
                 || !name.equals(manager.getReceiverName(dimension, pos))) {
@@ -340,15 +355,18 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
     }
 
     private void retireDimension(DimensionData data, ItemStack dimensionTab, ItemStack input) {
+        ItemStack tabToRetire = dimensionTab.copy();
+        ItemStack retirementInput = input.copy();
         DynamicDimensionManager.requestRetirement(level.getServer(), data.getId(), false, result -> {
             if (!isRemoved()) {
-                if (result.success() && items.getStackInSlot(SLOT_DIMENSIONTARGET) == dimensionTab
-                        && items.getStackInSlot(SLOT_INJECTINPUT) == input) {
+                if (result.success() && ItemStack.matches(items.getStackInSlot(SLOT_DIMENSIONTARGET), tabToRetire)
+                        && ItemStack.matches(items.getStackInSlot(SLOT_INJECTINPUT), retirementInput)) {
                     items.decrStackSize(SLOT_INJECTINPUT, 1);
-                    var tab = dimensionTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, RealizedTabData.DEFAULT);
-                    dimensionTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA,
+                    var tab = dimensionTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), RealizedTabData.DEFAULT);
+                    dimensionTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(),
                             tab.withDimension(null).withTicksLeft(tab.tickCost()));
                     RealizedDimensionTab.setDimensionInstance(dimensionTab, null);
+                    items.setStackInSlot(SLOT_DIMENSIONTARGET, dimensionTab);
                     setChanged();
                 }
                 Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), result.message(), 10);

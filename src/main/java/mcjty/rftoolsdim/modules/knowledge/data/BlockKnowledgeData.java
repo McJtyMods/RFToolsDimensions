@@ -1,12 +1,12 @@
 package mcjty.rftoolsdim.modules.knowledge.data;
 
 import mcjty.lib.worlddata.AbstractWorldData;
+import mcjty.rftoolsdim.tools.LegacyDimensionStorage;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.HashMap;
@@ -18,18 +18,18 @@ import java.util.function.Function;
 /** Keeps the block recipe groups when the set of loaded mods or block tags changes. */
 final class BlockKnowledgeData extends AbstractWorldData<BlockKnowledgeData> {
 
-    private static final String NAME = "rftoolsdim_block_knowledge";
+    private static final String NAME = "rftoolsdim:block_knowledge";
 
-    private final Map<String, List<ResourceLocation>> tagsByBlock = new HashMap<>();
+    private final Map<String, List<Identifier>> tagsByBlock = new HashMap<>();
 
     private BlockKnowledgeData() {
     }
 
     private BlockKnowledgeData(CompoundTag tag) {
-        CompoundTag blocks = tag.getCompound("blocks");
-        for (String block : blocks.getAllKeys()) {
-            List<ResourceLocation> tags = blocks.getList(block, Tag.TAG_STRING).stream()
-                    .map(entry -> ResourceLocation.tryParse(entry.getAsString()))
+        CompoundTag blocks = tag.getCompoundOrEmpty("blocks");
+        for (String block : blocks.keySet()) {
+            List<Identifier> tags = blocks.getListOrEmpty(block).stream()
+                    .map(entry -> Identifier.tryParse(entry.asString().orElse("")))
                     .filter(Objects::nonNull)
                     .toList();
             tagsByBlock.put(block, tags);
@@ -37,12 +37,13 @@ final class BlockKnowledgeData extends AbstractWorldData<BlockKnowledgeData> {
     }
 
     static BlockKnowledgeData get(ServerLevel level) {
-        return getData(level, BlockKnowledgeData::new, BlockKnowledgeData::new, NAME);
+        return getData(level, BlockKnowledgeData::new,
+                () -> LegacyDimensionStorage.<BlockKnowledgeData>load(level, "rftoolsdim_block_knowledge.dat", BlockKnowledgeData::new, BlockKnowledgeData::new), NAME);
     }
 
-    List<ResourceLocation> getOrAssign(String block, Function<String, List<ResourceLocation>> findTags) {
+    List<Identifier> getOrAssign(String block, Function<String, List<Identifier>> findTags) {
         return tagsByBlock.computeIfAbsent(block, id -> {
-            List<ResourceLocation> tags = findTags.apply(id);
+            List<Identifier> tags = findTags.apply(id);
             setDirty();
             return tags;
         });

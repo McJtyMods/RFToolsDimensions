@@ -11,7 +11,7 @@ import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
 import mcjty.rftoolsdim.dimension.network.PackagePropageDataToClients;
 import mcjty.rftoolsdim.modules.dimensionbuilder.items.PhasedFieldGenerator;
 import mcjty.rftoolsdim.setup.RFToolsDimMessages;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -32,7 +32,7 @@ public class PowerHandler {
     private static final int EFFECTS_MAX = 18;
     private int counterEffects = EFFECTS_MAX;
 
-    public static long calculateMaxDimensionPower(ResourceLocation id, Level overworld) {
+    public static long calculateMaxDimensionPower(Identifier id, Level overworld) {
         CompiledDescriptor descriptor = DimensionCreator.get().getCompiledDescriptor(overworld, id);
         if (descriptor != null) {
             return calculateMaxDimensionPower(descriptor);
@@ -71,17 +71,17 @@ public class PowerHandler {
             }
             handlePower(overworld, doEffects);
 
-            RFToolsDimMessages.sendToAll(createSyncPacket((ServerLevel) overworld));
+            RFToolsDimMessages.sendToAll(((ServerLevel) overworld).getServer(), createSyncPacket((ServerLevel) overworld));
         }
     }
 
     public static void syncOnLogin(ServerPlayer player) {
-        RFToolsDimMessages.sendToPlayer(createSyncPacket(player.getServer().overworld()), player);
+        RFToolsDimMessages.sendToPlayer(createSyncPacket(player.level().getServer().overworld()), player);
     }
 
     private static PackagePropageDataToClients createSyncPacket(ServerLevel overworld) {
         PersistantDimensionManager mgr = PersistantDimensionManager.get(overworld);
-        Map<ResourceLocation, ClientDimensionData.ClientData> clientDataMap = new HashMap<>();
+        Map<Identifier, ClientDimensionData.ClientData> clientDataMap = new HashMap<>();
         for (var entry : mgr.getData().entrySet()) {
             long energy = entry.getValue().getEnergy();
             clientDataMap.put(entry.getKey(), new ClientDimensionData.ClientData(energy, PowerHandler.calculateMaxDimensionPower(entry.getKey(), overworld),
@@ -92,7 +92,7 @@ public class PowerHandler {
 
     private void handlePower(Level overworld, boolean doEffects) {
         PersistantDimensionManager mgr = PersistantDimensionManager.get(overworld);
-        for (Map.Entry<ResourceLocation, DimensionData> entry : mgr.getData().entrySet()) {
+        for (Map.Entry<Identifier, DimensionData> entry : mgr.getData().entrySet()) {
             // Power handling.
             long power;
             ServerLevel world = LevelTools.getLevel(overworld, entry.getKey());
@@ -159,17 +159,17 @@ public class PowerHandler {
 
                 if (percentage < DimensionConfig.DIMPOWER_WARN3.get()) {
                     // We are VERY low on power. Start bad effects.
-                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EFFECTS_MAX*MAXTICKS*2, 4, true, true));
-                    player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, EFFECTS_MAX*MAXTICKS*2, 4, true, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EFFECTS_MAX*MAXTICKS*2, 4, true, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, EFFECTS_MAX*MAXTICKS*2, 4, true, true));
                     player.addEffect(new MobEffectInstance(MobEffects.POISON, EFFECTS_MAX*MAXTICKS*2, 2, true, true));
                     player.addEffect(new MobEffectInstance(MobEffects.HUNGER, EFFECTS_MAX*MAXTICKS*2, 2, true, true));
                 } else if (percentage < DimensionConfig.DIMPOWER_WARN2.get()) {
-                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EFFECTS_MAX*MAXTICKS*2, 2, true, true));
-                    player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, EFFECTS_MAX*MAXTICKS*2, 2, true, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EFFECTS_MAX*MAXTICKS*2, 2, true, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, EFFECTS_MAX*MAXTICKS*2, 2, true, true));
                     player.addEffect(new MobEffectInstance(MobEffects.HUNGER, EFFECTS_MAX*MAXTICKS*2, 1, true, true));
                 } else if (percentage < DimensionConfig.DIMPOWER_WARN1.get()) {
-                    player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EFFECTS_MAX*MAXTICKS*2, 0, true, true));
-                    player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, EFFECTS_MAX*MAXTICKS*2, 0, true, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EFFECTS_MAX*MAXTICKS*2, 0, true, true));
+                    player.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, EFFECTS_MAX*MAXTICKS*2, 0, true, true));
                 }
             }
 
@@ -189,8 +189,8 @@ public class PowerHandler {
                         player.hurt(new DamageSourcePowerLow(world.registryAccess()), 1000000.0f);
                     } else {
                         if (doEffects && DimensionConfig.PHASED_FIELD_GENERATOR_DEBUF.get()) {
-                            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, EFFECTS_MAX * MAXTICKS, 2, true, true));
-                            player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, EFFECTS_MAX * MAXTICKS, 2, true, true));
+                            player.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, EFFECTS_MAX * MAXTICKS, 2, true, true));
+                            player.addEffect(new MobEffectInstance(MobEffects.MINING_FATIGUE, EFFECTS_MAX * MAXTICKS, 2, true, true));
                             player.addEffect(new MobEffectInstance(MobEffects.HUNGER, EFFECTS_MAX * MAXTICKS, 2, true, true));
                         }
                     }

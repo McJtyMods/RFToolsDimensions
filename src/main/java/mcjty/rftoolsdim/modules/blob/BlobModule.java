@@ -1,5 +1,11 @@
 package mcjty.rftoolsdim.modules.blob;
 
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+
+import static mcjty.rftoolsdim.RFToolsDim.MODID;
+import net.minecraft.core.registries.Registries;
 import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
 import mcjty.lib.modules.IModule;
@@ -10,16 +16,7 @@ import mcjty.rftoolsdim.setup.Config;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
-import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 
 import java.util.function.Supplier;
 
@@ -31,49 +28,33 @@ public class BlobModule implements IModule {
             () -> EntityType.Builder.of((EntityType<DimensionalBlobEntity> type, Level world) -> new DimensionalBlobEntity(type, world, DimletRarity.COMMON),
                     MobCategory.MONSTER)
                     .sized(1.0F, 1.0F)
-                    .setShouldReceiveVelocityUpdates(false)
-                    .build("dimensional_blob_common"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "dimensional_blob_common"))));
     public static final Supplier<EntityType<DimensionalBlobEntity>> DIMENSIONAL_BLOB_RARE = ENTITIES.register("dimensional_blob_rare",
             () -> EntityType.Builder.of((EntityType<DimensionalBlobEntity> type, Level world) -> new DimensionalBlobEntity(type, world, DimletRarity.RARE),
                     MobCategory.MONSTER)
                     .sized(1.3F, 1.3F)
-                    .setShouldReceiveVelocityUpdates(false)
-                    .build("dimensional_blob_rare"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "dimensional_blob_rare"))));
     public static final Supplier<EntityType<DimensionalBlobEntity>> DIMENSIONAL_BLOB_LEGENDARY = ENTITIES.register("dimensional_blob_legendary",
             () -> EntityType.Builder.of((EntityType<DimensionalBlobEntity> type, Level world) -> new DimensionalBlobEntity(type, world, DimletRarity.LEGENDARY),
                     MobCategory.MONSTER)
                     .sized(1.8F, 1.8F)
-                    .setShouldReceiveVelocityUpdates(false)
-                    .build("dimensional_blob_legendary"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "dimensional_blob_legendary"))));
 
-    public BlobModule(IEventBus bus, Dist dist) {
-        bus.addListener(this::registerEntityAttributes);
-        bus.addListener(this::registerSpawnPlacements);
+    @Override
+    public void init() {
+        FabricDefaultAttributeRegistry.register(DIMENSIONAL_BLOB_COMMON.get(), DimensionalBlobEntity.registerAttributes(DimletRarity.COMMON));
+        FabricDefaultAttributeRegistry.register(DIMENSIONAL_BLOB_RARE.get(), DimensionalBlobEntity.registerAttributes(DimletRarity.RARE));
+        FabricDefaultAttributeRegistry.register(DIMENSIONAL_BLOB_LEGENDARY.get(), DimensionalBlobEntity.registerAttributes(DimletRarity.LEGENDARY));
     }
 
     @Override
-    public void init(FMLCommonSetupEvent event) {
-    }
-
-    private void registerEntityAttributes(EntityAttributeCreationEvent event) {
-        event.put(DIMENSIONAL_BLOB_COMMON.get(), DimensionalBlobEntity.registerAttributes(DimletRarity.COMMON).build());
-        event.put(DIMENSIONAL_BLOB_RARE.get(), DimensionalBlobEntity.registerAttributes(DimletRarity.RARE).build());
-        event.put(DIMENSIONAL_BLOB_LEGENDARY.get(), DimensionalBlobEntity.registerAttributes(DimletRarity.LEGENDARY).build());
-    }
-
-    private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
-        event.register(DIMENSIONAL_BLOB_COMMON.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.AND);
-        event.register(DIMENSIONAL_BLOB_RARE.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,  RegisterSpawnPlacementsEvent.Operation.AND);
-        event.register(DIMENSIONAL_BLOB_LEGENDARY.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules,  RegisterSpawnPlacementsEvent.Operation.AND);
-    }
-
-    @Override
-    public void initClient(FMLClientSetupEvent event) {
+    public void initClient() {
+        ClientSetup.register();
     }
 
 
     @Override
-    public void initConfig(IEventBus bus) {
+    public void initConfig() {
         BlobConfig.init(Config.SERVER_BUILDER, Config.COMMON_BUILDER, Config.CLIENT_BUILDER);
     }
 

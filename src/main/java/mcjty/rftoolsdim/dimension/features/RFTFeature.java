@@ -1,6 +1,6 @@
 package mcjty.rftoolsdim.dimension.features;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.DimensionConfig;
 import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
@@ -14,7 +14,7 @@ import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import mcjty.rftoolsdim.tools.Primes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -25,27 +25,24 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
-public class RFTFeature extends Feature<NoneFeatureConfiguration> {
+public class RFTFeature implements Feature {
 
-    public static final ResourceLocation RFTFEATURE_ID = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "rftfeature");
+    public static final Identifier RFTFEATURE_ID = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "rftfeature");
 
-    public RFTFeature(Codec<NoneFeatureConfiguration> codec) {
-        super(codec);
+    public static final MapCodec<RFTFeature> CODEC = MapCodec.unit(RFTFeature::new);
+
+    @Override
+    public MapCodec<RFTFeature> codec() {
+        return CODEC;
     }
 
     @Override
-    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
-        ChunkGenerator generator = context.chunkGenerator();
-        BlockPos pos = context.origin();
-        RandomSource rand = context.random();
-        WorldGenLevel reader = context.level();
+    public boolean place(WorldGenLevel reader, ChunkGenerator generator, RandomSource rand, BlockPos pos) {
         if (generator instanceof RFToolsChunkGenerator chunkGenerator && !chunkGenerator.getDimensionSettings().usesDimensionWorldgen()) {
             CompiledDescriptor compiledDescriptor = chunkGenerator.getDimensionSettings().getCompiledDescriptor();
             Set<CompiledFeature> features = compiledDescriptor.getFeatures();
@@ -63,13 +60,13 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
                 primeIndex++;
             }
 
-            ChunkPos cp = new ChunkPos(pos);
+            ChunkPos cp = ChunkPos.containing(pos);
             TerrainType terrainType = compiledDescriptor.getTerrainType();
             List<BlockState> baseBlocks = Collections.singletonList(compiledDescriptor.getBaseBlock());
-            if (cp.x == 0 && cp.z == 0) {
+            if (cp.x() == 0 && cp.z() == 0) {
                 // Spawn platform
                 int floorHeight = getFloorHeight(terrainType, reader, cp, Heightmap.Types.WORLD_SURFACE);
-                ChunkAccess chunk = reader.getChunk(cp.x, cp.z);
+                ChunkAccess chunk = reader.getChunk(cp.x(), cp.z());
 
                 if (floorHeight < generator.getSeaLevel() || needsHut(chunk, floorHeight)) {
                     SpawnHut.SPAWN_HUT.get().generate(terrainType, reader, new BlockPos(3, floorHeight, 3),
@@ -98,7 +95,7 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
             return;
         }
 
-        BlockPos origin = new BlockPos(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ());
+        BlockPos origin = new BlockPos(chunk.getMinBlockX(), level.getMinY(), chunk.getMinBlockZ());
         int index = 0;
         for (var feature : features) {
             long salt = Primes.PRIMES[index % Primes.PRIMES.length] + 31L * feature.getFeatureType().getName().hashCode();
@@ -107,10 +104,10 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
             index++;
         }
 
-        if (chunk.x == 0 && chunk.z == 0 || descriptor.getFeatureControls().contains(FeatureType.NO_DIMLET_BUILDINGS)) {
+        if (chunk.x() == 0 && chunk.z() == 0 || descriptor.getFeatureControls().contains(FeatureType.NO_DIMLET_BUILDINGS)) {
             return;
         }
-        var random = RandomSource.create(Mth.getSeed(chunk.x, 0, chunk.z) ^ level.getSeed() ^ 0x2b1f86eb20a3d52dL);
+        var random = RandomSource.create(Mth.getSeed(chunk.x(), 0, chunk.z()) ^ level.getSeed() ^ 0x2b1f86eb20a3d52dL);
         if (random.nextFloat() < DimensionConfig.DIMLET_HUT_CHANCE.get()) {
             TerrainType terrain = descriptor.getTerrainType();
             int y = getFloorHeight(terrain, level, chunk, Heightmap.Types.WORLD_SURFACE_WG);
@@ -125,10 +122,10 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
 
     public static BlockPos generateArrival(ServerLevel level, RFToolsChunkGenerator generator) {
         ChunkPos spawnChunk = new ChunkPos(0, 0);
-        level.getChunk(spawnChunk.x, spawnChunk.z);
+        level.getChunk(spawnChunk.x(), spawnChunk.z());
         var descriptor = generator.getDimensionSettings().getCompiledDescriptor();
         TerrainType terrain = descriptor.getTerrainType();
-        int y = Mth.clamp(getFloorHeight(terrain, level, spawnChunk, Heightmap.Types.WORLD_SURFACE), level.getMinBuildHeight() + 1, level.getMaxBuildHeight() - 7);
+        int y = Mth.clamp(getFloorHeight(terrain, level, spawnChunk, Heightmap.Types.WORLD_SURFACE), level.getMinY() + 1, level.getMaxY() - 7);
         boolean sheltered = terrain == TerrainType.CAVERN || y < generator.getSeaLevel();
         var template = sheltered ? SpawnHut.SPAWN_HUT.get() : SpawnPlatform.SPAWN_PLATFORM.get();
         template.generate(terrain, level, new BlockPos(3, y, 3),
@@ -162,16 +159,16 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
     private static int getHeightAt(TerrainType type, WorldGenLevel reader, ChunkPos cp, int dx, int dz, Heightmap.Types heightmap) {
         int height;
         if (type == TerrainType.CAVERN) {
-            height = 128/2; // @todo hardcoded cavern height, (reader.getMinBuildHeight() + reader.getMaxBuildHeight())/2;
-            ChunkAccess chunk = reader.getChunk(cp.x, cp.z);
+            height = 128/2; // @todo hardcoded cavern height, (reader.getMinY() + reader.getMaxY())/2;
+            ChunkAccess chunk = reader.getChunk(cp.x(), cp.z());
             BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos(cp.getMinBlockX() + dx, 0, cp.getMinBlockZ() + dz);
-            while (height > reader.getMinBuildHeight() && chunk.getBlockState(mpos.setY(height)).isAir()) {
+            while (height > reader.getMinY() && chunk.getBlockState(mpos.setY(height)).isAir()) {
                 height--;
             }
         } else {
             height = reader.getHeight(heightmap, cp.getMinBlockX() + dx, cp.getMinBlockZ() + dz);
         }
-        if (height <= reader.getMinBuildHeight()+2 || height > reader.getMaxBuildHeight()-10) {
+        if (height <= reader.getMinY()+2 || height > reader.getMaxY()-10) {
             height = 65;
         }
         return height;

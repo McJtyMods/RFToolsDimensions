@@ -2,6 +2,7 @@ package mcjty.rftoolsdim.dimension.terraintypes;
 
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -14,9 +15,9 @@ public final class DimletStructureState extends ChunkGeneratorStructureState {
 
     private final Set<Holder<Biome>> placementBiomes;
 
-    DimletStructureState(RandomState randomState, BiomeSource biomeSource, long levelSeed,
+    DimletStructureState(RandomState randomState, BiomeSource biomeSource, long levelSeed, ChunkPos origin,
                          List<Holder<StructureSet>> sets, Set<Holder<Biome>> placementBiomes) {
-        super(randomState, biomeSource, levelSeed, levelSeed, sets);
+        super(randomState, biomeSource, levelSeed, origin, levelSeed, sets);
         this.placementBiomes = placementBiomes;
     }
 

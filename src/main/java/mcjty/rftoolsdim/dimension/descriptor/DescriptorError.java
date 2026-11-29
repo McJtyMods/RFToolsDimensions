@@ -71,7 +71,8 @@ public class DescriptorError extends Exception {
         DANGLING_BLOCKS("Dangling blocks! Blocks should come before either a terrain or a feature!"),
         DANGLING_FLUIDS("Dangling fluids! Fluids should come before either a terrain or a feature!"),
         DANGLING_ATTRIBUTES("Dangling attributes! Attributes should come before a terrain!"),
-        DANGLING_TAGS("Dangling tags! Tags should come before a feature!");
+        DANGLING_TAGS("Dangling tags! Tags should come before a feature!"),
+        UNSUITABLE_BASE_BLOCK("Terrain needs a stable full block that hides interior faces. Unsuitable block:");
 
         private final String message;
 

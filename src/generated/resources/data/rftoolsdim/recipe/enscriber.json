@@ -1,19 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "item": "minecraft:crafting_table"
-    },
-    "F": {
-      "item": "rftoolsbase:machine_frame"
-    },
-    "p": {
-      "item": "minecraft:paper"
-    },
-    "u": {
-      "item": "rftoolsdim:empty_dimlet"
-    }
+    "C": "minecraft:crafting_table",
+    "F": "rftoolsbase:machine_frame",
+    "p": "minecraft:paper",
+    "u": "rftoolsdim:empty_dimlet"
   },
   "pattern": [
     "pup",
@@ -21,7 +12,6 @@
     "pup"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:enscriber"
   }
 }

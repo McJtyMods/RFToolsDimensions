@@ -1,5 +1,10 @@
 package mcjty.rftoolsdim.modules.dimensionbuilder.items;
 
+import mcjty.rftoolsdim.setup.GameEvents;
+import java.util.ArrayList;
+import net.minecraft.core.UUIDUtil;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.varia.ComponentFactory;
 import mcjty.lib.varia.LevelTools;
 import mcjty.lib.varia.Logging;
@@ -22,20 +27,18 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -48,11 +51,11 @@ public class RealizedDimensionTab extends Item implements ITooltipSettings {
 
     @Nullable
     public static DimensionData getBoundDimension(Level world, ItemStack stack) {
-        RealizedTabData tab = stack.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, RealizedTabData.DEFAULT);
+        RealizedTabData tab = stack.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), RealizedTabData.DEFAULT);
         var id = tab.dimension().orElse(null);
         var tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         var data = id == null ? null : PersistantDimensionManager.get(world).getData(id);
-        var instance = tag.hasUUID(INSTANCE) ? tag.getUUID(INSTANCE) : null;
+        var instance = tag.read(INSTANCE, UUIDUtil.CODEC).orElse(null);
         return data != null && Objects.equals(data.getInstanceId(), instance) ? data : null;
     }
 
@@ -62,57 +65,58 @@ public class RealizedDimensionTab extends Item implements ITooltipSettings {
 
     private static void writeInstance(CompoundTag tag, @Nullable DimensionData data) {
         if (data != null && data.getInstanceId() != null) {
-            tag.putUUID(INSTANCE, data.getInstanceId());
+            tag.store(INSTANCE, UUIDUtil.CODEC, data.getInstanceId());
         } else {
             tag.remove(INSTANCE);
         }
     }
 
-    public RealizedDimensionTab() {
-        super(new Item.Properties().stacksTo(1));
+    public RealizedDimensionTab(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     @Nonnull
     @Override
-    public InteractionResultHolder<ItemStack> use(Level world, Player player, @Nonnull InteractionHand hand) {
+    public InteractionResult use(Level world, Player player, @Nonnull InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if ((!world.isClientSide) && player.isShiftKeyDown()) {
-            RealizedTabData tab = stack.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, RealizedTabData.DEFAULT);
+        if ((!world.isClientSide()) && player.isShiftKeyDown()) {
+            RealizedTabData tab = stack.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get(), RealizedTabData.DEFAULT);
             Logging.message(player, tab.descriptor());
             if (tab.dimension().isPresent()) {
-                ResourceLocation dimension =  tab.dimension().get();
+                Identifier dimension =  tab.dimension().get();
                 DimensionData data = getBoundDimension(world, stack);
                 if (data != null) {
-                    player.displayClientMessage(ComponentFactory.literal(ChatFormatting.BLUE + "Energy: " + ChatFormatting.WHITE + data.getEnergy()), false);
+                    player.sendSystemMessage(ComponentFactory.literal(ChatFormatting.BLUE + "Energy: " + ChatFormatting.WHITE + data.getEnergy()));
                     DimensionDescriptor descriptor = data.getDescriptor();
                     descriptor.dump(player);
-                    player.displayClientMessage(ComponentFactory.literal("-----------------------------"), false);
+                    player.sendSystemMessage(ComponentFactory.literal("-----------------------------"));
                     DimensionDescriptor randomized = data.getRandomizedDescriptor();
                     randomized.dump(player);
                 } else {
                     Logging.warn(player, "This dimension tab is no longer linked to a dimension.");
-                    return InteractionResultHolder.success(stack);
+                    return InteractionResult.SUCCESS;
                 }
 
                 ResourceKey<Level> id = LevelTools.getId(dimension);
-                ServerLevel serverWorld = ServerLifecycleHooks.getCurrentServer().getLevel(id);
+                ServerLevel serverWorld = GameEvents.getServer().getLevel(id);
                 ChunkGenerator generator = serverWorld == null ? null : serverWorld.getChunkSource().getGenerator();
                 if (generator instanceof RFToolsChunkGenerator) {
                     DimensionSettings settings = ((RFToolsChunkGenerator) generator).getDimensionSettings();
-                    player.displayClientMessage(ComponentFactory.literal(ChatFormatting.BLUE + "Seed: " + ChatFormatting.WHITE + settings.getSeed()), false);
+                    player.sendSystemMessage(ComponentFactory.literal(ChatFormatting.BLUE + "Seed: " + ChatFormatting.WHITE + settings.getSeed()));
                 }
             }
         }
-        return InteractionResultHolder.success(stack);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(@Nonnull ItemStack stack, @Nullable TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, list, flagIn);
+    public void appendHoverText(@Nonnull ItemStack stack, @Nullable TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltipConsumer, flagIn);
+        List<Component> list = new ArrayList<>();
         // @todo 1.16 tooltip system
-        RealizedTabData tab = stack.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA);
+        RealizedTabData tab = stack.get(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA.get());
         if (tab != null) {
-            ResourceLocation dimension = tab.dimension().orElse(null);
+            Identifier dimension = tab.dimension().orElse(null);
             if (dimension != null) {
                 list.add(ComponentFactory.literal("Name: " + dimension.getPath()).withStyle(ChatFormatting.BLUE));
             } else if (tab.name().isPresent()) {
@@ -150,6 +154,7 @@ public class RealizedDimensionTab extends Item implements ITooltipSettings {
                 list.add(ComponentFactory.literal(ChatFormatting.YELLOW + "    Tick cost: " + tickCost + " ticks"));
             }
         }
+        list.forEach(tooltipConsumer);
     }
 
     private void constructDescriptionHelp(List<Component> list, String descriptionString, String randomizedString) {

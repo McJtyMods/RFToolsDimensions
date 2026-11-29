@@ -14,7 +14,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.RegistryOps;
+import mcjty.rftoolsdim.dimension.data.RegistryLookups;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
@@ -36,11 +36,11 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.AbstractOreFeature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -56,7 +56,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     public static final MapCodec<RFToolsChunkGenerator> CODEC = RecordCodecBuilder.mapCodec((instance) -> instance
-            .group(RegistryOps.retrieveRegistryLookup(Registries.STRUCTURE).forGetter(ins -> ins.structures),
+            .group(RegistryLookups.retrieve(Registries.STRUCTURE).forGetter(ins -> ins.structures),
                     BiomeSource.CODEC.fieldOf("biome_source").forGetter((ins) -> ins.biomeSource),
                     Codec.LONG.fieldOf("seed").stable().forGetter(RFToolsChunkGenerator::getSeed),
                     NoiseGeneratorSettings.CODEC.fieldOf("settings").forGetter(NoiseBasedChunkGenerator::generatorSettings),
@@ -109,18 +109,16 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     private static BiomeGenerationSettings removeOres(BiomeGenerationSettings original) {
         var filtered = new BiomeGenerationSettings.PlainBuilder();
-        for (var carving : GenerationStep.Carving.values()) {
-            original.getCarvers(carving).forEach(carver -> filtered.addCarver(carving, carver));
-        }
+        original.getCarvers().forEach(filtered::addCarver);
         int oreStep = GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
         for (int step = 0; step < original.features().size(); step++) {
             for (Holder<PlacedFeature> holder : original.features().get(step)) {
                 boolean dimensionalShard = holder.unwrapKey().map(key -> {
-                    var id = key.location();
+                    var id = key.identifier();
                     return "rftoolsbase".equals(id.getNamespace()) && id.getPath().startsWith("dimshard_");
                 }).orElse(false);
                 if (dimensionalShard || step != oreStep && holder.value().getFeatures()
-                        .noneMatch(configured -> configured.feature() == Feature.ORE || configured.feature() == Feature.SCATTERED_ORE)) {
+                        .noneMatch(configured -> configured.value() instanceof AbstractOreFeature)) {
                     filtered.addFeature(step, holder);
                 }
             }
@@ -139,7 +137,7 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
             return super.createState(structureSets, randomState, levelSeed);
         }
         if (selections.contains(StructureSelection.NONE)) {
-            return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, levelSeed, List.of());
+            return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, getOrigin(randomState), levelSeed, List.of());
         }
         var sets = StructureSelection.resolve(selections, structures, structureSets, missing ->
                 RFToolsDim.setup.getLogger().warn("Dimension {} is missing structure selection {}", dimensionSettings.getDescription(), missing));
@@ -158,19 +156,19 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
             }
             if (!unrestricted.isEmpty()) {
                 structuresWithoutCompatibleBiomes = Set.copyOf(unrestricted);
-                return new DimletStructureState(randomState, biomeSource, levelSeed, sets, Set.copyOf(placementBiomes));
+                return new DimletStructureState(randomState, biomeSource, levelSeed, getOrigin(randomState), sets, Set.copyOf(placementBiomes));
             }
         }
         var compatibleSets = sets.stream().filter(set -> set.value().structures().stream()
                 .anyMatch(entry -> entry.structure().value().biomes().stream().anyMatch(biomes::contains))).toList();
-        return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, levelSeed, compatibleSets);
+        return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, getOrigin(randomState), levelSeed, compatibleSets);
     }
 
     public static Structure.GenerationContext allowDimletStructureBiome(Structure structure, Structure.GenerationContext context) {
         if (context.chunkGenerator() instanceof RFToolsChunkGenerator generator
                 && generator.structuresWithoutCompatibleBiomes.contains(structure)) {
             return new Structure.GenerationContext(context.registryAccess(), context.chunkGenerator(), context.biomeSource(),
-                    context.randomState(), context.structureTemplateManager(), context.random(), context.seed(), context.chunkPos(),
+                    context.climateSampler(), context.biomeResolver(), context.randomState(), context.structureTemplateManager(), context.random(), context.seed(), context.chunkPos(),
                     context.heightAccessor(), biome -> true);
         }
         return context;
@@ -205,31 +203,15 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
     }
 
     @Override
-    public void applyCarvers(WorldGenRegion level, long levelSeed, RandomState randomState, BiomeManager biomes,
-                             StructureManager structures, ChunkAccess chunk, GenerationStep.Carving carving) {
-        super.applyCarvers(level, levelSeed, randomState, biomes, structures, chunk, carving);
-        if (dimensionSettings.usesDimensionWorldgen() && carving == GenerationStep.Carving.AIR) {
-            // Vanilla decoration can read neighboring chunks. Finish these features before that stage starts.
-            RFTFeature.generateDimensionFeatures(level, this, chunk.getPos());
-        }
-    }
-
-    @Override
-    public void buildSurface(WorldGenRegion level, StructureManager structureFeatureManager, RandomState randomState, ChunkAccess chunkAccess) {
-        var descriptor = dimensionSettings.getCompiledDescriptor();
-        TerrainType terrainType = descriptor.getTerrainType();
-        checkForCities(level, terrainType);
-        if (terrainType != TerrainType.VOID && terrainType != TerrainType.FLAT
-                && !descriptor.getFeatureControls().contains(FeatureType.CLEAN)) {
-            super.buildSurface(level, structureFeatureManager, randomState, chunkAccess);
-        }
-    }
-
-    @Override
     @Nonnull
-    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState randomState, StructureManager structureFeatureManager, ChunkAccess chunkAccess) {
+    public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunkAccess, Blender blender, RandomState randomState,
+                                                       StructureManager structureFeatureManager, BiomeManager biomes,
+                                                       WorldGenRegion region, Set<Holder<Biome>> possibleBiomes) {
         TerrainType terrainType = dimensionSettings.getCompiledDescriptor().getTerrainType();
-        return switch (terrainType) {
+        if (region != null) {
+            checkForCities(region, terrainType);
+        }
+        var terrain = switch (terrainType) {
             case FLAT -> FlatGenerator.fillFromNoise(chunkAccess, this);
             case VOID -> CompletableFuture.completedFuture(chunkAccess);
             case WAVES -> WavesGenerator.fillFromNoise(chunkAccess, this);
@@ -238,8 +220,15 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
             case PLATFORMS -> PlatformsGenerator.fillFromNoise(chunkAccess, this);
             case MAZE -> MazeGenerator.fillFromNoise(chunkAccess, this);
             case RAVINE -> RavineGenerator.fillFromNoise(chunkAccess, this);
-            default -> super.fillFromNoise(blender, randomState, structureFeatureManager, chunkAccess);
+            default -> super.buildTerrain(chunkAccess, blender, randomState, structureFeatureManager, biomes, region, possibleBiomes);
         };
+        if (region == null || !dimensionSettings.usesDimensionWorldgen()) {
+            return terrain;
+        }
+        return terrain.thenApply(chunk -> {
+            RFTFeature.generateDimensionFeatures(region, this, chunk.getPos());
+            return chunk;
+        });
     }
 
     @Override
@@ -247,7 +236,7 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         TerrainType terrainType = dimensionSettings.getCompiledDescriptor().getTerrainType();
         return switch (terrainType) {
             case FLAT -> FlatGenerator.FLATHEIGHT-1;
-            case VOID -> level.getMinBuildHeight();
+            case VOID -> level.getMinY();
             case WAVES -> WavesGenerator.calculateWaveHeight(pX, pZ);
             case SPIKES -> SpikesGenerator.calculateSpikeHeight(pX, pZ, seed);
             case GRID -> GridGenerator.getBaseHeight(pX, pZ, level);
@@ -264,7 +253,7 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         TerrainType terrainType = dimensionSettings.getCompiledDescriptor().getTerrainType();
         return switch (terrainType) {
             case FLAT -> FlatGenerator.getBaseColumn(pX, pZ, level, this);
-            case VOID -> new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+            case VOID -> new NoiseColumn(level.getMinY(), new BlockState[0]);
             case WAVES -> WavesGenerator.getBaseColumn(pX, pZ, level, this);
             case SPIKES -> SpikesGenerator.getBaseColumn(pX, pZ, level, this);
             case GRID -> GridGenerator.getBaseColumn(pX, pZ, level, this);

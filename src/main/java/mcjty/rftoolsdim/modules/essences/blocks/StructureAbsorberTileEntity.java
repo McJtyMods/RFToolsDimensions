@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.modules.essences.blocks;
 
+import net.minecraft.core.component.DataComponentGetter;
 import mcjty.lib.blocks.BaseBlock;
 import mcjty.lib.blocks.RotationType;
 import mcjty.lib.builder.BlockBuilder;
@@ -14,7 +15,7 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -35,9 +36,9 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
         super(EssencesModule.TYPE_STRUCTURE_ABSORBER.get(), pos, state);
     }
 
-    public static BaseBlock createBlock() {
+    public static BaseBlock createBlock(BlockBehaviour.Properties properties) {
         return new BaseBlock(new BlockBuilder()
-                .properties(BlockBehaviour.Properties.of()
+                .properties(properties
                         .strength(2.0f)
                         .sound(SoundType.METAL)
                         .noOcclusion())
@@ -57,21 +58,21 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
     }
 
     private static String getStructureName(ItemStack stack) {
-        StructureAbsorberData data = stack.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA);
+        StructureAbsorberData data = stack.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA.get());
         if (data == null || data.structure() == null) {
             return "<Not Set>";
         } else {
-            return I18n.get(data.structure().toLanguageKey(Registries.STRUCTURE.location().getPath()).replace('/', '.'));
+            return I18n.get(data.structure().toLanguageKey(Registries.STRUCTURE.identifier().getPath()).replace('/', '.'));
         }
     }
 
-    public static ResourceLocation getStructure(ItemStack stack) {
-        StructureAbsorberData data = stack.getOrDefault(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA, StructureAbsorberData.DEFAULT);
+    public static Identifier getStructure(ItemStack stack) {
+        StructureAbsorberData data = stack.getOrDefault(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA.get(), StructureAbsorberData.DEFAULT);
         return data.structure();
     }
 
     private static String getProgressName(ItemStack stack) {
-        StructureAbsorberData data = stack.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA);
+        StructureAbsorberData data = stack.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA.get());
         if (data == null) {
             return "n.a.";
         } else {
@@ -81,7 +82,7 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
     }
 
     public static int getProgress(ItemStack stack) {
-        StructureAbsorberData data = stack.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA);
+        StructureAbsorberData data = stack.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA.get());
         if (data == null) {
             return -1;
         } else {
@@ -93,7 +94,7 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
     protected void tickClient() {
         StructureAbsorberData data = getData(EssencesModule.STRUCTURE_ABSORBER_DATA);
         if (data.absorbing() > 0) {
-            RandomSource rand = level.random;
+            RandomSource rand = level.getRandom();
 
             double u = rand.nextFloat() * 2.0f - 1.0f;
             double v = (float) (rand.nextFloat() * 2.0f * Math.PI);
@@ -111,7 +112,7 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
         return data.absorbing();
     }
 
-    public ResourceLocation getAbsorbingStructure() {
+    public Identifier getAbsorbingStructure() {
         StructureAbsorberData data = getData(EssencesModule.STRUCTURE_ABSORBER_DATA);
         return data.structure();
     }
@@ -119,12 +120,12 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
     @Override
     protected void tickServer() {
         StructureAbsorberData data = getData(EssencesModule.STRUCTURE_ABSORBER_DATA);
-        ResourceLocation structureId = data.structure();
+        Identifier structureId = data.structure();
         int absorbing = data.absorbing();
         if (structureId == null) {
-            ChunkPos cp = new ChunkPos(worldPosition);
-            var references = level.getChunk(cp.x, cp.z).getAllReferences();
-            List<ResourceLocation> structures = new ArrayList<>();
+            ChunkPos cp = ChunkPos.containing(worldPosition);
+            var references = level.getChunk(cp.x(), cp.z()).getAllReferences();
+            List<Identifier> structures = new ArrayList<>();
             for (var entry : references.entrySet()) {
                 if (!entry.getValue().isEmpty()) {
                     structures.add(Tools.getId(level, entry.getKey()));
@@ -134,7 +135,7 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
                 if (structures.size() == 1) {
                     structureId = structures.get(0);
                 } else {
-                    structureId = structures.get(level.random.nextInt(structures.size()));
+                    structureId = structures.get(level.getRandom().nextInt(structures.size()));
                 }
                 absorbing = EssencesConfig.maxStructureAbsorption.get();
             }
@@ -152,8 +153,8 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
 
     private boolean isValidStructure() {
         StructureAbsorberData data = getData(EssencesModule.STRUCTURE_ABSORBER_DATA);
-        ChunkPos cp = new ChunkPos(worldPosition);
-        var references = level.getChunk(cp.x, cp.z).getAllReferences();
+        ChunkPos cp = ChunkPos.containing(worldPosition);
+        var references = level.getChunk(cp.x(), cp.z()).getAllReferences();
         for (var entry : references.entrySet()) {
             if (!entry.getValue().isEmpty()) {
                 if (Objects.equals(data.structure(), Tools.getId(level, entry.getKey()).toString())) {
@@ -165,9 +166,9 @@ public class StructureAbsorberTileEntity extends TickingTileEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
-        StructureAbsorberData data = input.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA);
+        StructureAbsorberData data = input.get(EssencesModule.ITEM_STRUCTURE_ABSORBER_DATA.get());
         if (data != null) {
             setData(EssencesModule.STRUCTURE_ABSORBER_DATA, data);
         }

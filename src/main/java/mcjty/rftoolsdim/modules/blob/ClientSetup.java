@@ -1,29 +1,17 @@
 package mcjty.rftoolsdim.modules.blob;
 
-import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.blob.client.DimensionalBlobModel;
 import mcjty.rftoolsdim.modules.blob.client.DimensionalBlobRender;
-import net.minecraft.client.model.SlimeModel;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.model.monster.slime.SlimeModel;
+import net.minecraft.client.renderer.entity.EntityRenderers;
 
-@EventBusSubscriber(modid = RFToolsDim.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public class ClientSetup {
 
-    @SubscribeEvent
-    public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        // @todo 1.18 we also need the inner layer
-        event.registerLayerDefinition(DimensionalBlobModel.BLOB_LAYER, SlimeModel::createOuterBodyLayer);
-
+    public static void register() {
+        ModelLayerRegistry.registerModelLayer(DimensionalBlobModel.BLOB_LAYER, SlimeModel::createInnerBodyLayer);
+        EntityRenderers.register(BlobModule.DIMENSIONAL_BLOB_COMMON.get(), DimensionalBlobRender::new);
+        EntityRenderers.register(BlobModule.DIMENSIONAL_BLOB_RARE.get(), DimensionalBlobRender::new);
+        EntityRenderers.register(BlobModule.DIMENSIONAL_BLOB_LEGENDARY.get(), DimensionalBlobRender::new);
     }
-
-    @SubscribeEvent
-    public static void onRegisterRenderer(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(BlobModule.DIMENSIONAL_BLOB_COMMON.get(), DimensionalBlobRender::new);
-        event.registerEntityRenderer(BlobModule.DIMENSIONAL_BLOB_RARE.get(), DimensionalBlobRender::new);
-        event.registerEntityRenderer(BlobModule.DIMENSIONAL_BLOB_LEGENDARY.get(), DimensionalBlobRender::new);
-    }
-
 }

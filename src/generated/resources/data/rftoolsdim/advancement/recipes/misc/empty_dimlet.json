@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:empty_dimlet"
+        "recipes": "rftoolsdim:empty_dimlet"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:empty_weather_dimlet"
+        "recipes": "rftoolsdim:empty_weather_dimlet"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:empty_fluid_dimlet"
+        "recipes": "rftoolsdim:empty_fluid_dimlet"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

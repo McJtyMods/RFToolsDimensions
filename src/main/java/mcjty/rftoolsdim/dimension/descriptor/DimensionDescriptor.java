@@ -2,6 +2,7 @@ package mcjty.rftoolsdim.dimension.descriptor;
 
 import com.google.gson.*;
 import mcjty.lib.varia.ComponentFactory;
+import mcjty.lib.varia.Tools;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.features.FeatureType;
 import mcjty.rftoolsdim.dimension.terraintypes.AttributeType;
@@ -11,6 +12,7 @@ import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import net.minecraft.ChatFormatting;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
@@ -111,11 +113,10 @@ public class DimensionDescriptor {
 
     public void dump(Player player) {
         for (DimletKey dimlet : dimlets) {
-            player.displayClientMessage(
+            player.sendSystemMessage(
                     ComponentFactory.literal(dimlet.type().name() + ": ")
                             .withStyle(ChatFormatting.AQUA)
-                            .append(ComponentFactory.literal(dimlet.key()).withStyle(ChatFormatting.WHITE))
-                    , false);
+                            .append(ComponentFactory.literal(dimlet.key()).withStyle(ChatFormatting.WHITE)));
         }
     }
 
@@ -139,7 +140,7 @@ public class DimensionDescriptor {
         if (!has(dimlets, DimletType.TERRAIN)) {
             DimletKey terrainDimlet = DimletDictionary.get().getRandomDimlet(DimletType.TERRAIN, random);
             if (terrainDimlet != null) {
-                addRandomDimlets(DimletType.BLOCK, randomized, random, Math.min(1, random.nextInt(5)-2));
+                addRandomTerrainBlock(randomized, random);
                 TerrainType terrain = TerrainType.byName(terrainDimlet.key());
                 addAttributeDimlet(randomized, random, terrain);
                 boolean noOceans = has(dimlets, DimletType.ATTRIBUTE, AttributeType.NOOCEANS.getName())
@@ -214,6 +215,18 @@ public class DimensionDescriptor {
         }
 
         return randomizedDescriptor;
+    }
+
+    private void addRandomTerrainBlock(List<DimletKey> randomized, Random random) {
+        if (random.nextInt(5) > 2) {
+            var dimlet = DimletDictionary.get().getRandomDimlet(DimletType.BLOCK, random);
+            if (dimlet != null) {
+                var block = Tools.getBlock(Identifier.parse(dimlet.key()));
+                if (block != null && TerrainType.isSuitableBaseBlock(block.defaultBlockState())) {
+                    randomized.add(dimlet);
+                }
+            }
+        }
     }
 
     private void addAttributeDimlet(List<DimletKey> randomized, Random random, TerrainType terrain) {

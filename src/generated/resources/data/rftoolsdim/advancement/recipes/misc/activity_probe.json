@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:activity_probe"
+        "recipes": "rftoolsdim:activity_probe"
       },
       "trigger": "minecraft:recipe_unlocked"
     },
