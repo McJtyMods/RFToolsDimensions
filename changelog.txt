@@ -1,4 +1,5 @@
 1.20-11.0.12:
+- Fixed a chunk generation crash when a biome lists the same placed feature more than once in one decoration step
 - Added Cherry Grove, Deep Dark, and Ancient City dimlets and expanded the Mekanism dimlet catalog
 - Dimlet package export uses the server biome and structure registries, and bad package entries are reported without preventing startup
 - Reduced Dimlet Workbench stalls on large catalogs and fixed block recipes changing after restart

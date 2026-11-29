@@ -72,6 +72,7 @@ public class GuiDimensionBuilder extends GenericGuiContainer<DimensionBuilderTil
         int pct = tileEntity.getBuildPercentage();
         int error = tileEntity.getErrorMode();
 
+        percentage.visible(error >= 0);
         error1.tooltips();
         error2.tooltips();
         if (error == DimensionBuilderTileEntity.ERROR_CREATION && tileEntity != null) {
@@ -79,19 +80,15 @@ public class GuiDimensionBuilder extends GenericGuiContainer<DimensionBuilderTil
             error2.text("Hover here");
             error1.tooltips(tileEntity.getCreationError());
             error2.tooltips(tileEntity.getCreationError());
-            percentage.text("");
         } else if (error == DimensionBuilderTileEntity.ERROR_NOOWNER) {
             error1.text("Builder has");
             error2.text("no owner!");
-            percentage.text("");
         } else if (error == DimensionBuilderTileEntity.ERROR_TOOMANYDIMENSIONS) {
             error1.text("Too many");
             error2.text("dimensions!");
-            percentage.text("");
         } else if (error == DimensionBuilderTileEntity.ERROR_COLLISION) {
             error1.text("Duplicate");
             error2.text("name!");
-            percentage.text("");
         } else {
             int px = ((pct - 1) / 4) % 5;
             int py = ((pct - 1) / 4) / 5;

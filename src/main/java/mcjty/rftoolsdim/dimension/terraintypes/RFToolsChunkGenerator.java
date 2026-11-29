@@ -42,7 +42,9 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
@@ -72,15 +74,25 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         this.seed = seed;
         this.perlinNoise = new PerlinNoiseGenerator14(seed, 4);
         this.featuresPerStep = Suppliers.memoize(() -> {
-            return FeatureSorter.buildFeaturesPerStep(List.copyOf(biomeSource.possibleBiomes()), (biome) -> {
+            var steps = FeatureSorter.buildFeaturesPerStep(List.copyOf(biomeSource.possibleBiomes()), biome -> {
                 List<HolderSet<PlacedFeature>> features = biome.value().getGenerationSettings().features();
                 List<HolderSet<PlacedFeature>> newFeatures = new ArrayList<>();
                 for (HolderSet<PlacedFeature> set : features) {
-                    List<Holder<PlacedFeature>> list = set.stream().sorted(Comparator.comparing(placedFeatureHolder -> placedFeatureHolder.unwrapKey().map(ResourceKey::toString).orElse(""))).toList();
+                    // FeatureSorter treats equal placed features as one node. A duplicate adds a cycle.
+                    Set<PlacedFeature> seen = new HashSet<>();
+                    List<Holder<PlacedFeature>> list = set.stream()
+                            .sorted(Comparator.comparing(holder -> holder.unwrapKey().map(ResourceKey::toString).orElse("")))
+                            .filter(holder -> seen.add(holder.value()))
+                            .toList();
                     newFeatures.add(HolderSet.direct(list));
                 }
                 return newFeatures;
             }, true);
+            // Decoration looks up the original biome entries, including distinct instances equal to a sorted feature.
+            return steps.stream().map(step -> new FeatureSorter.StepFeatureData(step.features(), feature -> {
+                int index = step.indexMapping().applyAsInt(feature);
+                return index >= 0 ? index : step.features().indexOf(feature);
+            })).toList();
         });
     }
 
