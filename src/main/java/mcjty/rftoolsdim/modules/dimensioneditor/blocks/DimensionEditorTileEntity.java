@@ -227,7 +227,11 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
             return;
         }
         UUID owner = data.getOwner();
-        if ((tnt || dimlet != null && owner != null) && (owner == null || !owner.equals(getOwnerUUID()))) {
+        if (tnt && owner == null && level.getServer().isPublished()) {
+            rejectEdit("The dimension has no recorded owner. A server operator can retire it.");
+            return;
+        }
+        if (owner != null && (tnt || dimlet != null) && !owner.equals(getOwnerUUID())) {
             rejectEdit("The Editor and the dimension must have the same owner.");
             return;
         }

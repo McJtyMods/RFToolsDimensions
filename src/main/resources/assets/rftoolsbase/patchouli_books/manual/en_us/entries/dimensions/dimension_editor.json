@@ -28,7 +28,7 @@
     {
       "type": "text",
       "title": "Retire a dimension",
-      "text": "If the server enables TNT, the dimension owner can insert TNT and the bound tab. Operators can use $(c)/rftoolsdim forget <name>$(). Players must leave and active chunk tickets must clear. Use $(c)/rftoolsdim forgetinvalid$() to clean up stale records for missing levels."
+      "text": "If enabled, put TNT and the bound tab in an Editor owned by the dimension owner. Private single-player also allows TNT for ownerless dimensions. Players must leave and the chunks must unload. Operators can use $(c)/rftoolsdim forget <name>$(), or $(c)/rftoolsdim forgetinvalid$() for stale records."
     },
     {
       "type": "text",

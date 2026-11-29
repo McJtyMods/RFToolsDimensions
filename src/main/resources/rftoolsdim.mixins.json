@@ -4,7 +4,9 @@
   "package": "mcjty.rftoolsdim.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ServerLevelMixin"
+    "ServerLevelMixin",
+    "ChunkGeneratorStructureStateMixin",
+    "StructureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -67,6 +67,7 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
     private final DimensionSettings dimensionSettings;
     private final HolderLookup.RegistryLookup<Structure> structures;
     private final long seed;
+    private volatile Set<Structure> structuresWithoutCompatibleBiomes = Set.of();
 
     private final PerlinNoiseGenerator14 perlinNoise;
 
@@ -132,7 +133,8 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         if (!dimensionSettings.usesDimensionWorldgen()) {
             return super.createState(structureSets, randomState, levelSeed);
         }
-        var selections = dimensionSettings.getCompiledDescriptor().getStructures();
+        var descriptor = dimensionSettings.getCompiledDescriptor();
+        var selections = descriptor.getStructures();
         if (selections.isEmpty() || selections.contains(StructureSelection.DEFAULT)) {
             return super.createState(structureSets, randomState, levelSeed);
         }
@@ -142,9 +144,36 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         var sets = StructureSelection.resolve(selections, structures, structureSets, missing ->
                 RFToolsDim.setup.getLogger().warn("Dimension {} is missing structure selection {}", dimensionSettings.getDescription(), missing));
         var biomes = biomeSource.possibleBiomes();
+        if (descriptor.hasExplicitStructures()) {
+            Set<Structure> unrestricted = new HashSet<>();
+            Set<Holder<Biome>> placementBiomes = new HashSet<>(biomes);
+            for (var set : sets) {
+                for (var entry : set.value().structures()) {
+                    var structure = entry.structure().value();
+                    if (structure.biomes().size() > 0 && structure.biomes().stream().noneMatch(biomes::contains)) {
+                        unrestricted.add(structure);
+                        structure.biomes().forEach(placementBiomes::add);
+                    }
+                }
+            }
+            if (!unrestricted.isEmpty()) {
+                structuresWithoutCompatibleBiomes = Set.copyOf(unrestricted);
+                return new DimletStructureState(randomState, biomeSource, levelSeed, sets, Set.copyOf(placementBiomes));
+            }
+        }
         var compatibleSets = sets.stream().filter(set -> set.value().structures().stream()
                 .anyMatch(entry -> entry.structure().value().biomes().stream().anyMatch(biomes::contains))).toList();
         return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, levelSeed, compatibleSets);
+    }
+
+    public static Structure.GenerationContext allowDimletStructureBiome(Structure structure, Structure.GenerationContext context) {
+        if (context.chunkGenerator() instanceof RFToolsChunkGenerator generator
+                && generator.structuresWithoutCompatibleBiomes.contains(structure)) {
+            return new Structure.GenerationContext(context.registryAccess(), context.chunkGenerator(), context.biomeSource(),
+                    context.randomState(), context.structureTemplateManager(), context.random(), context.seed(), context.chunkPos(),
+                    context.heightAccessor(), biome -> true);
+        }
+        return context;
     }
 
     @Nullable

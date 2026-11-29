@@ -66,6 +66,7 @@ public class CompiledDescriptor {
     private int randomizedCostPerTick = 0;
     private int efficiencyBonus = 0;
     private int actualTickCost = 0;
+    private boolean explicitStructures;
 
     public CompiledDescriptor() {
         this(true);
@@ -94,6 +95,7 @@ public class CompiledDescriptor {
         for (DimletKey dimlet : descriptor.getDimlets()) {
             handleDimlet(collectedTags, collectedBlocks, collectedFluids, collectedAttributes, dimlet);
         }
+        explicitStructures = !structures.isEmpty();
         int originalMaintainCost = maintainCostPerTick;
         maintainCostPerTick = 0;
         for (DimletKey dimlet : randomizedDescriptor.getDimlets()) {
@@ -418,6 +420,10 @@ public class CompiledDescriptor {
 
     public List<String> getStructures() {
         return structures;
+    }
+
+    public boolean hasExplicitStructures() {
+        return explicitStructures;
     }
 
     public Set<AdminDimletType> getAdminDimletTypes() {

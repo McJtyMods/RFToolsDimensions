@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mcjty.lib.varia.Tools;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
+import mcjty.rftoolsdim.modules.dimensionbuilder.blocks.DimensionBuilderTileEntity;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletTools;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
@@ -71,7 +72,13 @@ public class CommandQuickSetup implements Command<CommandSourceStack> {
         world.setBlock(pos.offset(-3, -1, -3), dialingDevice.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), Block.UPDATE_ALL);
 
         world.setBlock(pos.offset(3, 0, -4), creativeCell.defaultBlockState(), Block.UPDATE_ALL);
-        world.setBlock(pos.offset(4, 0, -4), DimensionBuilderModule.DIMENSION_BUILDER.block().get().defaultBlockState().setValue(BlockStateProperties.FACING, Direction.SOUTH), Block.UPDATE_ALL);
+        BlockPos builderPos = pos.offset(4, 0, -4);
+        BlockState builderState = DimensionBuilderModule.DIMENSION_BUILDER.block().get().defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.SOUTH);
+        if (world.setBlock(builderPos, builderState, Block.UPDATE_ALL)
+                && world.getBlockEntity(builderPos) instanceof DimensionBuilderTileEntity builder) {
+            builder.setOwner(player);
+        }
         world.setBlock(pos.offset(3, 0, 4), WorkbenchModule.WORKBENCH.block().get().defaultBlockState(), Block.UPDATE_ALL);
         world.setBlock(pos.offset(4, 0, 4), EnscriberModule.ENSCRIBER.block().get().defaultBlockState(), Block.UPDATE_ALL);
 

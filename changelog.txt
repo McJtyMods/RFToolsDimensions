@@ -1,31 +1,31 @@
-1.21-12.0.6:
-- Restored Mob, Weather, and Effect dimlets and made them injectable in the Dimension Editor
-- Added Clean to suppress biome surfaces and ordinary ores while preserving selected RFTools features
-- Added No Dimlet Buildings to disable loot huts while keeping the arrival platform
-- Restored Oregen to generate underground veins of selected blocks in new chunks
-- Restored Efficiency and Mediocre Efficiency to reduce ongoing dimension power use
-- Restored Peaceful and No Animals to suppress hostile or passive mob spawning in a dimension
-- Restored Dimension Editor injection for Sky, Efficiency, Peaceful, and No Animals dimlets
-- Fixed the Dimension Enscriber losing its dimlets and tabs when the world reloads or the block is picked up
-- Fixed a chunk generation crash when a biome lists the same placed feature more than once in one decoration step
-- Added Cherry Grove, Deep Dark, Ancient City, and Trial Chambers dimlets and expanded the Mekanism dimlet catalog
-- Fixed Ore and Glass Tag dimlets on NeoForge, including existing dimlets and dimension tabs
-- Dimlet package export uses the server biome and structure registries, and bad package entries are reported without preventing startup
-- Reduced Dimlet Workbench stalls on large catalogs and fixed block recipes changing after restart
-- Unresearched Lost Knowledge now gives each available pattern of its rarity an equal chance
-- Restored the server config options for default base blocks and fluids
-- Fixed Structure and Sky dimlets, including Structure None and No Clouds
-- Fixed dark chat, hotbar, and held item rendering in RFTools dimensions
-- New dimensions always generate an arrival platform and can generate RFTools features in Nether and End biomes
-- Fixed spawn hut glass pane connections and enabled fixed time on Cavern terrain
-- The Enscriber explains unsupported terrain, fluid, and feature combinations
-- New dimensions use their own seed for terrain, structures, and features
-- Fixed the Dimlet Workbench consuming ingredients when its output slot is occupied
-- Fixed the Researcher resetting progress when more of the same Lost Knowledge is added
-- Fixed the Enscriber rejecting Owner dimlets when they are required
-- Fixed dimension creation crashes with wrapped biome sources and missing biomes
-- The Dimension Builder reports creation errors and lets players recover and retry the tab
-- Fixed Dimension Editor TNT and forget commands leaving retired dimensions loaded. Retired dimension files are preserved
+1.21-12.1.0:
+- New features
+  - Added Cherry Grove, Deep Dark, Ancient City, and Trial Chambers dimlets, plus more Mekanism blocks and fluids.
+  - New dimensions use their own seed for terrain, structures, and features.
+  - Every new dimension gets an arrival platform, and RFTools features can generate in Nether and End biomes.
+  - Cavern terrain now supports fixed time.
+- Restored features
+  - Mob, Weather, and Effect dimlets add selected spawns, control rain and thunder, and apply dimension effects.
+  - Oregen adds veins of selected blocks. Clean skips biome surfaces and ordinary ores while keeping RFTools features. No Dimlet Buildings disables loot huts while keeping the arrival platform.
+  - Efficiency and Mediocre Efficiency reduce upkeep. Peaceful and No Animals suppress hostile or passive spawns.
+  - The Dimension Editor can inject Mob, Weather, Effect, Sky, Peaceful, No Animals, and both Efficiency dimlets.
+  - Restored the server config options for default base blocks and fluids.
+- Fixes
+  - The Enscriber can store a random dimension with an empty tab and no dimlets, even with the name left blank.
+  - The Enscriber keeps its dimlets and tabs after reload or pickup and accepts Owner dimlets when required.
+  - Fixed Ore and Glass Tag dimlets, including those on existing tabs.
+  - Fixed dimension creation crashes with wrapped biome sources or missing biomes, and chunk generation crashes with duplicate biome features.
+  - Fixed Structure and Sky dimlets, including Structure None and No Clouds. Fixed dark chat, hotbar, and held items in RFTools dimensions.
+  - Fixed glass pane connections in spawn huts.
+  - The Workbench preserves ingredients when its output is full, and block recipes stay stable after restart.
+  - The Researcher keeps its progress when more of the same Lost Knowledge is added.
+  - Editor TNT and forget commands now unload retired dimensions and preserve their files.
+  - Quick Setup assigns the Builder to the player who runs the command. Editor TNT also works for ownerless dimensions in private single-player.
+- Improvements
+  - Explicit Structure dimlets can generate in dimensions that lack the structure's usual biomes.
+  - The Enscriber explains unsupported terrain, fluid, and feature combinations. The Builder reports creation errors and lets players recover and retry the tab.
+  - The Workbench opens faster with large catalogs. Unresearched Lost Knowledge gives each available pattern of its rarity an equal chance.
+  - Dimlet package export uses the server's biome and structure registries. Invalid entries are reported and skipped.
 
 1.21-12.0.5:
 - AndrewEdwardKrug fixed dimension death handling for zero energy using a NeoForge-compatible registry-backed damage source
