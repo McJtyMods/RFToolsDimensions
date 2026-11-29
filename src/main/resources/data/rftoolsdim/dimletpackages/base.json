@@ -939,5 +939,70 @@
     "essence": {
       "id": "minecraft:ice"
     }
+  },
+  {
+    "type": "attribute",
+    "key": "peaceful",
+    "rarity": "rare",
+    "create": 150,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:golden_apple"
+    }
+  },
+  {
+    "type": "attribute",
+    "key": "noanimals",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 20,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:bone"
+    }
+  },
+  {
+    "type": "attribute",
+    "key": "efficiency",
+    "rarity": "legendary",
+    "create": 200,
+    "maintain": -20,
+    "ticks": 200,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:diamond_block"
+    }
+  },
+  {
+    "type": "attribute",
+    "key": "mediocreefficiency",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": -5,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:gold_block"
+    }
+  },
+  {
+    "type": "feature",
+    "key": "oregen",
+    "rarity": "uncommon",
+    "create": 40,
+    "maintain": 40,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:iron_ore"
+    }
   }
 ]

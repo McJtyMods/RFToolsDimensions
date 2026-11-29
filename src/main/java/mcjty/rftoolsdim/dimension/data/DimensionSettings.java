@@ -6,8 +6,10 @@ import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
 import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -30,6 +32,7 @@ public class DimensionSettings {
     private final Optional<ResourceLocation> dimension;
     private final boolean dimensionWorldgen;
     private volatile CompiledDescriptor compiledDescriptor;
+    private volatile CompiledDescriptor runtimeDescriptor;
 
     private DimensionSettings(long seed, String dimlets, String randomized, Optional<ResourceLocation> dimension, boolean dimensionWorldgen) {
         this.seed = seed;
@@ -66,19 +69,35 @@ public class DimensionSettings {
 
     public CompiledDescriptor getCompiledDescriptor() {
         if (compiledDescriptor == null) {
-            DimensionDescriptor descriptor = new DimensionDescriptor();
-            descriptor.read(getDimlets());
-            DimensionDescriptor randomizedDescriptor = new DimensionDescriptor();
-            randomizedDescriptor.read(getRandomized());
-            CompiledDescriptor compiled = new CompiledDescriptor(usesDimensionWorldgen());
-            try {
-                compiled.compile(descriptor, randomizedDescriptor);
-            } catch (DescriptorError error) {
-                RFToolsDim.setup.getLogger().error("Error compiling dimension descriptor for {}: {}", getDescription(), error.getMessage());
-            }
-            compiled.complete();
-            compiledDescriptor = compiled;
+            compiledDescriptor = compileDescriptor(List.of());
         }
         return compiledDescriptor;
+    }
+
+    public CompiledDescriptor getRuntimeDescriptor() {
+        CompiledDescriptor runtime = runtimeDescriptor;
+        return runtime == null ? getCompiledDescriptor() : runtime;
+    }
+
+    public CompiledDescriptor refreshRuntimeDescriptor(List<DimletKey> injectedDimlets) {
+        CompiledDescriptor runtime = compileDescriptor(injectedDimlets);
+        runtimeDescriptor = runtime;
+        return runtime;
+    }
+
+    private CompiledDescriptor compileDescriptor(List<DimletKey> injectedDimlets) {
+        DimensionDescriptor descriptor = new DimensionDescriptor();
+        descriptor.read(getDimlets());
+        DimensionDescriptor randomizedDescriptor = new DimensionDescriptor();
+        randomizedDescriptor.read(getRandomized());
+        CompiledDescriptor compiled = new CompiledDescriptor(usesDimensionWorldgen());
+        try {
+            compiled.compile(descriptor, randomizedDescriptor);
+        } catch (DescriptorError error) {
+            RFToolsDim.setup.getLogger().error("Error compiling dimension descriptor for {}: {}", getDescription(), error.getMessage());
+        }
+        injectedDimlets.forEach(compiled::applyInjectedDimlet);
+        compiled.complete();
+        return compiled;
     }
 }

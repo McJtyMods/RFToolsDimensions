@@ -1,6 +1,7 @@
 package mcjty.rftoolsdim.dimension.features;
 
 import mcjty.rftoolsdim.dimension.features.instances.CubeFeature;
+import mcjty.rftoolsdim.dimension.features.instances.OreGenFeature;
 import mcjty.rftoolsdim.dimension.features.instances.SphereFeature;
 import mcjty.rftoolsdim.dimension.features.instances.TendrilsFeature;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeSet;
@@ -16,7 +17,8 @@ public enum FeatureType {
     SPHERES("spheres", KnowledgeSet.SET3, new SphereFeature(false, false)),
     HOLLOW_SPHERES("hollow_spheres", KnowledgeSet.SET3, new SphereFeature(true, false)),
     LIQUID_SPHERES("liquid_spheres", KnowledgeSet.SET3, new SphereFeature(true, true)),
-    TENDRILS("tendrils", KnowledgeSet.SET4, new TendrilsFeature());
+    TENDRILS("tendrils", KnowledgeSet.SET4, new TendrilsFeature()),
+    OREGEN("oregen", KnowledgeSet.SET4, new OreGenFeature());
 
     private final String name;
     private final KnowledgeSet set;

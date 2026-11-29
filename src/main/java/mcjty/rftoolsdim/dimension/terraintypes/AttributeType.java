@@ -14,7 +14,11 @@ public enum AttributeType {
     WATERWORLD("waterworld", KnowledgeSet.SET1),
     CITIES("cities", KnowledgeSet.SET1),
 //    NOBEDROCK("nobedrock", KnowledgeSet.SET1),
-    NOBLOBS("noblobs", KnowledgeSet.SET1);
+    NOBLOBS("noblobs", KnowledgeSet.SET1),
+    PEACEFUL("peaceful", KnowledgeSet.SET1),
+    NO_ANIMALS("noanimals", KnowledgeSet.SET1),
+    EFFICIENCY("efficiency", KnowledgeSet.SET1),
+    MEDIOCRE_EFFICIENCY("mediocreefficiency", KnowledgeSet.SET1);
 
     private final String name;
     private final KnowledgeSet set;
@@ -38,6 +42,14 @@ public enum AttributeType {
 
     public KnowledgeSet getSet() {
         return set;
+    }
+
+    public boolean isEfficiency() {
+        return this == EFFICIENCY || this == MEDIOCRE_EFFICIENCY;
+    }
+
+    public boolean isRuntimeAttribute() {
+        return this == PEACEFUL || this == NO_ANIMALS || isEfficiency();
     }
 
     public static AttributeType byName(String name) {

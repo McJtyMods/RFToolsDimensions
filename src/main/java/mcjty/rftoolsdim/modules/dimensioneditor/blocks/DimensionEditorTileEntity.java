@@ -21,7 +21,10 @@ import mcjty.lib.varia.LevelTools;
 import mcjty.lib.varia.Tools;
 import mcjty.rftoolsbase.tools.ManualHelper;
 import mcjty.rftoolsdim.compat.RFToolsUtilityCompat;
+import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
+import mcjty.rftoolsdim.dimension.data.DimensionCreator;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
+import mcjty.rftoolsdim.dimension.terraintypes.AttributeType;
 import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import mcjty.rftoolsdim.modules.dimensionbuilder.blocks.DimensionBuilderTileEntity;
@@ -29,15 +32,18 @@ import mcjty.rftoolsdim.modules.dimensionbuilder.items.RealizedDimensionTab;
 import mcjty.rftoolsdim.modules.dimensionbuilder.data.RealizedTabData;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorConfig;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorModule;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletTools;
+import mcjty.rftoolsdim.modules.dimlets.items.DimletItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -50,6 +56,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.util.Lazy;
 
 import javax.annotation.Nonnull;
+import java.util.UUID;
 import java.util.function.Function;
 
 import static mcjty.lib.api.container.DefaultContainerProvider.container;
@@ -97,6 +104,12 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
 
     @GuiValue
     private int editPercentage = 0;
+
+    @GuiValue
+    private String editError = "";
+
+    private ItemStack editingInput = ItemStack.EMPTY;
+    private ItemStack editingTab = ItemStack.EMPTY;
 
     private int ticksLeft = -1;
     private int ticksCost = -1;
@@ -160,106 +173,171 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
     }
 
     private static boolean isValidInput(ItemStack stack) {
-        return isMatterReceiver(stack) || (isTNT(stack) && DimensionEditorConfig.TNT_CAN_DESTROY_DIMENSION.get());
+        return isMatterReceiver(stack) || getInjectableDimlet(stack) != null
+                || (isTNT(stack) && DimensionEditorConfig.TNT_CAN_DESTROY_DIMENSION.get());
+    }
+
+    private static DimletKey getInjectableDimlet(ItemStack stack) {
+        DimletKey key = DimletItem.isReadyDimlet(stack) ? DimletTools.getDimletKey(stack) : null;
+        if (key == null) {
+            return null;
+        }
+        return switch (key.type()) {
+            case SKY -> SkyDimletType.byName(key.key()) != null ? key : null;
+            case ATTRIBUTE -> {
+                AttributeType attribute = AttributeType.byName(key.key());
+                yield attribute != null && attribute.isRuntimeAttribute() ? key : null;
+            }
+            default -> null;
+        };
     }
 
     public int getEditPercentage() {
         return editPercentage;
     }
 
-    @Override
-    public void tickServer() {
-        if (ticksLeft == -1) {
-            editPercentage = 0;
-        } else {
-            editPercentage = (ticksCost - ticksLeft) * 100 / ticksCost;
-        }
-
-        ItemStack injectableItemStack = validateInjectableItemStack();
-        if (injectableItemStack.isEmpty()) {
-            return;
-        }
-
-        ItemStack dimensionItemStack = validateDimensionItemStack();
-        if (dimensionItemStack.isEmpty()) {
-            return;
-        }
-
-        if (ticksLeft == -1) {
-            if (isMatterReceiver(injectableItemStack)) {
-                ticksCost = 1000;
-                rfPerTick = 200;
-            } else {
-                ticksCost = 600;
-                rfPerTick = 10;
-            }
-            ticksLeft = ticksCost;
-        } else {
-            long rf = energyStorage.getEnergyStored();
-            int rfpt = rfPerTick;
-            rfpt = (int) (rfpt * (2.0f - infusable.getInfusedFactor()) / 2.0f);
-
-            if (rf >= rfpt) {
-                // Enough energy.
-                energyStorage.consumeEnergy(rfpt);
-
-                ticksLeft--;
-                if (ticksLeft <= 0) {
-                    DimensionData data = RealizedDimensionTab.getBoundDimension(level, dimensionItemStack);
-                    if (data == null) {
-                        stopInjecting();
-                        return;
-                    }
-                    ResourceLocation id = data.getId();
-
-                    if (isMatterReceiver(injectableItemStack)) {
-                        ServerLevel dimWorld = LevelTools.getLevel(level, LevelTools.getId(id));
-                        if (dimWorld == null) {
-                            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "Dimension does not exist!", 10);
-                        } else {
-                            int y = findGoodReceiverLocation(dimWorld);
-                            if (y == -1) {
-                                y = dimWorld.getHeight() / 2;
-                            }
-                            Item item = injectableItemStack.getItem();
-                            if (item instanceof BlockItem) {
-                                BlockItem itemBlock = (BlockItem) item;
-                                BlockState state = itemBlock.getBlock().defaultBlockState();
-                                BlockPos pos = new BlockPos(8, y, 8);
-                                dimWorld.setBlock(pos, state, Block.UPDATE_NEIGHBORS);
-                                Block block = dimWorld.getBlockState(pos).getBlock();
-                                String name = RFToolsUtilityCompat.getReceiverName(injectableItemStack);
-                                ItemEnergy itemEnergy = injectableItemStack.get(Registration.ITEM_ENERGY);
-                                long energy = itemEnergy == null ? 0 : itemEnergy.energy();
-                                RFToolsUtilityCompat.createTeleporter(dimWorld, pos, name, (int) energy);
-                                block.setPlacedBy(dimWorld, pos, state, null, injectableItemStack);
-//                            block.onBlockActivated(dimWorld, pos, state, FakePlayerFactory.getMinecraft((WorldServer) dimWorld), EnumHand.MAIN_HAND, EnumFacing.DOWN, 0.0F, 0.0F, 0.0F);
-//                            block.onBlockPlacedBy(dimWorld, pos, state, null, injectableItemStack);
-                                dimWorld.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_NEIGHBORS);
-                                dimWorld.setBlock(pos.above(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_NEIGHBORS);
-                            }
-                        }
-                    } else if (isTNT(injectableItemStack)) {
-                        retireDimension(data, dimensionItemStack);
-                        stopInjecting();
-                        return;
-                    }
-
-                    items.decrStackSize(SLOT_INJECTINPUT, 1);
-
-                    stopInjecting();
-                }
-            }
-        }
-        setChanged();
-
-        setState();
+    public String getEditError() {
+        return editError;
     }
 
-    private void retireDimension(DimensionData data, ItemStack dimensionTab) {
+    @Override
+    public void tickServer() {
+        ItemStack input = items.getStackInSlot(SLOT_INJECTINPUT);
+        ItemStack dimensionTab = items.getStackInSlot(SLOT_DIMENSIONTARGET);
+        editError = "";
+        if (input.isEmpty() || dimensionTab.isEmpty()) {
+            stopInjecting();
+            return;
+        }
+
+        DimensionData data = RealizedDimensionTab.getBoundDimension(level, dimensionTab);
+        if (data == null) {
+            rejectEdit("This dimension tab is no longer linked to a dimension.");
+            return;
+        }
+        var descriptor = DimensionCreator.get().getCompiledDescriptor(level, data.getId());
+        boolean receiver = isMatterReceiver(input);
+        boolean tnt = isTNT(input);
+        DimletKey dimlet = getInjectableDimlet(input);
+        DimletSettings settings = dimlet == null ? null : DimletDictionary.get().getSettings(dimlet);
+
+        if (tnt && !DimensionEditorConfig.TNT_CAN_DESTROY_DIMENSION.get()) {
+            rejectEdit("Dimension retirement is disabled.");
+            return;
+        }
+        UUID owner = data.getOwner();
+        if ((tnt || dimlet != null && owner != null) && (owner == null || !owner.equals(getOwnerUUID()))) {
+            rejectEdit("The Editor and the dimension must have the same owner.");
+            return;
+        }
+        if (!tnt && descriptor == null) {
+            rejectEdit("This dimension is not loaded.");
+            return;
+        }
+        if (!receiver && !tnt) {
+            if (settings == null || !settings.isDimlet()) {
+                rejectEdit("This dimlet cannot be injected.");
+                return;
+            }
+            boolean alreadyApplied = switch (dimlet.type()) {
+                case SKY -> {
+                    long sky = data.getSkyTypes();
+                    yield SkyDimletType.byName(dimlet.key()).applyInjection(sky) == sky;
+                }
+                case ATTRIBUTE -> {
+                    AttributeType attribute = AttributeType.byName(dimlet.key());
+                    yield !attribute.isEfficiency() && descriptor.getAttributeTypes().contains(attribute);
+                }
+                default -> false;
+            };
+            if (alreadyApplied) {
+                rejectEdit("This dimlet is already active.");
+                return;
+            }
+        }
+
+        if (editingInput != input || editingTab != dimensionTab) {
+            editingInput = input;
+            editingTab = dimensionTab;
+            if (receiver) {
+                ticksCost = 1000;
+                rfPerTick = 200;
+            } else if (tnt) {
+                ticksCost = 600;
+                rfPerTick = 10;
+            } else {
+                ticksCost = Math.max(1, settings.getTickCost());
+                rfPerTick = Math.max(0, settings.getCreateCost());
+            }
+            ticksLeft = ticksCost;
+            editPercentage = 0;
+            setState();
+            return;
+        }
+
+        int cost = (int) (rfPerTick * (2.0f - infusable.getInfusedFactor()) / 2.0f);
+        if (energyStorage.getEnergyStored() < cost) {
+            return;
+        }
+        energyStorage.consumeEnergy(cost);
+        if (--ticksLeft > 0) {
+            editPercentage = (int) ((ticksCost - ticksLeft) * 100L / ticksCost);
+            setState();
+            setChanged();
+            return;
+        }
+
+        if (tnt) {
+            retireDimension(data, dimensionTab, input);
+        } else if (receiver) {
+            ServerLevel dimension = LevelTools.getLevel(level, data.getId());
+            if (dimension != null && installReceiver(dimension, input)) {
+                items.decrStackSize(SLOT_INJECTINPUT, 1);
+            } else {
+                rejectEdit("The Matter Receiver could not be placed.");
+                return;
+            }
+        } else {
+            int maintainCost = DimensionCreator.get().injectDimlet(level, data, dimlet);
+            var tab = dimensionTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, RealizedTabData.DEFAULT);
+            dimensionTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, tab.withRfMaintainCost(maintainCost));
+            items.decrStackSize(SLOT_INJECTINPUT, 1);
+        }
+        stopInjecting();
+        setChanged();
+    }
+
+    private boolean installReceiver(ServerLevel dimension, ItemStack input) {
+        var manager = RFToolsUtilityCompat.teleportationManager;
+        if (manager == null || !(input.getItem() instanceof BlockItem itemBlock)) {
+            return false;
+        }
+        int y = findSuitableEmptySpot(dimension, 8, 8);
+        BlockPos pos = new BlockPos(8, y == -1 ? dimension.getHeight() / 2 : y + 1, 8);
+        String name = RFToolsUtilityCompat.getReceiverName(input);
+        ItemEnergy itemEnergy = input.get(Registration.ITEM_ENERGY);
+        long energy = itemEnergy == null ? 0 : itemEnergy.energy();
+        if (!manager.createReceiver(dimension, pos, name, (int) energy)
+                || !name.equals(manager.getReceiverName(dimension, pos))) {
+            return false;
+        }
+        BlockState state = dimension.getBlockState(pos);
+        itemBlock.getBlock().setPlacedBy(dimension, pos, state, null, input);
+        dimension.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_NEIGHBORS);
+        dimension.setBlock(pos.above(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_NEIGHBORS);
+        return true;
+    }
+
+    private void rejectEdit(String message) {
+        editError = message;
+        stopInjecting();
+    }
+
+    private void retireDimension(DimensionData data, ItemStack dimensionTab, ItemStack input) {
         DynamicDimensionManager.requestRetirement(level.getServer(), data.getId(), false, result -> {
             if (!isRemoved()) {
-                if (result.success() && items.getStackInSlot(SLOT_DIMENSIONTARGET) == dimensionTab) {
+                if (result.success() && items.getStackInSlot(SLOT_DIMENSIONTARGET) == dimensionTab
+                        && items.getStackInSlot(SLOT_INJECTINPUT) == input) {
                     items.decrStackSize(SLOT_INJECTINPUT, 1);
                     var tab = dimensionTab.getOrDefault(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA, RealizedTabData.DEFAULT);
                     dimensionTab.set(DimensionBuilderModule.ITEM_REALIZED_TAB_DATA,
@@ -270,12 +348,6 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
                 Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), result.message(), 10);
             }
         });
-    }
-
-    private int findGoodReceiverLocation(Level dimWorld) {
-        int y = findSuitableEmptySpot(dimWorld, 8, 8);
-        y++;
-        return y;
     }
 
     public static int findSuitableEmptySpot(Level world, int x, int z) {
@@ -306,48 +378,6 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         return y;
     }
 
-    private ItemStack validateInjectableItemStack() {
-        ItemStack itemStack = items.getStackInSlot(SLOT_INJECTINPUT);
-        if (itemStack.isEmpty()) {
-            stopInjecting();
-            return ItemStack.EMPTY;
-        }
-
-        if (isMatterReceiver(itemStack)) {
-            return itemStack;
-        }
-        if (isTNT(itemStack)) {
-            return canDeleteDimension(itemStack);
-        }
-
-        stopInjecting();
-        return ItemStack.EMPTY;
-    }
-
-    private ItemStack canDeleteDimension(ItemStack itemStack) {
-        if (!DimensionEditorConfig.TNT_CAN_DESTROY_DIMENSION.get()) {
-            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "Players cannot delete dimensions!", 10);
-            return ItemStack.EMPTY;
-        }
-        ItemStack dimensionStack = items.getStackInSlot(SLOT_DIMENSIONTARGET);
-        if (dimensionStack.isEmpty()) {
-            return ItemStack.EMPTY;
-        }
-
-        DimensionData data = RealizedDimensionTab.getBoundDimension(level, dimensionStack);
-
-        if (data == null) {
-            Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "This dimension tab is no longer linked to a dimension.", 10);
-            return ItemStack.EMPTY;
-        }
-        if (getOwnerUUID() != null && getOwnerUUID().equals(data.getOwner())) {
-            return itemStack;
-        }
-
-        Broadcaster.broadcast(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), "This machine's owner differs from the dimensions owner!", 10);
-        return ItemStack.EMPTY;
-    }
-
     private static boolean isMatterReceiver(ItemStack itemStack) {
         return "rftoolsutility:matter_receiver".equals(Tools.getId(itemStack).toString());
     }
@@ -356,40 +386,17 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         return itemStack.getItem() == Items.TNT;
     }
 
-    private ItemStack validateDimensionItemStack() {
-        ItemStack itemStack = items.getStackInSlot(SLOT_DIMENSIONTARGET);
-        if (itemStack.isEmpty()) {
-            stopInjecting();
-            return ItemStack.EMPTY;
-        }
-
-        DimensionData data = RealizedDimensionTab.getBoundDimension(level, itemStack);
-        if (data == null) {
-            // Not a valid dimension.
-            stopInjecting();
-            return ItemStack.EMPTY;
-        }
-
-        return itemStack;
-    }
-
     private void stopInjecting() {
-        setState();
+        editingInput = ItemStack.EMPTY;
+        editingTab = ItemStack.EMPTY;
         ticksLeft = -1;
-        ticksCost = -1;
-        rfPerTick = -1;
-        setChanged();
+        editPercentage = 0;
+        setState();
     }
-
-//    public DimensionEditorBlock.OperationType getState() {
-//        return DimensionEditorBlock.OperationType.values()[state];
-//    }
 
     private void setState() {
         int oldstate = state;
-        if (ticksLeft == 0) {
-            state = 0;
-        } else if (ticksLeft == -1) {
+        if (ticksLeft == -1) {
             state = 1;
         } else if (((ticksLeft >> 2) & 1) == 0) {
             state = 2;

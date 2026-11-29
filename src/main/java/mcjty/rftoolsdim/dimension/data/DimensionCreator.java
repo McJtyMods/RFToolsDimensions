@@ -13,12 +13,14 @@ import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
 import mcjty.rftoolsdim.dimension.features.RFTFeature;
 import mcjty.rftoolsdim.dimension.noisesettings.NoiseGeneratorSettingsBuilder;
+import mcjty.rftoolsdim.dimension.power.PowerHandler;
 import mcjty.rftoolsdim.dimension.terraintypes.AttributeType;
 import mcjty.rftoolsdim.dimension.terraintypes.RFToolsChunkGenerator;
 import mcjty.rftoolsdim.dimension.terraintypes.StructureSelection;
 import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager;
 import mcjty.rftoolsdim.modules.decorative.DecorativeModule;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -45,8 +47,6 @@ import java.util.*;
  */
 public class DimensionCreator {
 
-    private final Map<ResourceLocation, CompiledDescriptor> compiledDescriptorMap = new HashMap<>();
-
     // A transient map containing dimension names that are being created (with a timestamp). It's up to the
     // dimension builder to keep this up to date
     private record ReservedName(long reservationTime, BlockPos pos,
@@ -65,11 +65,10 @@ public class DimensionCreator {
     }
 
     public void clear() {
-        compiledDescriptorMap.clear();
+        reservedDimensionNames.clear();
     }
 
     public void clearDimension(ResourceLocation id) {
-        compiledDescriptorMap.remove(id);
         reservedDimensionNames.remove(id.getPath());
     }
 
@@ -86,22 +85,41 @@ public class DimensionCreator {
     }
 
     public CompiledDescriptor getCompiledDescriptor(Level overworld, ResourceLocation id) {
-        if (!compiledDescriptorMap.containsKey(id)) {
-            ServerLevel world = LevelTools.getLevel(overworld, id);
-            if (world == null) {
-                // No data yet
-                return null;
-            }
-            ChunkGenerator generator = world.getChunkSource().getGenerator();
-            if (generator instanceof RFToolsChunkGenerator rftoolsGenerator) {
-                CompiledDescriptor compiledDescriptor = rftoolsGenerator.getDimensionSettings().getCompiledDescriptor();
-                compiledDescriptorMap.put(id, compiledDescriptor);
-            } else {
-                RFToolsDim.setup.getLogger().error(id.toString() + " is not a dimension managed by us!");
-                return null;
+        DimensionSettings settings = getDimensionSettings(overworld, id);
+        return settings == null ? null : settings.getRuntimeDescriptor();
+    }
+
+    @Nullable
+    private DimensionSettings getDimensionSettings(Level level, ResourceLocation id) {
+        ServerLevel world = LevelTools.getLevel(level, id);
+        if (world != null && world.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator generator) {
+            return generator.getDimensionSettings();
+        }
+        return null;
+    }
+
+    public void restoreRuntimeDescriptors(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        for (DimensionData data : PersistantDimensionManager.get(overworld).getData().values()) {
+            DimensionSettings settings = getDimensionSettings(overworld, data.getId());
+            if (settings != null) {
+                settings.refreshRuntimeDescriptor(data.getInjectedDimlets());
             }
         }
-        return compiledDescriptorMap.get(id);
+    }
+
+    public int injectDimlet(Level level, DimensionData data, DimletKey dimlet) {
+        DimensionSettings settings = Objects.requireNonNull(getDimensionSettings(level, data.getId()));
+        List<DimletKey> injected = new ArrayList<>(data.getInjectedDimlets());
+        injected.add(dimlet);
+        CompiledDescriptor descriptor = settings.refreshRuntimeDescriptor(injected);
+        data.addInjectedDimlet(dimlet);
+        long maxPower = PowerHandler.calculateMaxDimensionPower(descriptor);
+        if (data.getEnergy() > maxPower) {
+            data.setEnergy(level, maxPower);
+        }
+        PersistantDimensionManager.get(level).save();
+        return descriptor.getActualPowerCost();
     }
 
     // Mark a name of a dimension as being reserved for a given time
