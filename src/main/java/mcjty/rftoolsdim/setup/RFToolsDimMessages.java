@@ -16,7 +16,7 @@ public class RFToolsDimMessages {
 
     public static void registerMessages(RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar(RFToolsDim.MODID)
-                .versioned("1.1")
+                .versioned("1.2")
                 .optional();
 
         registrar.playToClient(PacketSendDimletPackages.TYPE, PacketSendDimletPackages.CODEC, PacketSendDimletPackages::handle);

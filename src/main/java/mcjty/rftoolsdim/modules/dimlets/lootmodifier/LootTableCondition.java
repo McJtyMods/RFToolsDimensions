@@ -9,13 +9,12 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 
-import java.util.List;
 import java.util.Set;
 
 public record LootTableCondition(Set<ResourceLocation> tables) implements LootItemCondition {
 
     public static final MapCodec<LootTableCondition> CODEC = RecordCodecBuilder.mapCodec(
-            instance -> instance.group(ResourceLocation.CODEC.listOf().fieldOf("tables").forGetter(condition -> List.copyOf(condition.tables)))
+            instance -> instance.group(ResourceLocation.CODEC.listOf().fieldOf("tables").forGetter(condition -> condition.tables().stream().sorted().toList()))
                     .apply(instance, list -> new LootTableCondition(ImmutableSet.copyOf(list)))
     );
 

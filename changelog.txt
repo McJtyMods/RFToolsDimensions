@@ -17,7 +17,9 @@
   - Fixed dimension creation crashes with wrapped biome sources or missing biomes, and chunk generation crashes with duplicate biome features.
   - Fixed Structure and Sky dimlets, including Structure None and No Clouds. Fixed dark chat, hotbar, and held items in RFTools dimensions.
   - Fixed glass pane connections in spawn huts.
-  - The Workbench preserves ingredients when its output is full, and block recipes stay stable after restart.
+  - Restored Lost Knowledge and dimlet loot in eligible chests.
+  - The Workbench preserves ingredients when its output is full. Established block recipes and knowledge groups stay the same when mods or tags change.
+  - Structure dimlet recipes require a full absorber from the matching structure.
   - The Researcher keeps its progress when more of the same Lost Knowledge is added.
   - Editor TNT and forget commands now unload retired dimensions and preserve their files.
   - Quick Setup assigns the Builder to the player who runs the command. Editor TNT also works for ownerless dimensions in private single-player.

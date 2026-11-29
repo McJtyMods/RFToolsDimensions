@@ -6,6 +6,7 @@ import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
 import mcjty.lib.modules.IModule;
 import mcjty.rftoolsdim.modules.dimlets.lootmodifier.EndermanLootModifier;
+import mcjty.rftoolsdim.modules.dimlets.lootmodifier.LootTableCondition;
 import mcjty.rftoolsdim.modules.various.blocks.ActivityProbeBlock;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.entity.EntityType;
@@ -17,6 +18,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.loot.LootTableIdCondition;
+
+import java.util.Set;
 
 import static mcjty.lib.datagen.DataGen.has;
 import static mcjty.rftoolsdim.setup.Registration.registerSimpleBlock;
@@ -47,24 +50,28 @@ public class VariousModule implements IModule {
                                 LootTableIdCondition.builder(EntityType.ENDERMAN.getDefaultLootTable().location()).build()
                         }, 0.1f, 0.02f, 0.002f, 0f, 0.02f, 0.005f, 0.0001f, 0.00001f))
                         .glm("chest_extra", () -> new EndermanLootModifier(new LootItemCondition[]{
-                                LootTableIdCondition.builder(BuiltInLootTables.VILLAGE_CARTOGRAPHER.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.VILLAGE_PLAINS_HOUSE.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.VILLAGE_TOOLSMITH.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.DESERT_PYRAMID.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.RUINED_PORTAL.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.SHIPWRECK_TREASURE.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.JUNGLE_TEMPLE.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.SIMPLE_DUNGEON.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.ABANDONED_MINESHAFT.location()).build()
+                                new LootTableCondition(Set.of(
+                                        BuiltInLootTables.VILLAGE_CARTOGRAPHER.location(),
+                                        BuiltInLootTables.VILLAGE_PLAINS_HOUSE.location(),
+                                        BuiltInLootTables.VILLAGE_TOOLSMITH.location(),
+                                        BuiltInLootTables.DESERT_PYRAMID.location(),
+                                        BuiltInLootTables.RUINED_PORTAL.location(),
+                                        BuiltInLootTables.SHIPWRECK_TREASURE.location(),
+                                        BuiltInLootTables.JUNGLE_TEMPLE.location(),
+                                        BuiltInLootTables.SIMPLE_DUNGEON.location(),
+                                        BuiltInLootTables.ABANDONED_MINESHAFT.location()
+                                ))
                         }, 0.05f, 0.01f, 0.001f, 0f, 0.02f, 0.005f, 0.0001f, 0.00001f))
                         .glm("chest_extraplus", () -> new EndermanLootModifier(new LootItemCondition[]{
-                                LootTableIdCondition.builder(BuiltInLootTables.STRONGHOLD_LIBRARY.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.BASTION_TREASURE.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.ANCIENT_CITY.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.END_CITY_TREASURE.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.PILLAGER_OUTPOST.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.BURIED_TREASURE.location()).build(),
-                                LootTableIdCondition.builder(BuiltInLootTables.WOODLAND_MANSION.location()).build()
+                                new LootTableCondition(Set.of(
+                                        BuiltInLootTables.STRONGHOLD_LIBRARY.location(),
+                                        BuiltInLootTables.BASTION_TREASURE.location(),
+                                        BuiltInLootTables.ANCIENT_CITY.location(),
+                                        BuiltInLootTables.END_CITY_TREASURE.location(),
+                                        BuiltInLootTables.PILLAGER_OUTPOST.location(),
+                                        BuiltInLootTables.BURIED_TREASURE.location(),
+                                        BuiltInLootTables.WOODLAND_MANSION.location()
+                                ))
                         }, 0.1f, 0.02f, 0.002f, 0.001f, 0.04f, 0.01f, 0.0002f, 0.00002f))
         );
         dataGen.add(

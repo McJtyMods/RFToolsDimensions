@@ -19,6 +19,7 @@ import mcjty.rftoolsdim.modules.essences.EssencesModule;
 import mcjty.rftoolsdim.modules.essences.blocks.BiomeAbsorberTileEntity;
 import mcjty.rftoolsdim.modules.essences.blocks.BlockAbsorberTileEntity;
 import mcjty.rftoolsdim.modules.essences.blocks.FluidAbsorberTileEntity;
+import mcjty.rftoolsdim.modules.essences.blocks.StructureAbsorberTileEntity;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -297,6 +298,10 @@ public class DimletTools {
                 if (Objects.equals(desiredKey, fluid == null ? null : fluid.toString())) {
                     return FluidAbsorberTileEntity.getProgress(stack) >= 100;
                 }
+            } else if (stack.getItem() == EssencesModule.STRUCTURE_ABSORBER_ITEM.get()) {
+                ResourceLocation structure = StructureAbsorberTileEntity.getStructure(stack);
+                return structure != null && structure.equals(ResourceLocation.tryParse(desiredKey))
+                        && StructureAbsorberTileEntity.getProgress(stack) >= 100;
             } else {
                 return true;
             }
