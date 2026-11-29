@@ -63,6 +63,9 @@ public class DimletModule implements IModule {
     public static final DeferredItem<DimletItem> EMPTY_TIME_DIMLET = ITEMS.register("empty_time_dimlet", tab(() -> new DimletItem(DimletType.TIME, false)));
     public static final DeferredItem<DimletItem> EMPTY_TAG_DIMLET = ITEMS.register("empty_tag_dimlet", tab(() -> new DimletItem(DimletType.TAG, false)));
     public static final DeferredItem<DimletItem> EMPTY_SKY_DIMLET = ITEMS.register("empty_sky_dimlet", tab(() -> new DimletItem(DimletType.SKY, false)));
+    public static final DeferredItem<DimletItem> EMPTY_MOB_DIMLET = ITEMS.register("empty_mob_dimlet", tab(() -> new DimletItem(DimletType.MOB, false)));
+    public static final DeferredItem<DimletItem> EMPTY_WEATHER_DIMLET = ITEMS.register("empty_weather_dimlet", tab(() -> new DimletItem(DimletType.WEATHER, false)));
+    public static final DeferredItem<DimletItem> EMPTY_EFFECT_DIMLET = ITEMS.register("empty_effect_dimlet", tab(() -> new DimletItem(DimletType.EFFECT, false)));
 
     public static final DeferredItem<DimletItem> TERRAIN_DIMLET = ITEMS.register("terrain_dimlet", tab(() -> new DimletItem(DimletType.TERRAIN, true)));
     public static final DeferredItem<DimletItem> ATTRIBUTE_DIMLET = ITEMS.register("attribute_dimlet", tab(() -> new DimletItem(DimletType.ATTRIBUTE, true)));
@@ -77,6 +80,9 @@ public class DimletModule implements IModule {
     public static final DeferredItem<DimletItem> DIGIT_DIMLET = ITEMS.register("digit_dimlet", tab(() -> new DimletItem(DimletType.DIGIT, true)));
     public static final DeferredItem<DimletItem> TAG_DIMLET = ITEMS.register("tag_dimlet", tab(() -> new DimletItem(DimletType.TAG, true)));
     public static final DeferredItem<DimletItem> SKY_DIMLET = ITEMS.register("sky_dimlet", tab(() -> new DimletItem(DimletType.SKY, true)));
+    public static final DeferredItem<DimletItem> MOB_DIMLET = ITEMS.register("mob_dimlet", tab(() -> new DimletItem(DimletType.MOB, true)));
+    public static final DeferredItem<DimletItem> WEATHER_DIMLET = ITEMS.register("weather_dimlet", tab(() -> new DimletItem(DimletType.WEATHER, true)));
+    public static final DeferredItem<DimletItem> EFFECT_DIMLET = ITEMS.register("effect_dimlet", tab(() -> new DimletItem(DimletType.EFFECT, true)));
     public static final DeferredItem<DimletItem> ADMIN_DIMLET = ITEMS.register("admin_dimlet", tab(() -> new DimletItem(DimletType.ADMIN, true)));
 
     public static final DeferredItem<PartItem> PART_ENERGY_0 = ITEMS.register("part_energy_0", tab(PartItem::new));
@@ -249,6 +255,33 @@ public class DimletModule implements IModule {
                                         .define('E', EMPTY_DIMLET.get())
                                         .unlockedBy("empty_dimlet", has(EMPTY_DIMLET.get())),
                                 "rCr", "CEC", "rCr"),
+                Dob.itemBuilder(EMPTY_MOB_DIMLET)
+                        .generatedItem("item/dimlets/empty_mob_dimlet")
+                        .shaped(builder -> builder
+                                        .define('C', Items.BONE)
+                                        .define('E', EMPTY_DIMLET.get())
+                                        .unlockedBy("empty_dimlet", has(EMPTY_DIMLET.get())),
+                                "rCr", "CEC", "rCr"),
+                Dob.itemBuilder(MOB_DIMLET)
+                        .generatedItem("item/dimlets/mob_dimlet"),
+                Dob.itemBuilder(EMPTY_WEATHER_DIMLET)
+                        .generatedItem("item/dimlets/empty_weather_dimlet")
+                        .shaped(builder -> builder
+                                        .define('C', Items.WATER_BUCKET)
+                                        .define('E', EMPTY_DIMLET.get())
+                                        .unlockedBy("empty_dimlet", has(EMPTY_DIMLET.get())),
+                                "rCr", "CEC", "rCr"),
+                Dob.itemBuilder(WEATHER_DIMLET)
+                        .generatedItem("item/dimlets/weather_dimlet"),
+                Dob.itemBuilder(EMPTY_EFFECT_DIMLET)
+                        .generatedItem("item/dimlets/empty_effect_dimlet")
+                        .shaped(builder -> builder
+                                        .define('C', Items.GLASS_BOTTLE)
+                                        .define('E', EMPTY_DIMLET.get())
+                                        .unlockedBy("empty_dimlet", has(EMPTY_DIMLET.get())),
+                                "rCr", "CEC", "rCr"),
+                Dob.itemBuilder(EFFECT_DIMLET)
+                        .generatedItem("item/dimlets/effect_dimlet"),
                 Dob.itemBuilder(TERRAIN_DIMLET)
                         .generatedItem("item/dimlets/terrain_dimlet"),
                 Dob.itemBuilder(ATTRIBUTE_DIMLET)

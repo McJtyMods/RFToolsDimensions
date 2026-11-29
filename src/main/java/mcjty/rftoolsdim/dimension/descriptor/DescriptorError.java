@@ -55,6 +55,8 @@ public class DescriptorError extends Exception {
         CONFLICTING_FEATURES("Use Feature: None alone or choose features to generate."),
         FEATURE_FLUID("Put a feature Fluid dimlet before Liquid Cubes or Liquid Spheres."),
         FEATURE_NONE_BLOCK("Remove materials from Feature: None or choose a feature that uses them."),
+        FEATURE_CONTROL_MODIFIER("Clean and No Dimlet Buildings do not take Block, Tag, or Fluid modifiers."),
+        BAD_RUNTIME_DIMLET("Invalid or missing Mob, Weather, or Effect selection."),
         BAD_STRUCTURE("Invalid structure ID or tag."),
         BAD_BLOCK("Bad block!"),
         BAD_FLUID("Bad fluid!"),

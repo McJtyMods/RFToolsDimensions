@@ -175,10 +175,12 @@ public class DimensionDescriptor {
             for (int i = 0 ; i < cnt-1 ; i++) {
                 DimletKey featureDimlet = DimletDictionary.get().getRandomDimlet(DimletType.FEATURE, random);
                 if (featureDimlet != null && FeatureType.byName(featureDimlet.key()) != FeatureType.NONE) {
-                    if (random.nextFloat() < .2f) {
-                        addTagDimlets(randomized, random);
-                    } else {
-                        addBlockDimlets(randomized, random);
+                    if (!FeatureType.byName(featureDimlet.key()).isControl()) {
+                        if (random.nextFloat() < .2f) {
+                            addTagDimlets(randomized, random);
+                        } else {
+                            addBlockDimlets(randomized, random);
+                        }
                     }
                     randomized.add(featureDimlet);
                 }

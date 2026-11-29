@@ -131,7 +131,7 @@ public class KnowledgeManager {
             case BIOME -> getReasonBiome(level, key);
             case STRUCTURE -> key.key();
             case FEATURE -> null;
-            case SKY -> null;
+            case SKY, MOB, WEATHER, EFFECT -> null;
             case TIME -> null;
             case DIGIT -> null;
             case ADMIN -> null;
@@ -184,6 +184,7 @@ public class KnowledgeManager {
             case BLOCK -> getBlockKnowledgeSet(key);
             case TAG -> getTagKnowledgeSet(key);
             case SKY -> getSkyKnowledgeSet(key);
+            case MOB, WEATHER, EFFECT -> setForHash(key.key().hashCode());
             case FLUID -> getFluidKnowledgeSet(key);
             case DIGIT -> KnowledgeSet.SET1;
             case ADMIN -> KnowledgeSet.SET1;

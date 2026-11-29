@@ -4,6 +4,9 @@ import mcjty.lib.varia.Tools;
 import mcjty.rftoolsdim.compat.LostCityCompat;
 import mcjty.rftoolsdim.dimension.AdminDimletType;
 import mcjty.rftoolsdim.dimension.TimeType;
+import mcjty.rftoolsdim.dimension.additional.DimensionEffect;
+import mcjty.rftoolsdim.dimension.additional.DimensionMobs;
+import mcjty.rftoolsdim.dimension.additional.DimensionWeather;
 import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
 import mcjty.rftoolsdim.dimension.biomes.BiomeControllerType;
 import mcjty.rftoolsdim.dimension.features.FeatureType;
@@ -97,6 +100,9 @@ public class DimletTools {
             case DIGIT -> DimletModule.DIGIT_DIMLET.get();
             case ADMIN -> DimletModule.ADMIN_DIMLET.get();
             case SKY -> DimletModule.SKY_DIMLET.get();
+            case MOB -> DimletModule.MOB_DIMLET.get();
+            case WEATHER -> DimletModule.WEATHER_DIMLET.get();
+            case EFFECT -> DimletModule.EFFECT_DIMLET.get();
         };
     }
 
@@ -113,6 +119,9 @@ public class DimletTools {
             case BLOCK -> DimletModule.EMPTY_BLOCK_DIMLET.get();
             case TAG -> DimletModule.EMPTY_TAG_DIMLET.get();
             case SKY -> DimletModule.EMPTY_SKY_DIMLET.get();
+            case MOB -> DimletModule.EMPTY_MOB_DIMLET.get();
+            case WEATHER -> DimletModule.EMPTY_WEATHER_DIMLET.get();
+            case EFFECT -> DimletModule.EMPTY_EFFECT_DIMLET.get();
             case FLUID -> DimletModule.EMPTY_FLUID_DIMLET.get();
             case DIGIT -> null;
             case ADMIN -> null;
@@ -198,7 +207,7 @@ public class DimletTools {
             case FLUID -> new ItemStack(EssencesModule.FLUID_ABSORBER_ITEM.get());
             case DIGIT -> ItemStack.EMPTY;
             case ADMIN -> ItemStack.EMPTY;
-            case SKY -> ItemStack.EMPTY;
+            case SKY, MOB, WEATHER, EFFECT -> ItemStack.EMPTY;
         };
     }
 
@@ -212,6 +221,7 @@ public class DimletTools {
             case BIOME_CATEGORY -> dimletKey.key().toLowerCase();
             case BIOME -> getReadableNameBiome(dimletKey);
             case SKY -> dimletKey.key().toLowerCase();
+            case MOB, WEATHER, EFFECT -> getRuntimeDimletName(dimletKey.key());
             case FEATURE -> dimletKey.key().toLowerCase();
             case STRUCTURE -> getReadableNameStructure(dimletKey.key());
             case TIME -> dimletKey.key().toLowerCase();
@@ -221,6 +231,11 @@ public class DimletTools {
             case DIGIT -> dimletKey.key();
             case ADMIN -> dimletKey.key();
         };
+    }
+
+    private static String getRuntimeDimletName(String key) {
+        int colon = key.indexOf(':');
+        return key.substring(colon + 1).replace('_', ' ').replace("@", " ");
     }
 
     private static String getReadableNameStructure(String key) {
@@ -312,6 +327,9 @@ public class DimletTools {
             case TIME -> TimeType.byName(name) != null;
             case FEATURE -> FeatureType.byName(name) != null;
             case SKY -> SkyDimletType.byName(name) != null;
+            case MOB -> DimensionMobs.NONE.equals(name) || DimensionMobs.findSpawnableMob(name) != null;
+            case WEATHER -> DimensionWeather.byName(name) != null;
+            case EFFECT -> DimensionEffect.isValid(name);
             case ADMIN -> AdminDimletType.byName(name) != null;
             case DIGIT -> name.length() == 1 && name.charAt(0) >= '0' && name.charAt(0) <= '9';
         };

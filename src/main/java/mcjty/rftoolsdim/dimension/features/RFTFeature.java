@@ -79,7 +79,8 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
                             baseBlocks, BuildingTemplate.GenerateFlag.PLAIN);
                 }
                 generatedSomething = true;
-            } else if (rand.nextFloat() < DimensionConfig.DIMLET_HUT_CHANCE.get()) {
+            } else if (!compiledDescriptor.getFeatureControls().contains(FeatureType.NO_DIMLET_BUILDINGS)
+                    && rand.nextFloat() < DimensionConfig.DIMLET_HUT_CHANCE.get()) {
                 DimletHut.DIMLET_HUT.get().generate(terrainType, reader, new BlockPos(cp.getMinBlockX() + 4, getFloorHeight(terrainType, reader, cp, Heightmap.Types.WORLD_SURFACE),cp.getMinBlockZ() + 4),
                         baseBlocks, BuildingTemplate.GenerateFlag.FILLDOWN_IFNOTVOID);
                 generatedSomething = true;
@@ -106,7 +107,7 @@ public class RFTFeature extends Feature<NoneFeatureConfiguration> {
             index++;
         }
 
-        if (chunk.x == 0 && chunk.z == 0) {
+        if (chunk.x == 0 && chunk.z == 0 || descriptor.getFeatureControls().contains(FeatureType.NO_DIMLET_BUILDINGS)) {
             return;
         }
         var random = RandomSource.create(Mth.getSeed(chunk.x, 0, chunk.z) ^ level.getSeed() ^ 0x2b1f86eb20a3d52dL);

@@ -1,4 +1,7 @@
 1.21-12.0.6:
+- Restored Mob, Weather, and Effect dimlets and made them injectable in the Dimension Editor
+- Added Clean to suppress biome surfaces and ordinary ores while preserving selected RFTools features
+- Added No Dimlet Buildings to disable loot huts while keeping the arrival platform
 - Restored Oregen to generate underground veins of selected blocks in new chunks
 - Restored Efficiency and Mediocre Efficiency to reduce ongoing dimension power use
 - Restored Peaceful and No Animals to suppress hostile or passive mob spawning in a dimension

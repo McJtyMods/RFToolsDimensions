@@ -261,5 +261,11 @@
 
   "message.rftoolsdim.phased_field_generator.header": "This RF/charged module gives a temporary protection while visiting an unpowered dimension",
   "message.rftoolsdim.phased_field_generator.gold": "Always keep on your hotbar and don't let the power run out!!",
-  "message.rftoolsdim.phased_field_generator.power": "Power: "
+  "message.rftoolsdim.phased_field_generator.power": "Power: ",
+    "item.rftoolsdim.mob_dimlet": "Mob Dimlet",
+    "item.rftoolsdim.empty_mob_dimlet": "Empty Mob Dimlet",
+    "item.rftoolsdim.weather_dimlet": "Weather Dimlet",
+    "item.rftoolsdim.empty_weather_dimlet": "Empty Weather Dimlet",
+    "item.rftoolsdim.effect_dimlet": "Effect Dimlet",
+    "item.rftoolsdim.empty_effect_dimlet": "Empty Effect Dimlet"
 }

@@ -6,6 +6,9 @@ import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.AdminDimletType;
 import mcjty.rftoolsdim.dimension.DimensionConfig;
 import mcjty.rftoolsdim.dimension.TimeType;
+import mcjty.rftoolsdim.dimension.additional.DimensionEffect;
+import mcjty.rftoolsdim.dimension.additional.DimensionMobs;
+import mcjty.rftoolsdim.dimension.additional.DimensionWeather;
 import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
 import mcjty.rftoolsdim.dimension.biomes.BiomeControllerType;
 import mcjty.rftoolsdim.dimension.features.FeatureType;
@@ -20,6 +23,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -43,6 +47,12 @@ public class CompiledDescriptor {
 
     private final Set<AdminDimletType> adminDimletTypes = EnumSet.noneOf(AdminDimletType.class);
     private final Set<CompiledFeature> features;
+    private final Set<FeatureType> featureControls = EnumSet.noneOf(FeatureType.class);
+    private final Set<EntityType<?>> extraMobs = new LinkedHashSet<>();
+    private final Map<ResourceLocation, Integer> mobEffects = new LinkedHashMap<>();
+    private DimensionWeather weather = DimensionWeather.DEFAULT;
+    private int mobHealthMultiplier = 1;
+    private String invalidRuntimeDimlet;
     private final boolean dimensionWorldgen;
     private BiomeControllerType biomeControllerType = null;
     private final Set<TagKey<Biome>> biomeCategories = new HashSet<>();
@@ -114,6 +124,9 @@ public class CompiledDescriptor {
     }
 
     public void validateSelections() throws DescriptorError {
+        if (invalidRuntimeDimlet != null) {
+            throw ERROR(BAD_RUNTIME_DIMLET, invalidRuntimeDimlet);
+        }
         if (structures.stream().anyMatch(StructureSelection::isMode) && structures.stream().distinct().count() > 1) {
             throw ERROR(CONFLICTING_STRUCTURES);
         }
@@ -222,6 +235,11 @@ public class CompiledDescriptor {
                 }
                 break;
             }
+            case MOB, WEATHER, EFFECT:
+                if (!applyRuntimeDimlet(dimlet)) {
+                    invalidRuntimeDimlet = name;
+                }
+                break;
             case TIME: {
                 if (timeType != null) {
                     throw ERROR(ONLY_ONE_TIME);
@@ -269,6 +287,13 @@ public class CompiledDescriptor {
         FeatureType feature = FeatureType.byName(name);
         if (feature == null) {
             throw ERROR(BAD_FEATURE, name);
+        }
+        if (feature.isControl()) {
+            if (!collectedTags.isEmpty() || !collectedBlocks.isEmpty() || !collectedFluids.isEmpty()) {
+                throw ERROR(FEATURE_CONTROL_MODIFIER);
+            }
+            featureControls.add(feature);
+            return;
         }
         CompiledFeature compiledFeature = new CompiledFeature(feature, !collectedTags.isEmpty() || !collectedBlocks.isEmpty(), !collectedFluids.isEmpty());
 
@@ -358,6 +383,9 @@ public class CompiledDescriptor {
         for (String structure : structures) {
             header += "\n    STRUCTURE: " + structure;
         }
+        for (FeatureType control : featureControls) {
+            header += "\n    FEATURE: " + control.getName();
+        }
         for (CompiledFeature feature : features) {
             header += "\n    FEATURE: " + feature.getFeatureType().getName();
             for (BlockState block : feature.getBlocks()) {
@@ -409,26 +437,110 @@ public class CompiledDescriptor {
     }
 
     public void applyInjectedDimlet(DimletKey dimlet) {
-        if (dimlet.type() == DimletType.ATTRIBUTE) {
-            AttributeType type = AttributeType.byName(dimlet.key());
-            if (type == null || !type.isRuntimeAttribute()) {
-                return;
-            }
-            attributeTypes.add(type);
-        } else if (dimlet.type() == DimletType.SKY) {
-            SkyDimletType type = SkyDimletType.byName(dimlet.key());
-            if (type == null) {
-                return;
-            }
-            skyDimletTypes = type.applyInjection(skyDimletTypes);
-        } else {
+        if (!applyRuntimeDimlet(dimlet)) {
             return;
         }
-
         DimletSettings settings = DimletDictionary.get().getSettings(dimlet);
         if (settings != null) {
             addMaintenanceCost(dimlet, settings.getMaintainCost());
         }
+    }
+
+    private boolean applyRuntimeDimlet(DimletKey dimlet) {
+        String name = dimlet.key();
+        switch (dimlet.type()) {
+            case MOB -> {
+                if (DimensionMobs.NONE.equals(name)) {
+                    extraMobs.clear();
+                } else {
+                    EntityType<?> mob = DimensionMobs.findSpawnableMob(name);
+                    if (mob == null) {
+                        return false;
+                    }
+                    extraMobs.add(mob);
+                }
+            }
+            case WEATHER -> {
+                DimensionWeather.Preset preset = DimensionWeather.byName(name);
+                if (preset == null) {
+                    return false;
+                }
+                weather = weather.apply(preset);
+            }
+            case EFFECT -> {
+                switch (name) {
+                    case DimensionEffect.NONE -> {
+                        mobEffects.clear();
+                        mobHealthMultiplier = 1;
+                    }
+                    case DimensionEffect.STRONG_MOBS -> mobHealthMultiplier = Math.max(mobHealthMultiplier, 2);
+                    case DimensionEffect.BRUTAL_MOBS -> mobHealthMultiplier = 5;
+                    default -> {
+                        DimensionEffect effect = DimensionEffect.parse(name);
+                        if (effect == null) {
+                            return false;
+                        }
+                        mobEffects.merge(effect.id(), effect.amplifier(), Math::max);
+                    }
+                }
+            }
+            case ATTRIBUTE -> {
+                AttributeType type = AttributeType.byName(name);
+                if (type == null || !type.isRuntimeAttribute()) {
+                    return false;
+                }
+                attributeTypes.add(type);
+            }
+            case SKY -> {
+                SkyDimletType type = SkyDimletType.byName(name);
+                if (type == null) {
+                    return false;
+                }
+                skyDimletTypes = type.applyInjection(skyDimletTypes);
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean hasRuntimeDimlet(DimletKey dimlet) {
+        String name = dimlet.key();
+        return switch (dimlet.type()) {
+            case MOB -> DimensionMobs.NONE.equals(name) ? extraMobs.isEmpty() : extraMobs.contains(DimensionMobs.findSpawnableMob(name));
+            case WEATHER -> weather.equals(weather.apply(DimensionWeather.byName(name)));
+            case EFFECT -> switch (name) {
+                case DimensionEffect.NONE -> mobEffects.isEmpty() && mobHealthMultiplier == 1;
+                case DimensionEffect.STRONG_MOBS -> mobHealthMultiplier >= 2;
+                case DimensionEffect.BRUTAL_MOBS -> mobHealthMultiplier >= 5;
+                default -> {
+                    DimensionEffect effect = DimensionEffect.parse(name);
+                    yield effect != null && mobEffects.getOrDefault(effect.id(), -1) >= effect.amplifier();
+                }
+            };
+            default -> false;
+        };
+    }
+
+    public Set<EntityType<?>> getExtraMobs() {
+        return extraMobs;
+    }
+
+    public DimensionWeather getWeather() {
+        return weather;
+    }
+
+    public Map<ResourceLocation, Integer> getMobEffects() {
+        return mobEffects;
+    }
+
+    public int getMobHealthMultiplier() {
+        return mobHealthMultiplier;
+    }
+
+    public Set<FeatureType> getFeatureControls() {
+        return featureControls;
     }
 
     private void addMaintenanceCost(DimletKey dimlet, int cost) {

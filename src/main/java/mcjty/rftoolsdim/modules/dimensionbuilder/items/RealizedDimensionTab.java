@@ -171,6 +171,9 @@ public class RealizedDimensionTab extends Item implements ITooltipSettings {
             if (compiledDescriptor.getTimeType() != null) {
                 list.add(ComponentFactory.literal(ChatFormatting.GREEN + "    Time: " + ChatFormatting.WHITE + compiledDescriptor.getTimeType().getName()));
             }
+            for (var control : compiledDescriptor.getFeatureControls()) {
+                list.add(ComponentFactory.literal(ChatFormatting.GREEN + "    Feature: " + ChatFormatting.WHITE + control.getName().replace('_', ' ')));
+            }
             for (CompiledFeature feature : compiledDescriptor.getFeatures()) {
                 list.add(ComponentFactory.literal(ChatFormatting.GREEN + "    Feature: " + ChatFormatting.WHITE + feature.getFeatureType().getName()));
             }

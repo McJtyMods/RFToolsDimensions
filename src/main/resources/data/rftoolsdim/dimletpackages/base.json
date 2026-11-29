@@ -1004,5 +1004,1292 @@
     "essence": {
       "id": "minecraft:iron_ore"
     }
+  },
+  {
+    "type": "mob",
+    "key": "none",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:paper"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:cow",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:beef"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:pig",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:porkchop"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:sheep",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:white_wool"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:chicken",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:feather"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:rabbit",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:rabbit_foot"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:horse",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:saddle"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:squid",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:ink_sac"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:cod",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:cod"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:salmon",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:salmon"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:tropical_fish",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:tropical_fish"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:pufferfish",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:pufferfish"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:zombie",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:rotten_flesh"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:skeleton",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:bone"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:creeper",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:gunpowder"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:spider",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:spider_eye"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:slime",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:slime_ball"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:enderman",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:ender_pearl"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:blaze",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:blaze_rod"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:ghast",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:ghast_tear"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:witch",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:glowstone_dust"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:magma_cube",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:magma_cream"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:guardian",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:prismarine_shard"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:phantom",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:phantom_membrane"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:drowned",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:copper_ingot"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:husk",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:sandstone"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:stray",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:blue_ice"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:piglin",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:gold_ingot"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:hoglin",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:crimson_fungus"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:wither_skeleton",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:wither_skeleton_skull"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:shulker",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:shulker_shell"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:breeze",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:breeze_rod"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "default",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:glass_bottle"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "no_rain",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:sunflower"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "light_rain",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:water_bucket"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "hard_rain",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:wet_sponge"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "no_thunder",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:white_wool"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "light_thunder",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:lightning_rod"
+    }
+  },
+  {
+    "type": "weather",
+    "key": "hard_thunder",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:copper_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "none",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:milk_bucket"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "strong_mobs",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:iron_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "brutal_mobs",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:netherite_ingot"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:speed",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:sugar"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:speed@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:redstone_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:speed@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:rabbit_foot"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:slowness",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:soul_sand"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:slowness@2",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:soul_soil"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:slowness@3",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:honey_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:slowness@4",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:obsidian"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:haste",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:golden_pickaxe"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:haste@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:diamond_pickaxe"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:haste@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:netherite_pickaxe"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:mining_fatigue",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:wooden_pickaxe"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:mining_fatigue@2",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:stone_pickaxe"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:mining_fatigue@3",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:prismarine_shard"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:mining_fatigue@4",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:prismarine_crystals"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:strength",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:blaze_powder"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:strength@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:blaze_rod"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:strength@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:gold_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:instant_health",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:glistering_melon_slice"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:instant_damage",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:fermented_spider_eye"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:jump_boost",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:slime_ball"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:jump_boost@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:slime_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:jump_boost@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:piston"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:regeneration",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:ghast_tear"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:regeneration@2",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:golden_apple"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:regeneration@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:enchanted_golden_apple"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:nausea",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:pufferfish"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:resistance",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:shield"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:resistance@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:diamond"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:resistance@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:diamond_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:fire_resistance",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:magma_cream"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:water_breathing",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:nautilus_shell"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:invisibility",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:ender_pearl"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:blindness",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:ink_sac"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:night_vision",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:golden_carrot"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:hunger",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:rotten_flesh"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:hunger@2",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:poisonous_potato"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:hunger@3",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:dried_kelp_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:weakness",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:bone"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:weakness@2",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:bone_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:weakness@3",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:wither_rose"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:poison",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:spider_eye"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:poison@2",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:brown_mushroom"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:poison@3",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:red_mushroom"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:wither",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:coal"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:wither@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:coal_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:wither@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:wither_skeleton_skull"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:health_boost",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:melon_slice"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:health_boost@2",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:melon"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:health_boost@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:beacon"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:absorption",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:honey_bottle"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:absorption@2",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:amethyst_shard"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:absorption@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:amethyst_block"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:saturation",
+    "rarity": "rare",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:bread"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:saturation@2",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:cooked_beef"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:saturation@3",
+    "rarity": "legendary",
+    "create": 250,
+    "maintain": 250,
+    "ticks": 250,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:cake"
+    }
+  },
+  {
+    "type": "feature",
+    "key": "clean",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:quartz"
+    }
+  },
+  {
+    "type": "feature",
+    "key": "no_dimlet_buildings",
+    "rarity": "common",
+    "create": 12,
+    "maintain": 12,
+    "ticks": 12,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:oak_door"
+    }
   }
 ]

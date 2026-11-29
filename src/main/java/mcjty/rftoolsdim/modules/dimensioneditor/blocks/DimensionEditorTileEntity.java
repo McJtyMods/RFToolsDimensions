@@ -184,6 +184,7 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         }
         return switch (key.type()) {
             case SKY -> SkyDimletType.byName(key.key()) != null ? key : null;
+            case MOB, WEATHER, EFFECT -> key;
             case ATTRIBUTE -> {
                 AttributeType attribute = AttributeType.byName(key.key());
                 yield attribute != null && attribute.isRuntimeAttribute() ? key : null;
@@ -248,6 +249,7 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
                     AttributeType attribute = AttributeType.byName(dimlet.key());
                     yield !attribute.isEfficiency() && descriptor.getAttributeTypes().contains(attribute);
                 }
+                case MOB, WEATHER, EFFECT -> descriptor.hasRuntimeDimlet(dimlet);
                 default -> false;
             };
             if (alreadyApplied) {

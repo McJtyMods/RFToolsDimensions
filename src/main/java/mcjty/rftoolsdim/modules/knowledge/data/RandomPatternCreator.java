@@ -350,8 +350,24 @@ public class RandomPatternCreator {
         Random random = new Random(seed);
         random.nextInt();
         random.nextInt();
+        // Assign all legacy patterns first so saved knowledge keeps its grid.
+        DimletType[] types = DimletType.values();
+        assignPatterns(patternMap, selectedPatterns, random, types, 0, DimletType.SKY.ordinal() + 1);
+        assignPatterns(patternMap, selectedPatterns, random, types, DimletType.SKY.ordinal() + 1, types.length);
+
+        Map<KnowledgeKey, DimletPattern> patterns = new HashMap<>();
+        for (Map.Entry<KnowledgeKey, SelectedPattern> entry : patternMap.entrySet()) {
+            SelectedPattern selectedPattern = entry.getValue();
+            patterns.put(entry.getKey(), buildPattern(selectedPattern));
+        }
+        return patterns;
+    }
+
+    private static void assignPatterns(Map<KnowledgeKey, SelectedPattern> patternMap, Set<SelectedPattern> selectedPatterns,
+                                       Random random, DimletType[] types, int start, int end) {
         for (KnowledgeSet set : KnowledgeSet.values()) {
-            for (DimletType type : DimletType.values()) {
+            for (int index = start; index < end; index++) {
+                DimletType type = types[index];
                 SelectedPattern pattern0 = findUnusedPattern(selectedPatterns, () -> new SelectedPattern(r(random), -1, -1, -1));
                 patternMap.put(new KnowledgeKey(type, DimletRarity.COMMON, set), pattern0);
                 SelectedPattern pattern1 = findUnusedPattern(selectedPatterns, () -> new SelectedPattern(r(random), r(random), -1, -1));
@@ -362,13 +378,6 @@ public class RandomPatternCreator {
                 patternMap.put(new KnowledgeKey(type, DimletRarity.LEGENDARY, set), pattern3);
             }
         }
-
-        Map<KnowledgeKey, DimletPattern> patterns = new HashMap<>();
-        for (Map.Entry<KnowledgeKey, SelectedPattern> entry : patternMap.entrySet()) {
-            SelectedPattern selectedPattern = entry.getValue();
-            patterns.put(entry.getKey(), buildPattern(selectedPattern));
-        }
-        return patterns;
     }
 
     private static int r(Random random) {
