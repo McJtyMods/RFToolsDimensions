@@ -3,22 +3,16 @@ package mcjty.rftoolsdim.setup;
 import mcjty.rftoolsdim.dimension.DimensionRegistry;
 import mcjty.rftoolsdim.dimension.client.RFToolsDimensionSpecialEffects;
 import mcjty.rftoolsdim.dimension.data.ClientDimensionData;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent;
 
 public class ClientSetup {
 
-    public static void init(FMLClientSetupEvent event) {
-        RFToolsDimensionSpecialEffects effects = new RFToolsDimensionSpecialEffects();
-        DimensionSpecialEffects.EFFECTS.put(DimensionRegistry.RFTOOLS_EFFECTS_ID, effects);
+    public static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
+        event.register(DimensionRegistry.RFTOOLS_EFFECTS_ID, new RFToolsDimensionSpecialEffects());
     }
 
-    public static void onPlayerLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+    public static void onPlayerLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientDimensionData.get().clear();
-    }
-
-    public static void onDimensionChange(ClientPlayerNetworkEvent.Clone event) {
-        RFToolsDimensionSpecialEffects.clearCache();
     }
 }

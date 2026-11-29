@@ -1,0 +1,22 @@
+{
+  "name": "Cavern Dimension (Fixed Day)",
+  "fixed_time": 1000,
+  "ultrawarm": false,
+  "natural": true,
+  "coordinate_scale": 1,
+  "height": 384,
+  "min_y": -64,
+  "shrunk": false,
+  "has_skylight": false,
+  "has_ceiling": false,
+  "ambient_light": 0.05,
+  "piglin_safe": false,
+  "bed_works": true,
+  "respawn_anchor_works": true,
+  "has_raids": false,
+  "logical_height": 256,
+  "monster_spawn_block_light_limit": 0,
+  "monster_spawn_light_level": 0,
+  "infiniburn": "#minecraft:infiniburn_overworld",
+  "effects": "rftoolsdim:effects"
+}

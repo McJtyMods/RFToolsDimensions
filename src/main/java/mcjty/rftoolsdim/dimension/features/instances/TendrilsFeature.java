@@ -1,6 +1,7 @@
 package mcjty.rftoolsdim.dimension.features.instances;
 
 import mcjty.lib.varia.MathTools;
+import mcjty.rftoolsdim.dimension.terraintypes.RFToolsChunkGenerator;
 import mcjty.rftoolsdim.dimension.features.IFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -18,7 +19,6 @@ import java.util.Random;
 public class TendrilsFeature implements IFeature {
 
     private final int range = 8;
-    private final Random rand = new Random();
 
     private void generateTendril(long seed, int chunkX, int chunkZ, WorldGenLevel primer, double dx, double dy, double dz, float p_151541_12_, float p_151541_13_, float p_151541_14_, int p_151541_15_, int p_151541_16_, double p_151541_17_,
                                  List<BlockState> states) {
@@ -157,57 +157,61 @@ public class TendrilsFeature implements IFeature {
 
 
     @Override
-    public boolean generate(WorldGenLevel reader, ChunkGenerator generator, RandomSource rand, BlockPos pos,
+    public boolean generate(WorldGenLevel reader, ChunkGenerator generator, BlockPos pos,
                             List<BlockState> states, List<BlockState> liquids, long prime) {
 
         ChunkPos cp = new ChunkPos(pos);
         int chunkX = cp.x;
         int chunkZ = cp.z;
 
-        this.rand.setSeed(reader.getSeed());
+        long seed = reader.getSeed();
+        if (generator instanceof RFToolsChunkGenerator rftools && rftools.getDimensionSettings().usesDimensionWorldgen()) {
+            seed ^= prime;
+        }
+        Random random = new Random(seed);
 
-        long rnd1 = this.rand.nextLong();
-        long rnd2 = this.rand.nextLong();
+        long rnd1 = random.nextLong();
+        long rnd2 = random.nextLong();
 
         for (int cx = chunkX - range ; cx <= chunkX + range ; ++cx) {
             for (int cz = chunkZ - range ; cz <= chunkZ + range ; ++cz) {
                 long s1 = cx * rnd1;
                 long s2 = cz * rnd2;
-                this.rand.setSeed(s1 ^ s2 ^ reader.getSeed());
-                this.fillChunk(cx, cz, chunkX, chunkZ, reader, states);
+                random.setSeed(s1 ^ s2 ^ seed);
+                fillChunk(cx, cz, chunkX, chunkZ, reader, states, random);
             }
         }
         return true;
     }
 
-    private void fillChunk(int cx, int cz, int chunkX, int chunkZ, WorldGenLevel reader, List<BlockState> states) {
-        int i1 = this.rand.nextInt(this.rand.nextInt(this.rand.nextInt(15) + 1) + 1);
+    private void fillChunk(int cx, int cz, int chunkX, int chunkZ, WorldGenLevel reader, List<BlockState> states, Random random) {
+        int i1 = random.nextInt(random.nextInt(random.nextInt(15) + 1) + 1);
 
-        if (this.rand.nextInt(7) != 0) {
+        if (random.nextInt(7) != 0) {
             i1 = 0;
         }
 
         for (int j1 = 0; j1 < i1; ++j1) {
-            double dx = (cx * 16 + this.rand.nextInt(16));
-            double dy = this.rand.nextInt(this.rand.nextInt(120) + 8);
-            double dz = (cz * 16 + this.rand.nextInt(16));
+            double dx = (cx * 16 + random.nextInt(16));
+            double dy = random.nextInt(random.nextInt(120) + 8);
+            double dz = (cz * 16 + random.nextInt(16));
             int max = 1;
 
-            if (this.rand.nextInt(4) == 0) {
-                this.generateTendril(this.rand.nextLong(), chunkX, chunkZ, reader, dx, dy, dz, 1.0F + this.rand.nextFloat() * 6.0F, 0.0F, 0.0F, -1, -1, 0.5D, states);
-                max += this.rand.nextInt(4);
+            if (random.nextInt(4) == 0) {
+                this.generateTendril(random.nextLong(), chunkX, chunkZ, reader, dx, dy, dz, 1.0F + random.nextFloat() * 6.0F, 0.0F, 0.0F, -1, -1, 0.5D, states);
+                max += random.nextInt(4);
             }
 
             for (int cnt = 0; cnt < max; ++cnt) {
-                float f = this.rand.nextFloat() * (float) Math.PI * 2.0F;
-                float f1 = (this.rand.nextFloat() - 0.5F) * 2.0F / 8.0F;
-                float f2 = this.rand.nextFloat() * 2.0F + this.rand.nextFloat();
+                float f = random.nextFloat() * (float) Math.PI * 2.0F;
+                float f1 = (random.nextFloat() - 0.5F) * 2.0F / 8.0F;
+                float f2 = random.nextFloat() * 2.0F + random.nextFloat();
 
-                if (this.rand.nextInt(10) == 0) {
-                    f2 *= this.rand.nextFloat() * this.rand.nextFloat() * 3.0F + 1.0F;
+                if (random.nextInt(10) == 0) {
+                    f2 *= random.nextFloat() * random.nextFloat() * 3.0F + 1.0F;
                 }
 
-                this.generateTendril(this.rand.nextLong(), chunkX, chunkZ, reader, dx, dy, dz, f2, f, f1, 0, 0, 1.0D, states);
+                this.generateTendril(random.nextLong(), chunkX, chunkZ, reader, dx, dy, dz, f2, f, f1, 0, 0, 1.0D, states);
             }
         }
     }

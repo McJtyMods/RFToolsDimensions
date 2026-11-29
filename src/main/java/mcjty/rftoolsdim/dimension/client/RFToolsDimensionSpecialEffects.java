@@ -1,6 +1,7 @@
 package mcjty.rftoolsdim.dimension.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.systems.RenderSystem;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
 import mcjty.rftoolsdim.dimension.data.ClientDimensionData;
@@ -9,15 +10,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.material.FogType;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
 
 import javax.annotation.Nonnull;
 
 public class RFToolsDimensionSpecialEffects extends DimensionSpecialEffects {
 
     private final BlackSkyRenderer blackSky = new BlackSkyRenderer();
-    private final TexturedSkyRenderer infernalSky = new TexturedSkyRenderer(new ResourceLocation(RFToolsDim.MODID, "textures/sky/redlines.png"));
+    private final SkyboxRenderer infernalSky = new SkyboxRenderer(new ResourceLocation(RFToolsDim.MODID, "textures/sky/redlines.png"),
+            new ResourceLocation(RFToolsDim.MODID, "textures/sky/redlines.png"));
     private final SkyboxRenderer starsSky = new SkyboxRenderer(
             new ResourceLocation(RFToolsDim.MODID, "textures/sky/stars1.png"),
             new ResourceLocation(RFToolsDim.MODID, "textures/sky/stars1a.png"));
@@ -33,26 +39,45 @@ public class RFToolsDimensionSpecialEffects extends DimensionSpecialEffects {
         super(192.0f, true, SkyType.NORMAL, false, false);
     }
 
-    private static long cachedSkyMask = -1L;
-
-    public static void clearCache() {
-        cachedSkyMask = -1L;
-    }
-
     @Override
     public boolean renderSky(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, Camera camera, Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
-        long skyMask = getSkyMask();
-        if (SkyDimletType.BLACK.match(skyMask)) {
-            return blackSky.renderSky(level, ticks, partialTick, poseStack, camera, projectionMatrix, isFoggy, setupFog);
-        } else if (SkyDimletType.INFERNAL.match(skyMask)) {
-            return infernalSky.renderSky(level, ticks, partialTick, poseStack, camera, projectionMatrix, isFoggy, setupFog);
-        } else if (SkyDimletType.STARS.match(skyMask)) {
-            return starsSky.renderSky(level, ticks, partialTick, poseStack, camera, projectionMatrix, isFoggy, setupFog);
-        } else if (SkyDimletType.NEBULA.match(skyMask)) {
-            return nebulaSky.renderSky(level, ticks, partialTick, poseStack, camera, projectionMatrix, isFoggy, setupFog);
-        } else {
+        long skyMask = ClientDimensionData.get().getClientData(level.dimension().location()).skyDimletTypes();
+        boolean black = SkyDimletType.BLACK.match(skyMask);
+        boolean infernal = SkyDimletType.INFERNAL.match(skyMask);
+        boolean stars = SkyDimletType.STARS.match(skyMask);
+        boolean nebula = SkyDimletType.NEBULA.match(skyMask);
+        if (!black && !infernal && !stars && !nebula) {
             return false;
         }
+        FogType fluid = camera.getFluidInCamera();
+        if (isFoggy || fluid == FogType.LAVA || fluid == FogType.POWDER_SNOW
+                || camera.getEntity() instanceof LivingEntity living && (living.hasEffect(MobEffects.BLINDNESS)
+                || living.hasEffect(MobEffects.DARKNESS))) {
+            return false;
+        }
+
+        setupFog.run();
+        var previousShader = RenderSystem.getShader();
+        float[] previousColor = RenderSystem.getShaderColor().clone();
+        int previousTexture = RenderSystem.getShaderTexture(0);
+        boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        RenderSystem.depthMask(false);
+        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        try {
+            if (black) {
+                blackSky.renderSky();
+            } else if (infernal) {
+                infernalSky.renderSky(poseStack.last().pose());
+            } else {
+                (stars ? starsSky : nebulaSky).renderSky(poseStack.last().pose());
+            }
+        } finally {
+            RenderSystem.setShader(() -> previousShader);
+            RenderSystem.setShaderColor(previousColor[0], previousColor[1], previousColor[2], previousColor[3]);
+            RenderSystem.setShaderTexture(0, previousTexture);
+            RenderSystem.depthMask(depthWrite);
+        }
+        return true;
     }
 
     @Override
@@ -76,11 +101,8 @@ public class RFToolsDimensionSpecialEffects extends DimensionSpecialEffects {
     }
 
     private long getSkyMask() {
-        if (cachedSkyMask == -1L) {
-            ClientDimensionData.ClientData clientData = ClientDimensionData.get().getClientData(Minecraft.getInstance().level.dimension().location());
-            cachedSkyMask = clientData.skyDimletTypes();
-        }
-        return cachedSkyMask;
+        var level = Minecraft.getInstance().level;
+        return level == null ? 0L : ClientDimensionData.get().getClientData(level.dimension().location()).skyDimletTypes();
     }
 
     @Override

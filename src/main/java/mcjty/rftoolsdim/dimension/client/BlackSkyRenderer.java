@@ -2,36 +2,21 @@ package mcjty.rftoolsdim.dimension.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.Camera;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.GameRenderer;
-import org.joml.Matrix4f;
 
 public class BlackSkyRenderer {
 
-    public boolean renderSky(ClientLevel level, int ticks, float partialTick, PoseStack poseStack, Camera camera, Matrix4f projectionMatrix, boolean isFoggy, Runnable setupFog) {
-        FogRenderer.levelFogColor();
-        RenderSystem.depthMask(false);
-        renderColor(0f, 0f, 0f, 1.0f);
-
-        RenderSystem.depthMask(true);
-        return true;
-    }
-
-    public static void renderColor(float red, float green, float blue, float alpha) {
+    public void renderSky() {
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.setShaderColor(red, green, blue, alpha);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
-        BufferBuilder bufferbuilder = Tesselator.getInstance().getBuilder();
-        bufferbuilder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float size = 400.0f;
+        buffer.vertex(-size, -size, -100).color(0, 0, 0, 255).endVertex();
+        buffer.vertex(size, -size, -100).color(0, 0, 0, 255).endVertex();
+        buffer.vertex(size, size, -100).color(0, 0, 0, 255).endVertex();
+        buffer.vertex(-size, size, -100).color(0, 0, 0, 255).endVertex();
 
-        float v = 200.0F;
-        bufferbuilder.vertex(-v, -v, -100f).color(red, green, blue, alpha).endVertex();
-        bufferbuilder.vertex(v, -v, -100f).color(red, green, blue, alpha).endVertex();
-        bufferbuilder.vertex(v, v, -100f).color(red, green, blue, alpha).endVertex();
-        bufferbuilder.vertex(-v, v, -100f).color(red, green, blue, alpha).endVertex();
-
-        BufferUploader.draw(bufferbuilder.end());
+        BufferUploader.drawWithShader(buffer.end());
     }
 }

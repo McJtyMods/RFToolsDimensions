@@ -41,6 +41,26 @@
       "text": "Ready dimlets go in the Enscriber. Empty dimlets are crafting ingredients for the $(l:rftoolsbase:dimlets/dimlet_workbench)Dimlet Workbench$(/l). Some dimlets can also be found as rare loot."
     },
     {
+      "type": "text",
+      "title": "Structures",
+      "text": "Structure Default allows normal structure sets for the selected biomes. Structure None disables them. Choose either mode alone, or list the structures and sets you want. Structures still need a compatible biome and terrain. Try End Highlands with End City. RFTools loot huts have a separate placement chance."
+    },
+    {
+      "type": "text",
+      "title": "Terrain and fluids",
+      "text": "Waterworld raises the sea level on Normal and Cavern terrain. No Oceans keeps the terrain dry. Hand-built and void-like terrain already have no oceans. Put a Fluid dimlet before Normal or Cavern terrain with oceans enabled, or before Liquid Cubes or Liquid Spheres. Put a Block or Tag dimlet before a feature to choose its solid material."
+    },
+    {
+      "type": "text",
+      "title": "Features and arrival",
+      "text": "Feature None turns off optional RFTools shapes and loot huts. The arrival platform still generates. When RFTools Utility is installed, a built tab gets a Matter Receiver on the platform. Biome decorations such as trees and ores still follow the selected biomes."
+    },
+    {
+      "type": "text",
+      "title": "Biomes and time",
+      "text": "Single uses the first matching biome. Checker alternates the first two, or repeats one if only one matches. Default follows the Normal preset and maps its choices to any selected biomes. Biomes affect surfaces and mob spawning. Nether biomes still use RFTools dimension rules, so piglins can zombify. Cavern keeps its lack of skylight with either fixed time."
+    },
+    {
       "type": "crafting",
       "recipe": "rftoolsdim:empty_dimlet"
     }

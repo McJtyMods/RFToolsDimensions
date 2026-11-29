@@ -14,5 +14,8 @@ public class DimensionRegistry {
     public static final ResourceLocation NORMAL_TIME_ID = new ResourceLocation(RFToolsDim.MODID, "normal_time");
     public static final ResourceLocation CAVERN_ID = new ResourceLocation(RFToolsDim.MODID, "cavern");
 
+    public static final ResourceLocation CAVERN_DAY_ID = new ResourceLocation(RFToolsDim.MODID, "cavern_day");
+    public static final ResourceLocation CAVERN_NIGHT_ID = new ResourceLocation(RFToolsDim.MODID, "cavern_night");
+
     public static final ResourceLocation HUT_LOOT = new ResourceLocation(RFToolsDim.MODID, "chests/hut_loot");
 }

@@ -1,18 +1,16 @@
 package mcjty.rftoolsdim.dimension.data;
 
-import mcjty.rftoolsdim.dimension.client.RFToolsDimensionSpecialEffects;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 
 import javax.annotation.Nonnull;
-import java.util.HashMap;
 import java.util.Map;
 
 public class ClientDimensionData {
 
     private static final ClientDimensionData INSTANCE = new ClientDimensionData();
 
-    private Map<ResourceLocation, ClientData> clientDataMap = new HashMap<>();
+    private Map<ResourceLocation, ClientData> clientDataMap = Map.of();
     private long worldSeed = -1;
 
     public static ClientDimensionData get() {
@@ -39,12 +37,11 @@ public class ClientDimensionData {
     public void updateDataFromServer(Map<ResourceLocation, ClientData> clientDataMap, long seed) {
         this.clientDataMap = clientDataMap;
         this.worldSeed = seed;
-        RFToolsDimensionSpecialEffects.clearCache();
     }
 
     public void clear() {
         worldSeed = -1;
-        clientDataMap.clear();
+        clientDataMap = Map.of();
     }
 
     public record ClientData(long power, long max, long skyDimletTypes) {

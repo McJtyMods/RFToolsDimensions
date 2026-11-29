@@ -1,6 +1,7 @@
 package mcjty.rftoolsdim.dimension.features.instances;
 
 import mcjty.rftoolsdim.dimension.features.IFeature;
+import mcjty.rftoolsdim.dimension.terraintypes.RFToolsChunkGenerator;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Blocks;
@@ -16,12 +17,12 @@ import java.util.Random;
 public record SphereFeature(boolean hollow, boolean liquid) implements IFeature {
 
     @Override
-    public boolean generate(WorldGenLevel reader, ChunkGenerator generator, RandomSource rand, BlockPos pos,
+    public boolean generate(WorldGenLevel reader, ChunkGenerator generator, BlockPos pos,
                             List<BlockState> states, List<BlockState> liquids, long prime) {
         ChunkPos cp = new ChunkPos(pos);
         int chunkX = cp.x;
         int chunkZ = cp.z;
-        int size = 1;
+        int size = generator instanceof RFToolsChunkGenerator rftools && rftools.getDimensionSettings().usesDimensionWorldgen() ? 2 : 1;
 
         BlockState filler = Blocks.AIR.defaultBlockState();
 

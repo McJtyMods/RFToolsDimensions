@@ -44,6 +44,10 @@ public enum FeatureType {
         return set;
     }
 
+    public boolean supportsFluid() {
+        return this == LIQUID_CUBES || this == LIQUID_SPHERES;
+    }
+
     public IFeature getFeature() {
         return feature;
     }
