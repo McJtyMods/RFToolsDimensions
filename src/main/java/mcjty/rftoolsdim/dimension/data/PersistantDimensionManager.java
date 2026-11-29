@@ -63,12 +63,11 @@ public class PersistantDimensionManager extends AbstractWorldData<PersistantDime
     }
 
     public void forget(ResourceLocation key) {
-        DimensionData dd = data.get(key);
-        data.remove(key);
+        DimensionData dd = data.remove(key);
         if (dd != null) {
-            dataByDescriptor.remove(dd.getDescriptor());
+            dataByDescriptor.remove(dd.getDescriptor(), dd);
+            setDirty();
         }
-        setDirty();
     }
 
     @Nonnull

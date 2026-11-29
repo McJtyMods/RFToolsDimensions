@@ -8,9 +8,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mcjty.lib.varia.ComponentFactory;
 import mcjty.rftoolsdim.RFToolsDim;
-import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
-import net.minecraft.ChatFormatting;
-import net.minecraft.SharedConstants;
+import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager;
+import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager.RetirementResult;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.resources.ResourceLocation;
@@ -21,18 +20,33 @@ public class CommandForget implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("forget")
-                .requires(cs -> cs.hasPermission(1))
+                .requires(cs -> cs.hasPermission(2))
                 .then(Commands.argument("name", StringArgumentType.string())
                         .executes(CMD));
     }
 
     @Override
     public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        SharedConstants.IS_RUNNING_IN_IDE = true;
+        var source = context.getSource();
         String name = context.getArgument("name", String.class);
-        PersistantDimensionManager mgr = PersistantDimensionManager.get(context.getSource().getLevel());
-        mgr.forget(ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, name));
-        context.getSource().sendSuccess(() -> ComponentFactory.literal(ChatFormatting.YELLOW + "Removed '" + name + "'"), false);
-        return 0;
+        var id = ResourceLocation.tryParse(name.contains(":") ? name : RFToolsDim.MODID + ":" + name);
+        if (id == null || id.getPath().isEmpty()) {
+            source.sendFailure(ComponentFactory.literal("Invalid dimension name: " + name));
+            return 0;
+        }
+        requestRetirement(source, id, false);
+        return 1;
+    }
+
+    static void requestRetirement(CommandSourceStack source, ResourceLocation id, boolean staleOnly) {
+        DynamicDimensionManager.requestRetirement(source.getServer(), id, staleOnly, result -> report(source, result));
+    }
+
+    private static void report(CommandSourceStack source, RetirementResult result) {
+        if (result.success()) {
+            source.sendSuccess(() -> ComponentFactory.literal(result.message()), true);
+        } else {
+            source.sendFailure(ComponentFactory.literal(result.message()));
+        }
     }
 }

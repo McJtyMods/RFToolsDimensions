@@ -26,6 +26,7 @@ import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
 import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
+import mcjty.rftoolsdim.modules.dimensionbuilder.items.RealizedDimensionTab;
 import mcjty.rftoolsdim.modules.dimensionbuilder.data.RealizedTabData;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
@@ -131,7 +132,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
 
     private void storeDimlets(Player player, String name) {
         if (DimensionConfig.OWNER_DIMLET_REQUIRED.get()) {
-            if (checkOwnerDimlet()) {
+            if (!checkOwnerDimlet()) {
                 Logging.warn(player, "You need an owner dimlet to make a dimension!");
                 return;
             }
@@ -146,8 +147,9 @@ public class EnscriberTileEntity extends GenericTileEntity {
             player.displayClientMessage(ComponentFactory.literal("This dimension already existed! If this is what you wanted then that's fine. Otherwise you need digit dimlets to make new unique dimensions. The dimlet sequence uniquely identifies a dimension. Names can't be changed")
                     .withStyle(ChatFormatting.YELLOW), false);
         } else {
-            if (!DimensionCreator.get().isNameAvailable(level, null, name)) {
-                player.displayClientMessage(ComponentFactory.literal("This name is already used by another dimension!")
+            String nameError = DimensionCreator.get().getNameError(level, null, name);
+            if (nameError != null) {
+                player.displayClientMessage(ComponentFactory.literal(nameError)
                         .withStyle(ChatFormatting.YELLOW), false);
                 return;
             }
@@ -182,6 +184,7 @@ public class EnscriberTileEntity extends GenericTileEntity {
 
         if (data != null) {
             // The dimension was already created.
+            RealizedDimensionTab.setDimensionInstance(realizedTab, data);
             tab = tab.withTicksLeft(0);
             tab = tab.withDimension(data.getId());
             try {

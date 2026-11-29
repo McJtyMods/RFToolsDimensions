@@ -1,8 +1,9 @@
 package mcjty.rftoolsdim.dimension.biomes;
 
-import com.mojang.serialization.Codec;
+import com.google.common.base.Suppliers;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -11,13 +12,23 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.level.biome.*;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import javax.annotation.Nonnull;
-import java.util.*;
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -32,133 +43,29 @@ public class RFTBiomeProvider extends BiomeSource {
                     SETTINGS_CODEC.fieldOf("settings").forGetter(RFTBiomeProvider::getSettings)
             ).apply(instance, RFTBiomeProvider::new));
 
-    private final List<Holder<Biome>> biomes;
-    private final Set<TagKey<Biome>> biomeCategories;
-    private final Map<ResourceLocation, Holder<Biome>> biomeMapping = new HashMap<>();
     private final HolderLookup.RegistryLookup<WorldPreset> worldPresetLookup;
     private final HolderLookup.RegistryLookup<Biome> biomeLookup;
     private final DimensionSettings settings;
-    private final MultiNoiseBiomeSource multiNoiseBiomeSource;
-    private final boolean defaultBiomes;
-    private Holder<Biome> biome1 = null;   // For single and checker
-    private Holder<Biome> biome2 = null;   // For checker
+    private final Supplier<Selection> selection = Suppliers.memoize(this::resolveSelection);
+    private final ConcurrentMap<ResourceKey<Biome>, Holder<Biome>> biomeMapping = new ConcurrentHashMap<>();
+    private final AtomicBoolean warnedInvalidSample = new AtomicBoolean();
 
     public RFTBiomeProvider(HolderLookup.RegistryLookup<WorldPreset> worldPresetLookup, HolderLookup.RegistryLookup<Biome> biomeLookup, DimensionSettings settings) {
-        super();
         this.settings = settings;
         this.biomeLookup = biomeLookup;
         this.worldPresetLookup = worldPresetLookup;
-        // @todo 1.19.4 is this right?
-        Optional<Holder.Reference<WorldPreset>> worldPreset = worldPresetLookup.get(WorldPresets.NORMAL);
-        multiNoiseBiomeSource = (MultiNoiseBiomeSource) worldPreset.get().value().overworld().get().generator().getBiomeSource();
-//        multiNoiseBiomeSource = MultiNoiseBiomeSource.Preset.OVERWORLD.biomeSource(biomeLookup, true);
-        biomes = getBiomes(biomeLookup, settings);
-        biomeCategories = getBiomeCategories(settings);
-
-        defaultBiomes = biomes.isEmpty() && biomeCategories.isEmpty();
-        biomeLookup.listElements().forEach(this::getMappedBiome);
-
-        getBiome1And2();
     }
 
     public HolderLookup.RegistryLookup<WorldPreset> getWorldPresetLookup() {
         return worldPresetLookup;
     }
 
-    public DimensionSettings getSettings() {
-        return settings;
-    }
-
-    private static List<Holder<Biome>> getDefaultBiomes(HolderLookup.RegistryLookup<Biome> biomeLookup, DimensionSettings settings) {
-        List<ResourceLocation> biomes = settings.getCompiledDescriptor().getBiomes();
-        if (biomes.isEmpty()) {
-            return biomeLookup.listElements().collect(Collectors.toList());
-        }
-        return biomes.stream().map(rl -> biomeLookup.get(ResourceKey.create(Registries.BIOME, rl))).map(Optional::get).collect(Collectors.toList());
-    }
-
-    @Override
-    protected Stream<Holder<Biome>> collectPossibleBiomes() {
-        return getDefaultBiomes(biomeLookup, settings).stream();
-    }
-
-    private boolean isCategoryMatching(Holder<Biome> biome) {
-        if (biomeCategories.isEmpty()) {
-            return true;
-        }
-
-        return biomeLookup.getOrThrow(biome.unwrapKey().get()).tags().filter(biomeCategories::contains).findAny().isPresent();
-    }
-
-    private Holder<Biome> getMappedBiome(Holder<Biome> biome) {
-        if (defaultBiomes) {
-            return biome;
-        }
-        return biomeMapping.computeIfAbsent(biome.unwrapKey().get().location(), resourceLocation -> {
-            List<Holder<Biome>> biomes = getBiomes(biomeLookup, settings);
-            final float[] minDist = {1000000000};
-            final Holder<?>[] desired = {biome};
-            if (biomes.isEmpty()) {
-                // Biomes was empty. Try to get one with the correct category
-                // @todo why does the first one have to fail???
-                if (!isCategoryMatching((Holder<Biome>)desired[0])) {
-                    biomeLookup.listElements().forEach(b -> {
-                        if (isCategoryMatching(b)) {
-                            float dist = distance(b, biome);
-                            if (dist < minDist[0]) {
-                                desired[0] = b;
-                                minDist[0] = dist;
-                            }
-                        }
-                    });
-                }
-            } else {
-                // If there are biomes we try to find one while also keeping category in mind
-                for (Holder<Biome> b : biomes) {
-                    if (biomeCategories.isEmpty() || isCategoryMatching(b)) {
-                        float dist = distance(b, biome);
-                        if (dist < minDist[0]) {
-                            desired[0] = b;
-                            minDist[0] = dist;
-                        }
-                    }
-                }
-            }
-            return (Holder<Biome>) desired[0];
-        });
-    }
-
-    private float distance(Holder<Biome> biome1, Holder<Biome> biome2) {
-        if (Objects.equals(biome1, biome2)) {
-            return -1;
-        }
-        if (Objects.equals(biome1.value(), biome2.value())) {
-            return -1;
-        }
-        var tags1 = biome1.tags().collect(Collectors.toSet());
-        var tags2 = biome2.tags().collect(Collectors.toSet());
-        tags1.removeAll(tags2);
-        tags1 = biome1.tags().collect(Collectors.toSet());
-        tags2.removeAll(tags1);
-        float d1 = Math.max(tags1.size(), tags2.size());    // Use the number of differences in tags as a measure
-        float d2 = Math.abs(biome1.value().getBaseTemperature() - biome2.value().getBaseTemperature());
-//        float d3 = Math.abs(biome1.value().getDownfall() - biome2.value().getDownfall());
-//        float d4 = biome1.value().isHumid() == biome2.value().isHumid() ? 0 : 1;
-        return d1 + d2 * d2;// @todo 1.19.4 + d3 * d3 + d4;
-    }
-
-    private List<Holder<Biome>> getBiomes(HolderLookup.RegistryLookup<Biome> holderLookup, DimensionSettings settings) {
-        List<ResourceLocation> biomes = settings.getCompiledDescriptor().getBiomes();
-        return biomes.stream().map(rl -> biomeLookup.get(ResourceKey.create(Registries.BIOME, rl))).map(Optional::get).collect(Collectors.toList());
-    }
-
-    private Set<TagKey<Biome>> getBiomeCategories(DimensionSettings settings) {
-        Set<TagKey<Biome>> categories = settings.getCompiledDescriptor().getBiomeCategories();
-        return categories;
-    }
-
     public HolderLookup.RegistryLookup<Biome> getBiomeLookup() {
         return biomeLookup;
+    }
+
+    public DimensionSettings getSettings() {
+        return settings;
     }
 
     @Nonnull
@@ -167,70 +74,138 @@ public class RFTBiomeProvider extends BiomeSource {
         return CODEC;
     }
 
-    private void getBiome1And2() {
-        if (biome1 == null) {
-            if (biomes.isEmpty()) {
-                // Try to get from categories
-                List<Holder<Biome>> list = biomeLookup.listElements().filter(this::isCategoryMatching).collect(Collectors.toList());
-                if (list.isEmpty()) {
-                    // Safety, this is needed in case the category doesn't contain any biomes
-                    biome1 = biome2 = biomeLookup.get(Biomes.PLAINS).get();
-                } else {
-                    biome1 = list.get(0);
-                    if (list.size() > 1) {
-                        biome2 = list.get(1);
-                    } else {
-                        biome2 = biome1;
-                    }
-                }
+    @Override
+    protected Stream<Holder<Biome>> collectPossibleBiomes() {
+        Selection resolved = selection.get();
+        return switch (resolved.controller()) {
+            case SINGLE -> Stream.of(resolved.first());
+            case CHECKER -> Stream.of(resolved.first(), resolved.second()).distinct();
+            case DEFAULT -> resolved.biomes().stream();
+        };
+    }
+
+    private Selection resolveSelection() {
+        var descriptor = settings.getCompiledDescriptor();
+        List<ResourceLocation> requested = descriptor.getBiomes();
+        Set<TagKey<Biome>> categories = descriptor.getBiomeCategories();
+        List<Holder<Biome>> explicit = new ArrayList<>();
+        List<ResourceLocation> missing = new ArrayList<>();
+        for (ResourceLocation id : requested) {
+            var biome = biomeLookup.get(ResourceKey.create(Registries.BIOME, id));
+            if (biome.isPresent()) {
+                explicit.add(biome.get());
             } else {
-                biome1 = biomes.get(0);
-                if (biomes.size() > 1) {
-                    biome2 = biomes.get(1);
-                } else {
-                    biome2 = biome1;
-                }
-            }
-            biome1 = getMappedBiome(biome1);
-            if (biome1 == null) {
-                // Safety. Shouldn't be possible
-                biome1 = biomeLookup.get(Biomes.PLAINS).get();
-            }
-            biome2 = getMappedBiome(biome2);
-            if (biome2 == null) {
-                // Safety
-                biome2 = biome1;
+                missing.add(id);
             }
         }
+        if (!missing.isEmpty()) {
+            RFToolsDim.setup.getLogger().warn("Dimension {} is missing requested biomes {}", settings.getDescription(), missing);
+        }
+
+        List<Holder<Biome>> all = biomeLookup.listElements().collect(Collectors.toList());
+        List<Holder<Biome>> candidates = explicit.isEmpty() ? all : explicit;
+        boolean restricted = !requested.isEmpty() || !categories.isEmpty();
+        List<Holder<Biome>> allowed = categories.isEmpty() ? candidates
+                : candidates.stream().filter(biome -> categories.stream().anyMatch(biome::is)).toList();
+        Holder<Biome> plains = biomeLookup.get(Biomes.PLAINS).orElseThrow();
+        if (allowed.isEmpty() || (explicit.isEmpty() && !requested.isEmpty() && categories.isEmpty())) {
+            allowed = explicit.isEmpty() ? List.of(plains) : explicit;
+            RFToolsDim.setup.getLogger().warn("Dimension {} has no biomes matching {} and {}; using {}",
+                    settings.getDescription(), requested, categories, allowed);
+        }
+
+        var controller = descriptor.getBiomeControllerType();
+        BiomeSource delegate = null;
+        Holder<Biome> fallback = restricted ? allowed.get(0) : plains;
+        if (controller == BiomeControllerType.DEFAULT) {
+            delegate = worldPresetLookup.get(WorldPresets.NORMAL)
+                    .flatMap(preset -> preset.value().overworld())
+                    .map(stem -> stem.generator().getBiomeSource())
+                    .orElse(null);
+            if (delegate == null) {
+                RFToolsDim.setup.getLogger().warn("Dimension {} has no normal preset biome source; using {}", settings.getDescription(), fallback);
+            }
+        }
+
+        return new Selection(controller, List.copyOf(allowed), restricted, delegate, fallback);
+    }
+
+    private Holder<Biome> mapBiome(Holder<Biome> biome, Selection resolved) {
+        if (!resolved.restricted()) {
+            return biome;
+        }
+        Holder<Biome> best = resolved.fallback();
+        float bestDistance = Float.POSITIVE_INFINITY;
+        for (Holder<Biome> candidate : resolved.biomes()) {
+            if (candidate.equals(biome)) {
+                return candidate;
+            }
+            float distance = distance(candidate, biome);
+            if (distance < bestDistance) {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    private static float distance(Holder<Biome> first, Holder<Biome> second) {
+        if (first.value().equals(second.value())) {
+            return -1;
+        }
+        Set<TagKey<Biome>> firstTags = first.tags().collect(Collectors.toCollection(HashSet::new));
+        Set<TagKey<Biome>> secondTags = second.tags().collect(Collectors.toCollection(HashSet::new));
+        int firstSize = firstTags.size();
+        firstTags.removeAll(secondTags);
+        int commonTags = firstSize - firstTags.size();
+        float tagDistance = Math.max(firstTags.size(), secondTags.size() - commonTags);
+        float temperatureDistance = first.value().getBaseTemperature() - second.value().getBaseTemperature();
+        return tagDistance + temperatureDistance * temperatureDistance;
     }
 
     @Override
     @Nonnull
     public Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler climate) {
-        return switch (settings.getCompiledDescriptor().getBiomeControllerType()) {
-            case CHECKER -> getCheckerBiome(x, z);
-            case SINGLE -> getSingleBiome();
-            default -> getDefaultBiome(x, y, z, climate);
+        Selection resolved = selection.get();
+        return switch (resolved.controller()) {
+            case CHECKER -> ((x >> 3) + (z >> 3)) % 2 == 0 ? resolved.first() : resolved.second();
+            case SINGLE -> resolved.first();
+            case DEFAULT -> sampleDefaultBiome(x, y, z, climate, resolved);
         };
     }
 
-    private Holder<Biome> getDefaultBiome(int x, int y, int z, Climate.Sampler climate) {
-        if (defaultBiomes) {
-            return multiNoiseBiomeSource.getNoiseBiome(x, y, z, climate);
-        } else {
-            return getMappedBiome(multiNoiseBiomeSource.getNoiseBiome(x, y, z, climate));
+    private Holder<Biome> sampleDefaultBiome(int x, int y, int z, Climate.Sampler climate, Selection resolved) {
+        if (resolved.delegate() == null) {
+            return resolved.fallback();
         }
+        Holder<Biome> sampled = resolved.delegate().getNoiseBiome(x, y, z, climate);
+        if (sampled != null) {
+            var key = sampled.unwrapKey();
+            if (key.isPresent()) {
+                return biomeMapping.computeIfAbsent(key.get(), id -> biomeLookup.get(id)
+                        .map(biome -> mapBiome(biome, resolved)).orElseGet(() -> fallback(resolved, id.location().toString())));
+            }
+        }
+        return fallback(resolved, sampled == null ? "null" : "an unregistered biome");
     }
 
-    private Holder<Biome> getSingleBiome() {
-        return biome1;
+    private Holder<Biome> fallback(Selection resolved, String sampled) {
+        if (warnedInvalidSample.compareAndSet(false, true)) {
+            RFToolsDim.setup.getLogger().warn("Dimension {} biome source returned {}; using {}",
+                    settings.getDescription(), sampled, resolved.fallback());
+        }
+        return resolved.fallback();
     }
 
-    private Holder<Biome> getCheckerBiome(int x, int z) {
-        if (((x >> 3) + (z >> 3)) % 2 == 0) {
-            return biome1;
-        } else {
-            return biome2;
+    private record Selection(BiomeControllerType controller, List<Holder<Biome>> biomes, boolean restricted,
+                             @Nullable BiomeSource delegate, Holder<Biome> fallback) {
+
+        private Holder<Biome> first() {
+            return biomes.get(0);
+        }
+
+        private Holder<Biome> second() {
+            return biomes.size() > 1 ? biomes.get(1) : first();
         }
     }
 }

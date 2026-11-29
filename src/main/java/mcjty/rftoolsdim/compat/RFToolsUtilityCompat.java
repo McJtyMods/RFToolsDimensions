@@ -2,6 +2,8 @@ package mcjty.rftoolsdim.compat;
 
 import mcjty.rftoolsbase.api.teleportation.ITeleportationManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.WorldGenLevel;
 import net.neoforged.fml.InterModComms;
@@ -46,6 +48,12 @@ public class RFToolsUtilityCompat {
             return teleportationManager.getReceiverName(stack);
         }
         return "";
+    }
+
+    public static void removeReceiverDestinations(Level level, ResourceKey<Level> key) {
+        if (teleportationManager != null) {
+            teleportationManager.removeReceiverDestinations(level, key);
+        }
     }
 
     public static class GetTeleportationManager implements Function<ITeleportationManager, Void> {

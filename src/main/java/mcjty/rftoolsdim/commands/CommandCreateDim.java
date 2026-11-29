@@ -9,7 +9,6 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mcjty.lib.varia.ComponentFactory;
 import mcjty.rftoolsdim.dimension.data.DimensionCreator;
-import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -36,8 +35,9 @@ public class CommandCreateDim implements Command<CommandSourceStack> {
         String error = DimensionCreator.get().createDimension(context.getSource().getLevel(), name, seed,
                 descriptor, context.getSource().getPlayerOrException().getUUID());
         if (error != null) {
-            context.getSource().sendSuccess(() -> ComponentFactory.literal(ChatFormatting.RED + error), true);
+            context.getSource().sendFailure(ComponentFactory.literal(error));
+            return 0;
         }
-        return 0;
+        return 1;
     }
 }

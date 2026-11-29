@@ -1,3 +1,11 @@
+1.21-12.0.6:
+- Fixed the Dimlet Workbench consuming ingredients when its output slot is occupied
+- Fixed the Researcher resetting progress when more of the same Lost Knowledge is added
+- Fixed the Enscriber rejecting Owner dimlets when they are required
+- Fixed dimension creation crashes with wrapped biome sources and missing biomes
+- The Dimension Builder reports creation errors and lets players recover and retry the tab
+- Fixed Dimension Editor TNT and forget commands leaving retired dimensions loaded. Retired dimension files are preserved
+
 1.21-12.0.5:
 - AndrewEdwardKrug fixed dimension death handling for zero energy using a NeoForge-compatible registry-backed damage source
 

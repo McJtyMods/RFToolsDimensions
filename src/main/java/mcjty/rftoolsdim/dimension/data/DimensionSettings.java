@@ -6,6 +6,9 @@ import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
 import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Optional;
 
 /**
  * This class stores the actual settings as used by a runtime dimension (chunk generator, biome provider, ...)
@@ -16,18 +19,30 @@ public class DimensionSettings {
             instance.group(
                     Codec.LONG.fieldOf("seed").forGetter(DimensionSettings::getSeed),
                     Codec.STRING.fieldOf("dimlets").forGetter(DimensionSettings::getDimlets),
-                    Codec.STRING.fieldOf("randomized").forGetter(DimensionSettings::getRandomized)
+                    Codec.STRING.fieldOf("randomized").forGetter(DimensionSettings::getRandomized),
+                    ResourceLocation.CODEC.optionalFieldOf("dimension").forGetter(settings -> settings.dimension)
             ).apply(instance, DimensionSettings::new));
 
     private final long seed;
     private final String dimlets;
     private final String randomized;
-    private CompiledDescriptor compiledDescriptor;
+    private final Optional<ResourceLocation> dimension;
+    private volatile CompiledDescriptor compiledDescriptor;
 
-    public DimensionSettings(long seed, String dimlets, String randomized) {
+    private DimensionSettings(long seed, String dimlets, String randomized, Optional<ResourceLocation> dimension) {
         this.seed = seed;
         this.dimlets = dimlets;
         this.randomized = randomized;
+        this.dimension = dimension;
+    }
+
+    public DimensionSettings(long seed, DimensionDescriptor descriptor, DimensionDescriptor randomized, ResourceLocation dimension, CompiledDescriptor compiledDescriptor) {
+        this(seed, descriptor.compact(), randomized.compact(), Optional.of(dimension));
+        this.compiledDescriptor = compiledDescriptor;
+    }
+
+    public String getDescription() {
+        return dimension.map(ResourceLocation::toString).orElseGet(() -> "with seed " + seed);
     }
 
     public long getSeed() {
@@ -48,14 +63,14 @@ public class DimensionSettings {
             descriptor.read(getDimlets());
             DimensionDescriptor randomizedDescriptor = new DimensionDescriptor();
             randomizedDescriptor.read(getRandomized());
-            compiledDescriptor = new CompiledDescriptor();
+            CompiledDescriptor compiled = new CompiledDescriptor();
             try {
-                compiledDescriptor.compile(descriptor, randomizedDescriptor);
+                compiled.compile(descriptor, randomizedDescriptor);
             } catch (DescriptorError error) {
-                RFToolsDim.setup.getLogger().error("Error compiling dimension descriptor: " + error.getMessage());
-//                throw new RuntimeException("Error compiling dimension descriptor: " + error.getMessage());
+                RFToolsDim.setup.getLogger().error("Error compiling dimension descriptor for {}: {}", getDescription(), error.getMessage());
             }
-            compiledDescriptor.complete();
+            compiled.complete();
+            compiledDescriptor = compiled;
         }
         return compiledDescriptor;
     }

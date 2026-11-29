@@ -62,6 +62,8 @@ public class ResearcherTileEntity extends TickingTileEntity {
     @GuiValue
     private int progress;
 
+    private ItemStack researchInput = ItemStack.EMPTY;
+
     public static final Lazy<ContainerFactory> CONTAINER_FACTORY = Lazy.of(() -> new ContainerFactory(2)
             .slot(specific(ResearcherTileEntity::isResearchable).in(), SLOT_IN, 64, 24)
             .slot(generic().out(), SLOT_OUT, 118, 24)
@@ -79,11 +81,6 @@ public class ResearcherTileEntity extends TickingTileEntity {
     private final GenericItemHandler items = GenericItemHandler.create(this, CONTAINER_FACTORY)
             .itemValid((slot, stack) -> isResearchable(stack))
             .insertable(slot(SLOT_IN))
-            .onUpdate((slot, stack) -> {
-                if (slot == SLOT_IN) {
-                    progress = getMaxProgress();
-                }
-            })
             .build();
     @Cap(type = CapType.ITEMS_AUTOMATION)
     private static final Function<ResearcherTileEntity, GenericItemHandler> ITEM_CAP = be -> be.items;
@@ -147,23 +144,25 @@ public class ResearcherTileEntity extends TickingTileEntity {
 
     @Override
     protected void tickServer() {
-        if (!items.getStackInSlot(SLOT_OUT).isEmpty()) {
-            return; // Can't do anything
+        ItemStack stack = items.getStackInSlot(SLOT_IN);
+        // Track the item being researched, ignoring stack size and temporary slot probes from the menu.
+        if (!ItemStack.isSameItemSameComponents(researchInput, stack)) {
+            researchInput = stack.copyWithCount(1);
+            progress = getMaxProgress();
+        }
+        if (stack.isEmpty() || !items.getStackInSlot(SLOT_OUT).isEmpty()) {
+            return;
         }
 
         long consume = (long) (WorkbenchConfig.RESEARCHER_USE_PER_TICK.get() / (1 + infusable.getInfusedFactor() / 3.0f));
         if (energyStorage.getEnergy() >= consume) {
-            ItemStack stack = items.getStackInSlot(SLOT_IN);
-            if (!stack.isEmpty()) {
-                progress--;
-                if (progress <= 0) {
-                    progress = 0;
-                    research();
-                    markDirtyClient();
-                }
-                energyStorage.consumeEnergy(consume);
-                markDirtyQuick();
+            progress--;
+            if (progress <= 0) {
+                research();
+                markDirtyClient();
             }
+            energyStorage.consumeEnergy(consume);
+            markDirtyQuick();
         }
     }
 
@@ -184,6 +183,7 @@ public class ResearcherTileEntity extends TickingTileEntity {
             } else if (DimletItem.isReadyDimlet(stack)) {
                 researchDimlet(stack);
             }
+            progress = getMaxProgress();
         }
     }
 
@@ -260,9 +260,6 @@ public class ResearcherTileEntity extends TickingTileEntity {
         DimletRarity rarity = item.getRarity();
         ItemStack researched = LostKnowledgeItem.createRandomLostKnowledge(level, rarity, level.getRandom());
         items.setStackInSlot(SLOT_OUT, researched);
-        if (!items.getStackInSlot(SLOT_IN).isEmpty()) {
-            progress = getMaxProgress();
-        }
         items.decrStackSize(SLOT_IN, 1);
     }
 
@@ -286,12 +283,14 @@ public class ResearcherTileEntity extends TickingTileEntity {
         progress = tag.getInt("progress");
         energyStorage.load(tag, "energy", provider);
         items.load(tag, "items", provider);
+        researchInput = items.getStackInSlot(SLOT_IN).copyWithCount(1);
     }
 
     @Override
     public void saveAdditional(@Nonnull CompoundTag tag, HolderLookup.Provider provider) {
         super.saveAdditional(tag, provider);
-        tag.putInt("progress", progress);
+        ItemStack stack = items.getStackInSlot(SLOT_IN);
+        tag.putInt("progress", ItemStack.isSameItemSameComponents(researchInput, stack) ? progress : getMaxProgress());
         energyStorage.save(tag, "energy", provider);
         items.save(tag, "items", provider);
     }

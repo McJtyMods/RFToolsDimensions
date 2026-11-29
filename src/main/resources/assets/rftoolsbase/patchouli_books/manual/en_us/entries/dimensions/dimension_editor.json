@@ -9,7 +9,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "The Dimension Editor modifies existing Realized Dimension Tabs. Insert a tab and a supported dimlet to change the descriptor stored on the tab."
+      "text": "The Dimension Editor can place a Matter Receiver in an existing dimension. Insert its Realized Dimension Tab and a Matter Receiver."
     },
     {
       "type": "crafting",
@@ -17,7 +17,11 @@
     },
     {
       "type": "text",
-      "text": "Editing costs FE and time. Use it before or after creation when you need to adjust a dimension without rebuilding the whole tab from scratch."
+      "text": "With TNT enabled in the server configuration, a dimension owner can insert TNT and the dimension tab to retire it. Retirement requires that players and chunk loaders leave the dimension and its chunks unload. Operators can also use /rftoolsdim forget <name>."
+    },
+    {
+      "type": "text",
+      "text": "Retirement keeps the dimension files. Before retiring a dimension you may want to restore, back up the entire world with the server stopped. To reuse the name after retirement, stop the server and move the old directory out of the save's dimensions/rftoolsdim folder. Keep the archive with your world backups. Use the Enscriber to recover dimlets from stale copies of the tab."
     }
   ]
 }
