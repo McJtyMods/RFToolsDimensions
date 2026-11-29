@@ -27,17 +27,17 @@ public class WavesGenerator {
         Heightmap hmOcean = chunkAccess.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG);
         Heightmap hmWorld = chunkAccess.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
-        int minBuildHeight = chunkAccess.getMinBuildHeight();
+        int minBuildHeight = chunkAccess.getMinY();
 
         BlockState defaultBlock = generator.getDefaultBlock();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int realx = chunkpos.x * 16 + x;
-                int realz = chunkpos.z * 16 + z;
+                int realx = chunkpos.x() * 16 + x;
+                int realz = chunkpos.z() * 16 + z;
                 int height = calculateWaveHeight(realx, realz);
                 for (int y = minBuildHeight; y < height ; y++) {
                     BlockState b = y < (minBuildHeight+2) ? bedrock : defaultBlock;
-                    chunkAccess.setBlockState(mpos.set(x, y, z), b, false);
+                    chunkAccess.setBlockState(mpos.set(x, y, z), b, 0);
                     hmOcean.update(x, y, z, b);
                     hmWorld.update(x, y, z, b);
                 }
@@ -52,10 +52,10 @@ public class WavesGenerator {
 
     @NotNull
     public static NoiseColumn getBaseColumn(int pX, int pZ, LevelHeightAccessor level, RFToolsChunkGenerator generator) {
-        BlockState[] states = new BlockState[calculateWaveHeight(pX, pZ) - level.getMinBuildHeight()];
+        BlockState[] states = new BlockState[calculateWaveHeight(pX, pZ) - level.getMinY()];
         Arrays.fill(states, generator.getDefaultBlock());
         states[0] = Blocks.BEDROCK.defaultBlockState();
         states[1] = Blocks.BEDROCK.defaultBlockState();
-        return new NoiseColumn(level.getMinBuildHeight(), states);
+        return new NoiseColumn(level.getMinY(), states);
     }
 }

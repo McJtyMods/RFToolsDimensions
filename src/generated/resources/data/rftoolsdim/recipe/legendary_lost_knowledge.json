@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "u": {
-      "item": "rftoolsdim:rare_lost_knowledge"
-    }
+    "u": "rftoolsdim:rare_lost_knowledge"
   },
   "pattern": [
     "uuu",
@@ -12,7 +10,6 @@
     "uuu"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:legendary_lost_knowledge"
   }
 }

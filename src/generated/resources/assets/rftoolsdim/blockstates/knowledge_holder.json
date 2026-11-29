@@ -17,7 +17,7 @@
     },
     "facing=up": {
       "model": "rftoolsdim:block/knowledge_holder",
-      "x": -90
+      "x": 270
     },
     "facing=west": {
       "model": "rftoolsdim:block/knowledge_holder",

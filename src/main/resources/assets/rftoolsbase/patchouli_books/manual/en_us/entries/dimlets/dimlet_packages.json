@@ -31,13 +31,13 @@
     },
     {
       "type": "text",
-      "title": "NeoForge block tags",
+      "title": "Common block tags",
       "text": "Use $(c)c:ores$() and $(c)c:glass_blocks$() in new packages. Older Tag dimlets and dimension tabs using the Forge IDs still resolve."
     },
     {
       "type": "text",
       "title": "Default materials",
-      "text": "Set $(c)dimensions.defaultBaseBlock$() and $(c)dimensions.defaultBaseFluid$() to change the fallback stone and water. Use a registered block and a placeable fluid. A valid explicit dimlet takes precedence. Changing these settings can affect ungenerated features that use defaults in existing dimensions."
+      "text": "Set $(c)dimensions.defaultBaseBlock$() and $(c)dimensions.defaultBaseFluid$() to change the fallback stone and water. Use a registered, suitable terrain block and a placeable fluid. A valid explicit dimlet takes precedence. Changing these settings can affect ungenerated features that use defaults in existing dimensions."
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "rftoolsdim:block/dimensionstages"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "rftoolsdim:block/light"
+    }
+  ]
+}

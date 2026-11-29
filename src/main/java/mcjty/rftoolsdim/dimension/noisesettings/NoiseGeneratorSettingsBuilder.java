@@ -9,7 +9,6 @@ import net.minecraft.world.level.levelgen.NoiseSettings;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
 import java.util.Collections;
-import java.util.List;
 
 public class NoiseGeneratorSettingsBuilder {
     private BlockState baseBlock = Blocks.STONE.defaultBlockState();
@@ -121,7 +120,7 @@ public class NoiseGeneratorSettingsBuilder {
 
     public NoiseGeneratorSettings build(DimensionSettings settings) {
 //        Map<StructureFeature<?>, StructureFeatureConfiguration> structMap = new HashMap<>();
-//        for (ResourceLocation structure : structures) {
+//        for (Identifier structure : structures) {
 //            if (structure.getPath().equals("none")) {
 //                structMap.clear();  // No structures
 //                break;

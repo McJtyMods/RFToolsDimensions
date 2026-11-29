@@ -10,9 +10,9 @@ import mcjty.rftoolsbase.RFToolsBase;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import mcjty.rftoolsdim.modules.dimensionbuilder.blocks.DimensionBuilderTileEntity;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import javax.annotation.Nonnull;
@@ -29,15 +29,14 @@ public class GuiDimensionBuilder extends GenericGuiContainer<DimensionBuilderTil
     private Label error1;
     private Label error2;
 
-    private static final ResourceLocation iconLocation = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensionbuilder.png");
-    private static final ResourceLocation iconStages = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensionbuilderstages.png");
-    private static final ResourceLocation iconGuiElements = ResourceLocation.fromNamespaceAndPath(RFToolsBase.MODID, "textures/gui/guielements.png");
+    private static final Identifier iconLocation = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensionbuilder.png");
+    private static final Identifier iconStages = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensionbuilderstages.png");
+    private static final Identifier iconGuiElements = Identifier.fromNamespaceAndPath(RFToolsBase.MODID, "textures/gui/guielements.png");
 
     public GuiDimensionBuilder(GenericContainer container, Inventory inventory, Component title) {
         super(container, inventory, title, DimensionBuilderModule.DIMENSION_BUILDER.block().get().getManualEntry());
 
-        imageWidth = BUILDER_WIDTH;
-        imageHeight = BUILDER_HEIGHT;
+        setWindowDimensions(BUILDER_WIDTH, BUILDER_HEIGHT);
     }
 
     @Override
@@ -72,7 +71,7 @@ public class GuiDimensionBuilder extends GenericGuiContainer<DimensionBuilderTil
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
         DimensionBuilderTileEntity te = getBE();
         int pct = te != null ? te.getBuildPercentage() : 0;
         int error = te != null ? te.getErrorMode() : 0;

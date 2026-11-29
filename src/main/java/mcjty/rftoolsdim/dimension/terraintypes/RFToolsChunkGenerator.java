@@ -109,18 +109,16 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     private static BiomeGenerationSettings removeOres(BiomeGenerationSettings original) {
         var filtered = new BiomeGenerationSettings.PlainBuilder();
-        for (var carving : GenerationStep.Carving.values()) {
-            original.getCarvers(carving).forEach(carver -> filtered.addCarver(carving, carver));
-        }
+        original.getCarvers().forEach(filtered::addCarver);
         int oreStep = GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
         for (int step = 0; step < original.features().size(); step++) {
             for (Holder<PlacedFeature> holder : original.features().get(step)) {
                 boolean dimensionalShard = holder.unwrapKey().map(key -> {
-                    var id = key.location();
+                    var id = key.identifier();
                     return "rftoolsbase".equals(id.getNamespace()) && id.getPath().startsWith("dimshard_");
                 }).orElse(false);
                 if (dimensionalShard || step != oreStep && holder.value().getFeatures()
-                        .noneMatch(configured -> configured.feature() == Feature.ORE || configured.feature() == Feature.SCATTERED_ORE)) {
+                        .noneMatch(configured -> configured.value().feature() == Feature.ORE || configured.value().feature() == Feature.SCATTERED_ORE)) {
                     filtered.addFeature(step, holder);
                 }
             }
@@ -206,9 +204,9 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     @Override
     public void applyCarvers(WorldGenRegion level, long levelSeed, RandomState randomState, BiomeManager biomes,
-                             StructureManager structures, ChunkAccess chunk, GenerationStep.Carving carving) {
-        super.applyCarvers(level, levelSeed, randomState, biomes, structures, chunk, carving);
-        if (dimensionSettings.usesDimensionWorldgen() && carving == GenerationStep.Carving.AIR) {
+                             StructureManager structures, ChunkAccess chunk) {
+        super.applyCarvers(level, levelSeed, randomState, biomes, structures, chunk);
+        if (dimensionSettings.usesDimensionWorldgen()) {
             // Vanilla decoration can read neighboring chunks. Finish these features before that stage starts.
             RFTFeature.generateDimensionFeatures(level, this, chunk.getPos());
         }
@@ -247,7 +245,7 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         TerrainType terrainType = dimensionSettings.getCompiledDescriptor().getTerrainType();
         return switch (terrainType) {
             case FLAT -> FlatGenerator.FLATHEIGHT-1;
-            case VOID -> level.getMinBuildHeight();
+            case VOID -> level.getMinY();
             case WAVES -> WavesGenerator.calculateWaveHeight(pX, pZ);
             case SPIKES -> SpikesGenerator.calculateSpikeHeight(pX, pZ, seed);
             case GRID -> GridGenerator.getBaseHeight(pX, pZ, level);
@@ -264,7 +262,7 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         TerrainType terrainType = dimensionSettings.getCompiledDescriptor().getTerrainType();
         return switch (terrainType) {
             case FLAT -> FlatGenerator.getBaseColumn(pX, pZ, level, this);
-            case VOID -> new NoiseColumn(level.getMinBuildHeight(), new BlockState[0]);
+            case VOID -> new NoiseColumn(level.getMinY(), new BlockState[0]);
             case WAVES -> WavesGenerator.getBaseColumn(pX, pZ, level, this);
             case SPIKES -> SpikesGenerator.getBaseColumn(pX, pZ, level, this);
             case GRID -> GridGenerator.getBaseColumn(pX, pZ, level, this);

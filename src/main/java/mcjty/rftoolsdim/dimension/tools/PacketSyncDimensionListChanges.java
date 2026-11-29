@@ -9,7 +9,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -18,19 +18,19 @@ import java.util.Set;
 
 public record PacketSyncDimensionListChanges(Set<ResourceKey<Level>> newDimensions, Set<ResourceKey<Level>> removedDimensions) implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "syncdimensionlistchanges");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "syncdimensionlistchanges");
     public static final CustomPacketPayload.Type<PacketSyncDimensionListChanges> TYPE = new Type<>(ID);
 
     public static final StreamCodec<FriendlyByteBuf, PacketSyncDimensionListChanges> CODEC = StreamCodec.of(
             (buf, packet) -> {
                 buf.writeVarInt(packet.newDimensions.size());
                 for (final ResourceKey<Level> key : packet.newDimensions) {
-                    buf.writeResourceLocation(key.location());
+                    buf.writeIdentifier(key.identifier());
                 }
 
                 buf.writeVarInt(packet.removedDimensions.size());
                 for (final ResourceKey<Level> key : packet.removedDimensions) {
-                    buf.writeResourceLocation(key.location());
+                    buf.writeIdentifier(key.identifier());
                 }
             },
             buf -> {
@@ -39,13 +39,13 @@ public record PacketSyncDimensionListChanges(Set<ResourceKey<Level>> newDimensio
 
                 final int newDimensionCount = buf.readVarInt();
                 for (int i = 0; i < newDimensionCount; i++) {
-                    final ResourceLocation worldID = buf.readResourceLocation();
+                    final Identifier worldID = buf.readIdentifier();
                     newDimensions.add(ResourceKey.create(Registries.DIMENSION, worldID));
                 }
 
                 final int removedDimensionCount = buf.readVarInt();
                 for (int i = 0; i < removedDimensionCount; i++) {
-                    final ResourceLocation worldID = buf.readResourceLocation();
+                    final Identifier worldID = buf.readIdentifier();
                     removedDimensions.add(ResourceKey.create(Registries.DIMENSION, worldID));
                 }
                 return new PacketSyncDimensionListChanges(newDimensions, removedDimensions);

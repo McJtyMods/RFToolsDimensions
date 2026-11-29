@@ -3,16 +3,14 @@
   "category": "misc",
   "input": "2",
   "key": {
-    "C": {
-      "item": "rftoolsdim:digit_dimlet"
-    }
+    "C": "rftoolsdim:digit_dimlet"
   },
   "output": "3",
   "pattern": [
     "C"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:digit_dimlet"
-  }
+  },
+  "show_notification": false
 }

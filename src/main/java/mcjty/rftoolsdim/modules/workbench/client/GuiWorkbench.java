@@ -1,10 +1,7 @@
 package mcjty.rftoolsdim.modules.workbench.client;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.RenderPipelines;
 import mcjty.lib.base.StyleConfig;
-import mcjty.lib.client.RenderHelper;
 import mcjty.lib.container.GenericContainer;
 import mcjty.lib.gui.GenericGuiContainer;
 import mcjty.lib.gui.Window;
@@ -23,12 +20,10 @@ import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import mcjty.rftoolsdim.modules.workbench.WorkbenchModule;
 import mcjty.rftoolsdim.modules.workbench.blocks.WorkbenchTileEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -43,8 +38,8 @@ public class GuiWorkbench extends GenericGuiContainer<WorkbenchTileEntity, Gener
     public static final int WIDTH = 256;
     public static final int HEIGHT = 240;
 
-    private static final ResourceLocation iconLocation = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimletworkbench.png");
-    private static final ResourceLocation iconGuiElements = ResourceLocation.fromNamespaceAndPath(RFToolsBase.MODID, "textures/gui/guielements.png");
+    private static final Identifier iconLocation = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimletworkbench.png");
+    private static final Identifier iconGuiElements = Identifier.fromNamespaceAndPath(RFToolsBase.MODID, "textures/gui/guielements.png");
 
     private TextField searchBar;
     private WidgetList itemList;
@@ -56,8 +51,7 @@ public class GuiWorkbench extends GenericGuiContainer<WorkbenchTileEntity, Gener
     public GuiWorkbench(GenericContainer container, Inventory inventory, Component title) {
         super(container, inventory, title, WorkbenchModule.WORKBENCH.block().get().getManualEntry());
 
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        setWindowDimensions(WIDTH, HEIGHT);
         pattern = null;
     }
 
@@ -74,7 +68,7 @@ public class GuiWorkbench extends GenericGuiContainer<WorkbenchTileEntity, Gener
 
             @Override
             public void doubleClick(int index) {
-                if (Minecraft.getInstance().player.getAbilities().instabuild && hasShiftDown()) {
+                if (Minecraft.getInstance().player.getAbilities().instabuild && Minecraft.getInstance().hasShiftDown()) {
                     cheatDimlet();
                 } else {
                     suggestParts();
@@ -125,18 +119,8 @@ public class GuiWorkbench extends GenericGuiContainer<WorkbenchTileEntity, Gener
         GuiWorkbench.pattern = pattern;
     }
 
-    private void renderHilightedPattern(GuiGraphics graphics) {
+    private void renderHilightedPattern(GuiGraphicsExtractor graphics) {
         if (pattern != null) {
-            com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
-            PoseStack matrixStack = graphics.pose();
-            matrixStack.pushPose();
-//            itemRenderer.blitOffset = 100.0F;
-            matrixStack.translate(leftPos, topPos, 100.0F);
-//            RenderSystem.setShaderColor(1.0F, 0.0F, 0.0F, 1.0F);
-
-            GlStateManager._enableDepthTest();
-            GlStateManager._disableBlend();
-
             for (int y = 0 ; y < pattern.length ; y++) {
                 String p = pattern[y];
                 for (int x = 0 ; x < p.length() ; x++) {
@@ -145,26 +129,17 @@ public class GuiWorkbench extends GenericGuiContainer<WorkbenchTileEntity, Gener
                         int slotIdx = WorkbenchTileEntity.SLOT_PATTERN + y * pattern.length + x;
                         Slot slot = menu.getSlot(slotIdx);
                         if (!slot.hasItem()) {
-                            RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
-                            graphics.renderItem(stack, slot.x, slot.y);
-                            graphics.renderItemDecorations(font, stack, slot.x, slot.y);
-//                            itemRenderer.renderAndDecorateItem(matrixStack, stack, leftPos + slot.x, topPos + slot.y);
-
-                            RenderSystem.enableBlend();
-                            RenderSystem.disableDepthTest();
-                            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-                            RenderSystem.setShaderTexture(0, iconGuiElements);
-                            RenderHelper.drawTexturedModalRect(matrixStack, slot.x, slot.y, 14 * 16, 3 * 16, 16, 16);
-                            RenderSystem.enableDepthTest();
-                            RenderSystem.disableBlend();
+                            int xPos = leftPos + slot.x;
+                            int yPos = topPos + slot.y;
+                            graphics.item(stack, xPos, yPos);
+                            graphics.itemDecorations(font, stack, xPos, yPos);
+                            graphics.blit(RenderPipelines.GUI_TEXTURED, iconGuiElements, xPos, yPos,
+                                    14 * 16, 3 * 16, 16, 16, 256, 256);
                         }
                     }
                 }
             }
-//            itemRenderer.blitOffset = 0.0F;
 
-            matrixStack.popPose();
-//            com.mojang.blaze3d.platform.Lighting.turnOff();   // @todo 1.18
         }
     }
 
@@ -257,7 +232,7 @@ public class GuiWorkbench extends GenericGuiContainer<WorkbenchTileEntity, Gener
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
         updateList();
         drawWindow(graphics, partialTicks, x, y);
         renderHilightedPattern(graphics);

@@ -15,7 +15,7 @@ import mcjty.theoneprobe.api.IProbeInfo;
 import mcjty.theoneprobe.api.ProbeMode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -28,11 +28,11 @@ public class RFToolsDimensionsTOPDriver implements TOPDriver {
 
     public static final RFToolsDimensionsTOPDriver DRIVER = new RFToolsDimensionsTOPDriver();
 
-    private final Map<ResourceLocation, TOPDriver> drivers = new HashMap<>();
+    private final Map<Identifier, TOPDriver> drivers = new HashMap<>();
 
     @Override
     public void addProbeInfo(ProbeMode mode, IProbeInfo probeInfo, Player player, Level world, BlockState blockState, IProbeHitData data) {
-        ResourceLocation id = Tools.getId(blockState);
+        Identifier id = Tools.getId(blockState);
         if (!drivers.containsKey(id)) {
             if (blockState.getBlock() == EssencesModule.BLOCK_ABSORBER.block().get()) {
                 drivers.put(id, new BlockAbsorberDriver());
@@ -65,11 +65,11 @@ public class RFToolsDimensionsTOPDriver implements TOPDriver {
             McJtyLibTOPDriver.DRIVER.addStandardProbeInfo(mode, probeInfo, player, world, blockState, data);
             Tools.safeConsume(world.getBlockEntity(data.getPos()), (BlockAbsorberTileEntity te) -> {
                 int absorbing = te.getAbsorbing();
-                ResourceLocation block = te.getAbsorbingBlock();
+                Identifier block = te.getAbsorbingBlock();
                 int pct = ((EssencesConfig.maxBlockAbsorption.get() - absorbing) * 100) / EssencesConfig.maxBlockAbsorption.get();
                 ItemStack stack = new ItemStack(Tools.getBlock(block), 1);
                 if (!stack.isEmpty()) {
-                    probeInfo.text((ComponentFactory.literal("Block: ").append(ComponentFactory.translatable(block.toLanguageKey(Registries.BLOCK.location().getPath()).replace('/', '.'))).withStyle(ChatFormatting.GREEN)))
+                    probeInfo.text((ComponentFactory.literal("Block: ").append(ComponentFactory.translatable(block.toLanguageKey(Registries.BLOCK.identifier().getPath()).replace('/', '.'))).withStyle(ChatFormatting.GREEN)))
                             .horizontal()
                             .progress(pct, 100, probeInfo.defaultProgressStyle().suffix("%"))
                             .item(stack);
@@ -84,10 +84,10 @@ public class RFToolsDimensionsTOPDriver implements TOPDriver {
             McJtyLibTOPDriver.DRIVER.addStandardProbeInfo(mode, probeInfo, player, world, blockState, data);
             Tools.safeConsume(world.getBlockEntity(data.getPos()), (FluidAbsorberTileEntity te) -> {
                 int absorbing = te.getAbsorbing();
-                ResourceLocation block = te.getAbsorbingBlock();
+                Identifier block = te.getAbsorbingBlock();
                 if (block != null) {
                     int pct = ((EssencesConfig.maxFluidAbsorption.get() - absorbing) * 100) / EssencesConfig.maxFluidAbsorption.get();
-                    probeInfo.text((ComponentFactory.literal("Fluid: ").append(ComponentFactory.translatable(block.toLanguageKey(Registries.FLUID.location().getPath().replace('/', '.')))).withStyle(ChatFormatting.GREEN)))
+                    probeInfo.text((ComponentFactory.literal("Fluid: ").append(ComponentFactory.translatable(block.toLanguageKey(Registries.FLUID.identifier().getPath().replace('/', '.')))).withStyle(ChatFormatting.GREEN)))
                             .horizontal()
                             .progress(pct, 100, probeInfo.defaultProgressStyle().suffix("%"));
                 }
@@ -101,9 +101,9 @@ public class RFToolsDimensionsTOPDriver implements TOPDriver {
             McJtyLibTOPDriver.DRIVER.addStandardProbeInfo(mode, probeInfo, player, world, blockState, data);
             Tools.safeConsume(world.getBlockEntity(data.getPos()), (BiomeAbsorberTileEntity te) -> {
                 int absorbing = te.getAbsorbing();
-                ResourceLocation biome = te.getAbsorbingBiome();
+                Identifier biome = te.getAbsorbingBiome();
                 int pct = ((EssencesConfig.maxBiomeAbsorption.get() - absorbing) * 100) / EssencesConfig.maxBiomeAbsorption.get();
-                probeInfo.text((ComponentFactory.literal("Biome: ").append(ComponentFactory.translatable(biome.toLanguageKey(Registries.BIOME.location().getPath().replace('/', '.')))).withStyle(ChatFormatting.GREEN)))
+                probeInfo.text((ComponentFactory.literal("Biome: ").append(ComponentFactory.translatable(biome.toLanguageKey(Registries.BIOME.identifier().getPath().replace('/', '.')))).withStyle(ChatFormatting.GREEN)))
                         .horizontal()
                         .progress(pct, 100, probeInfo.defaultProgressStyle().suffix("%"));
             }, "Bad tile entity!");
@@ -116,10 +116,10 @@ public class RFToolsDimensionsTOPDriver implements TOPDriver {
             McJtyLibTOPDriver.DRIVER.addStandardProbeInfo(mode, probeInfo, player, world, blockState, data);
             Tools.safeConsume(world.getBlockEntity(data.getPos()), (StructureAbsorberTileEntity te) -> {
                 int absorbing = te.getAbsorbing();
-                ResourceLocation structure = te.getAbsorbingStructure();
+                Identifier structure = te.getAbsorbingStructure();
                 if (structure != null) {
                     int pct = ((EssencesConfig.maxStructureAbsorption.get() - absorbing) * 100) / EssencesConfig.maxStructureAbsorption.get();
-                    probeInfo.text((ComponentFactory.literal("Structure: ").append(ComponentFactory.translatable(structure.toLanguageKey(Registries.STRUCTURE.location().getPath().replace('/', '.')))).withStyle(ChatFormatting.GREEN)))
+                    probeInfo.text((ComponentFactory.literal("Structure: ").append(ComponentFactory.translatable(structure.toLanguageKey(Registries.STRUCTURE.identifier().getPath().replace('/', '.')))).withStyle(ChatFormatting.GREEN)))
                             .horizontal()
                             .progress(pct, 100, probeInfo.defaultProgressStyle().suffix("%"));
                 }

@@ -14,7 +14,6 @@ import mcjty.rftoolsdim.setup.Registration;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -25,7 +24,6 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import java.util.function.Supplier;
 
 import static mcjty.lib.datagen.DataGen.has;
-import static mcjty.rftoolsdim.RFToolsDim.tab;
 import static mcjty.rftoolsdim.setup.Registration.*;
 
 public class DimensionEditorModule implements IModule {
@@ -33,7 +31,7 @@ public class DimensionEditorModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, DimensionEditorTileEntity> DIMENSION_EDITOR = RBLOCKS.registerBlock("dimension_editor",
             DimensionEditorTileEntity.class,
             DimensionEditorTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             DimensionEditorTileEntity::new);
     public static final Supplier<BlockEntityType<DimensionEditorTileEntity>> TYPE_DIMENSION_EDITOR = DIMENSION_EDITOR.be();
     public static final Supplier<MenuType<GenericContainer>> CONTAINER_DIMENSION_EDITOR = CONTAINERS.register("dimension_editor", GenericContainer::createContainerType);

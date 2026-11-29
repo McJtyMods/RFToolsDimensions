@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "E": {
-      "item": "rftoolsdim:empty_dimlet"
-    },
-    "c": {
-      "tag": "minecraft:coals"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    }
+    "E": "rftoolsdim:empty_dimlet",
+    "c": "#minecraft:coals",
+    "r": "minecraft:redstone"
   },
   "pattern": [
     "rcr",
@@ -18,7 +12,6 @@
     "rcr"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:empty_feature_dimlet"
   }
 }

@@ -7,8 +7,9 @@ import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import mcjty.rftoolsdim.dimension.power.PowerHandler;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import java.util.Collections;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 public class DimensionData implements IDimensionInformation {
 
-    private final ResourceLocation id;
+    private final Identifier id;
     private final DimensionDescriptor descriptor;
     private final DimensionDescriptor randomizedDescriptor;
     private final DimensionDescriptor injectedDimlets = new DimensionDescriptor();
@@ -27,7 +28,7 @@ public class DimensionData implements IDimensionInformation {
     private long energy;
     private int activityProbes;
 
-    public DimensionData(ResourceLocation id, DimensionDescriptor descriptor, DimensionDescriptor randomizedDescriptor,
+    public DimensionData(Identifier id, DimensionDescriptor descriptor, DimensionDescriptor randomizedDescriptor,
                          final UUID owner,
                          long skyDimletTypes) {
         this.id = id;
@@ -40,24 +41,24 @@ public class DimensionData implements IDimensionInformation {
     }
 
     public DimensionData(CompoundTag tag) {
-        id = ResourceLocation.parse(tag.getString("id"));
+        id = Identifier.parse(tag.getStringOr("id", ""));
         descriptor = new DimensionDescriptor();
-        descriptor.read(tag.getString("descriptor"));
-        energy = tag.getLong("energy");
+        descriptor.read(tag.getStringOr("descriptor", ""));
+        energy = tag.getLongOr("energy", 0L);
         if (tag.contains("randomized")) {
             randomizedDescriptor = new DimensionDescriptor();
-            randomizedDescriptor.read(tag.getString("randomized"));
+            randomizedDescriptor.read(tag.getStringOr("randomized", ""));
         } else {
             randomizedDescriptor = DimensionDescriptor.EMPTY;
         }
         if (tag.contains("injected")) {
-            injectedDimlets.read(tag.getString("injected"));
+            injectedDimlets.read(tag.getStringOr("injected", ""));
         }
-        skyDimletTypes = tag.getLong("skytypes");
-        activityProbes = tag.getInt("probes");
-        instanceId = tag.hasUUID("instance") ? tag.getUUID("instance") : null;
+        skyDimletTypes = tag.getLongOr("skytypes", 0L);
+        activityProbes = tag.getIntOr("probes", 0);
+        instanceId = tag.read("instance", UUIDUtil.CODEC).orElse(null);
         if (tag.contains("owner")) {
-            owner = tag.getUUID("owner");
+            owner = tag.read("owner", UUIDUtil.CODEC).orElse(null);
         } else {
             owner = null;
         }
@@ -74,14 +75,14 @@ public class DimensionData implements IDimensionInformation {
         }
         tag.putInt("probes", activityProbes);
         if (instanceId != null) {
-            tag.putUUID("instance", instanceId);
+            tag.store("instance", UUIDUtil.CODEC, instanceId);
         }
         if (owner != null) {
-            tag.putUUID("owner", owner);
+            tag.store("owner", UUIDUtil.CODEC, owner);
         }
     }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return id;
     }
 

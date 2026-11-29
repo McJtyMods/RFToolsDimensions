@@ -1,5 +1,11 @@
 package mcjty.rftoolsdim.modules.workbench.blocks;
 
+import static mcjty.rftoolsdim.setup.Registration.standardBlockProperties;
+import net.minecraft.core.RegistryAccess;
+import com.mojang.serialization.MapCodec;
+import static mcjty.lib.setup.Registration.ITEM_INVENTORY;
+import static mcjty.lib.setup.Registration.ITEM_ENERGY;
+import net.minecraft.core.component.DataComponentGetter;
 import mcjty.lib.api.container.DefaultContainerProvider;
 import mcjty.lib.api.infusable.DefaultInfusable;
 import mcjty.lib.api.infusable.IInfusable;
@@ -10,7 +16,6 @@ import mcjty.lib.builder.BlockBuilder;
 import mcjty.lib.container.ContainerFactory;
 import mcjty.lib.container.GenericContainer;
 import mcjty.lib.container.GenericItemHandler;
-import mcjty.lib.setup.Registration;
 import mcjty.lib.tileentity.Cap;
 import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericEnergyStorage;
@@ -34,11 +39,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -82,6 +90,10 @@ public class ResearcherTileEntity extends TickingTileEntity {
             .itemValid((slot, stack) -> isResearchable(stack))
             .insertable(slot(SLOT_IN))
             .build();
+    public ItemStack getResearchStack() {
+        return items.getStackInSlot(SLOT_IN);
+    }
+
     @Cap(type = CapType.ITEMS_AUTOMATION)
     private static final Function<ResearcherTileEntity, GenericItemHandler> ITEM_CAP = be -> be.items;
 
@@ -121,8 +133,8 @@ public class ResearcherTileEntity extends TickingTileEntity {
         return false;
     }
 
-    public static BaseBlock createBlock() {
-        return new BaseBlock(new BlockBuilder()
+    public static BaseBlock createBlock(BlockBehaviour.Properties properties) {
+        return new BaseBlock(new BlockBuilder().properties(standardBlockProperties(properties))
                 .tileEntitySupplier(ResearcherTileEntity::new)
                 .infusable()
                 .manualEntry(ManualHelper.create("rftoolsbase:dimlets/researcher"))
@@ -197,7 +209,7 @@ public class ResearcherTileEntity extends TickingTileEntity {
     }
 
     private void researchBiomeAbsorber(ItemStack stack) {
-        ResourceLocation biomeId = BiomeAbsorberTileEntity.getBiome(stack);
+        Identifier biomeId = BiomeAbsorberTileEntity.getBiome(stack);
         if (biomeId != null) {
             DimletKey key = DimletDictionary.get().getBiomeDimlet(biomeId.toString());
             if (key != null) {
@@ -212,7 +224,7 @@ public class ResearcherTileEntity extends TickingTileEntity {
     }
 
     private void researchBlockAbsorber(ItemStack stack) {
-        ResourceLocation blockId = BlockAbsorberTileEntity.getBlock(stack);
+        Identifier blockId = BlockAbsorberTileEntity.getBlock(stack);
         if (blockId != null) {
             DimletKey key = DimletDictionary.get().getBlockDimlet(blockId.toString());
             if (key != null) {
@@ -227,7 +239,7 @@ public class ResearcherTileEntity extends TickingTileEntity {
     }
 
     private void researchFluidAbsorber(ItemStack stack) {
-        ResourceLocation fluidId = FluidAbsorberTileEntity.getFluid(stack);
+        Identifier fluidId = FluidAbsorberTileEntity.getFluid(stack);
         if (fluidId != null) {
             DimletKey key = DimletDictionary.get().getFluidDimlet(fluidId.toString());
             if (key != null) {
@@ -242,7 +254,7 @@ public class ResearcherTileEntity extends TickingTileEntity {
     }
 
     private void researchStructureAbsorber(ItemStack stack) {
-        ResourceLocation structureId = StructureAbsorberTileEntity.getStructure(stack);
+        Identifier structureId = StructureAbsorberTileEntity.getStructure(stack);
         if (structureId != null) {
             DimletKey key = DimletDictionary.get().getStructureDimlet(structureId.toString());
             if (key != null) {
@@ -278,28 +290,33 @@ public class ResearcherTileEntity extends TickingTileEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
-        super.loadAdditional(tag, provider);
-        progress = tag.getInt("progress");
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        CompoundTag tag = input.read(MapCodec.assumeMapUnsafe(CompoundTag.CODEC)).orElseGet(CompoundTag::new);
+        HolderLookup.Provider provider = input.lookup();
+        progress = tag.getIntOr("progress", 0);
         energyStorage.load(tag, "energy", provider);
         items.load(tag, "items", provider);
         researchInput = items.getStackInSlot(SLOT_IN).copyWithCount(1);
     }
 
     @Override
-    public void saveAdditional(@Nonnull CompoundTag tag, HolderLookup.Provider provider) {
-        super.saveAdditional(tag, provider);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        CompoundTag tag = new CompoundTag();
+        HolderLookup.Provider provider = level == null ? RegistryAccess.EMPTY : level.registryAccess();
         ItemStack stack = items.getStackInSlot(SLOT_IN);
         tag.putInt("progress", ItemStack.isSameItemSameComponents(researchInput, stack) ? progress : getMaxProgress());
         energyStorage.save(tag, "energy", provider);
         items.save(tag, "items", provider);
+        output.store(MapCodec.assumeMapUnsafe(CompoundTag.CODEC), tag);
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
-        energyStorage.applyImplicitComponents(input.get(Registration.ITEM_ENERGY));
-        items.applyImplicitComponents(input.get(Registration.ITEM_INVENTORY));
+        energyStorage.applyImplicitComponents(input.get(ITEM_ENERGY));
+        items.applyImplicitComponents(input.get(ITEM_INVENTORY));
     }
 
     @Override

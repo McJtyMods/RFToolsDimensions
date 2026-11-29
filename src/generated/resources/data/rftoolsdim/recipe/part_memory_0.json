@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "g": {
-      "tag": "c:dusts/glowstone"
-    },
-    "l": {
-      "tag": "c:storage_blocks/lapis"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    },
-    "s": {
-      "item": "rftoolsbase:dimensionalshard"
-    }
+    "g": "#c:dusts/glowstone",
+    "l": "#c:storage_blocks/lapis",
+    "r": "minecraft:redstone",
+    "s": "rftoolsbase:dimensionalshard"
   },
   "pattern": [
     "rlr",
@@ -21,7 +13,6 @@
     "rgr"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:part_memory_0"
   }
 }

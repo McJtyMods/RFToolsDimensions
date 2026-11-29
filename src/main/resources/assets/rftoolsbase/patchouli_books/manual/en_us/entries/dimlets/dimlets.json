@@ -58,6 +58,11 @@
     },
     {
       "type": "text",
+      "title": "Base terrain blocks",
+      "text": "Put a Block dimlet before a Terrain dimlet to set the main terrain material. Use a stable full block that hides interior faces, such as stone or glass. Random rolls use the default base block when a material is unsuitable. Features can still use other materials."
+    },
+    {
+      "type": "text",
       "title": "Features and arrival",
       "text": "Feature None turns off optional RFTools shapes and loot huts. The arrival platform still generates. When RFTools Utility is installed, a built tab gets a Matter Receiver on the platform. Biome decorations such as trees and ores still follow the selected biomes."
     },
@@ -100,6 +105,11 @@
       "type": "text",
       "title": "Biomes and time",
       "text": "Single uses the first matching biome. Checker alternates the first two, or repeats one if only one matches. Default follows the Normal preset and maps its choices to any selected biomes. Biomes affect surfaces and mob spawning. Nether biomes still use RFTools dimension rules, so piglins can zombify. Cavern keeps its lack of skylight with either fixed time."
+    },
+    {
+      "type": "text",
+      "title": "New vanilla dimlets",
+      "text": "Select Pale Garden with a Biome dimlet, or use pale oak, pale moss, resin, and copper blocks as materials. Mob dimlets include Creaking, Happy Ghast, Nautilus, and Parched. Breath of the Nautilus is available as an Effect dimlet."
     },
     {
       "type": "crafting",

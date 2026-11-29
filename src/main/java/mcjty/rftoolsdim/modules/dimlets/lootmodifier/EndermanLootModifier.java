@@ -46,7 +46,7 @@ public class EndermanLootModifier extends LootModifier {
     public EndermanLootModifier(LootItemCondition[] conditionsIn,
                                 float commonKnowledgeChance, float uncommonKnowledgeChance, float rareKnowledgeChance, float legendaryKnowledgeChance,
                                 float commonDimletChance, float uncommonDimletChance, float rareDimletChance, float legendaryDimletChance) {
-        super(conditionsIn);
+        super(conditionsIn, IGlobalLootModifier.DEFAULT_PRIORITY);
         this.commonKnowledgeChance = commonKnowledgeChance;
         this.uncommonKnowledgeChance = uncommonKnowledgeChance;
         this.rareKnowledgeChance = rareKnowledgeChance;

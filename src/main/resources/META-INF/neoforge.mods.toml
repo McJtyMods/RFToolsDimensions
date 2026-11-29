@@ -1,6 +1,6 @@
 modLoader="javafml"
-loaderVersion="[2,)"
-license="MIT License https://github.com/McJtyMods/RFToolsDimensions/blob/1.21_neo/LICENCE"
+loaderVersion="[4,)"
+license="MIT"
 issueTrackerURL="http://github.com/McJtyMods/RFToolsDimensions/issues"
 displayURL="http://github.com/McJtyMods/RFToolsDimensions/"
 #logoFile="examplemod.png" #optional
@@ -15,8 +15,9 @@ modId="rftoolsdim"
 version="${file.jarVersion}"
 displayName="RFToolsDimensions"
 #updateJSONURL="http://myurl.me/" #optional
+
 description='''
-Create dimensions and power them with Forge Energy
+Create and power custom dimensions with dimlets
 '''
 [[mixins]]
 config="rftoolsdim.mixins.json"
@@ -24,18 +25,25 @@ config="rftoolsdim.mixins.json"
 [[dependencies.rftoolsdim]]
     modId="neoforge"
     type="required"
-    versionRange="[21.0,)"
+    versionRange="[26.1.2.99,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.rftoolsdim]]
     modId="mcjtylib"
-    mandatory=true
-    versionRange="[1.21-9.0.21,)"
+    type="required"
+    versionRange="[26.1.2-10.0.2,)"
     ordering="AFTER"
     side="BOTH"
 [[dependencies.rftoolsdim]]
     modId="rftoolsbase"
-    mandatory=true
-    versionRange="[1.21-6.0.11,)"
+    type="required"
+    versionRange="[26.1.2-7.0.0,)"
     ordering="AFTER"
     side="BOTH"
+
+[[dependencies.rftoolsdim]]
+modId="minecraft"
+type="required"
+versionRange="[26.1.2]"
+ordering="NONE"
+side="BOTH"

@@ -1,9 +1,11 @@
 package mcjty.rftoolsdim.modules.dimlets.items;
 
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.tooltips.ITooltipSettings;
 import mcjty.lib.varia.Tools;
-import mcjty.rftoolsdim.setup.Registration;
 import mcjty.lib.gui.ManualEntry;
 import mcjty.rftoolsbase.tools.ManualHelper;
 import net.minecraft.network.chat.Component;
@@ -24,14 +26,16 @@ public class PartItem extends Item implements ITooltipSettings {
             .info(key("message.rftoolsdim.shiftmessage"))
             .infoShift(header(), gold()));
 
-    public PartItem() {
-        super(Registration.createStandardProperties());
+    public PartItem(Item.Properties properties) {
+        super(properties);
     }
 
     @Override
-    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flags) {
-        super.appendHoverText(itemStack, context, list, flags);
+    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flags) {
+        super.appendHoverText(itemStack, context, display, tooltipConsumer, flags);
+        List<Component> list = new ArrayList<>();
         tooltipBuilder.get().makeTooltip(Tools.getId(this), itemStack, list, flags);
+        list.forEach(tooltipConsumer);
     }
 
     @Override

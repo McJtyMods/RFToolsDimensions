@@ -2,18 +2,10 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "M": {
-      "item": "rftoolsdim:part_memory_0"
-    },
-    "l": {
-      "tag": "c:storage_blocks/lapis"
-    },
-    "s": {
-      "item": "rftoolsbase:dimensionalshard"
-    },
-    "u": {
-      "item": "rftoolsdim:common_essence"
-    }
+    "M": "rftoolsdim:part_memory_0",
+    "l": "#c:storage_blocks/lapis",
+    "s": "rftoolsbase:dimensionalshard",
+    "u": "rftoolsdim:common_essence"
   },
   "pattern": [
     "ulu",
@@ -21,7 +13,6 @@
     "usu"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:part_memory_1"
   }
 }

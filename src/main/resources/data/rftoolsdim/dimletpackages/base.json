@@ -2291,5 +2291,96 @@
     "essence": {
       "id": "minecraft:oak_door"
     }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:camel_husk",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:rotten_flesh"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:creaking",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:resin_clump"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:happy_ghast",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:dried_ghast"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:nautilus",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:pufferfish"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:parched",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:bone"
+    }
+  },
+  {
+    "type": "mob",
+    "key": "minecraft:zombie_nautilus",
+    "rarity": "rare",
+    "create": 60,
+    "maintain": 60,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:nautilus_shell"
+    }
+  },
+  {
+    "type": "effect",
+    "key": "minecraft:breath_of_the_nautilus",
+    "rarity": "uncommon",
+    "create": 30,
+    "maintain": 30,
+    "ticks": 30,
+    "worldgen": false,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:nautilus_shell"
+    }
   }
 ]
