@@ -49,7 +49,7 @@
     {
       "type": "text",
       "title": "Structures",
-      "text": "Structure Default allows normal structure sets for the selected biomes. Structure None disables them. Choose either mode alone, or list the structures and sets you want. Structures still need a compatible biome and terrain. Try End Highlands with End City, or Deep Dark with Ancient City. RFTools loot huts have a separate placement chance."
+      "text": "Structure Default allows normal structure sets for the selected biomes. Structure None disables them. Choose either mode alone, or list the structures and sets you want. A structure you choose can use the dimension's biomes if none of its usual biomes are available. It still needs suitable terrain. RFTools loot huts have a separate placement chance."
     },
     {
       "type": "text",

@@ -1,4 +1,5 @@
 {
   "rftoolsdim_level_seed": "rftoolsdim_level_seed.js",
-  "rftoolsdim_weather": "rftoolsdim_weather.js"
+  "rftoolsdim_weather": "rftoolsdim_weather.js",
+  "rftoolsdim_structure_biomes": "rftoolsdim_structure_biomes.js"
 }

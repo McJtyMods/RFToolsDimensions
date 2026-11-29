@@ -8,19 +8,16 @@ import mcjty.lib.gui.widgets.Label;
 import mcjty.lib.gui.widgets.Panel;
 import mcjty.lib.gui.widgets.TextField;
 import mcjty.lib.typed.TypedMap;
-import mcjty.lib.varia.ComponentFactory;
 import mcjty.lib.varia.Logging;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import mcjty.rftoolsdim.modules.enscriber.EnscriberModule;
 import mcjty.rftoolsdim.modules.enscriber.blocks.EnscriberTileEntity;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -73,27 +70,27 @@ public class GuiEnscriber extends GenericGuiContainer<EnscriberTileEntity, Gener
         window = new Window(this, toplevel);
     }
 
-    private void extractDimlets() {
-        for (int i = 0 ; i < EnscriberTileEntity.SIZE_DIMLETS ; i++) {
-            ItemStack stack = menu.slots.get(i + EnscriberTileEntity.SLOT_DIMLETS).getItem();
-            if (!stack.isEmpty()) {
-                // Cannot extract. There are still items in the way.
-                Logging.warn(minecraft.player, "You cannot extract. Remove all dimlets first!");
-                return;
+    private boolean hasDimlets() {
+        for (int i = 0; i < EnscriberTileEntity.SIZE_DIMLETS; i++) {
+            if (menu.getSlot(i + EnscriberTileEntity.SLOT_DIMLETS).hasItem()) {
+                return true;
             }
+        }
+        return false;
+    }
+
+    private void extractDimlets() {
+        if (hasDimlets()) {
+            Logging.warn(minecraft.player, "You cannot extract. Remove all dimlets first!");
+            return;
         }
         sendServerCommandTyped(EnscriberTileEntity.CMD_EXTRACT, TypedMap.EMPTY);
     }
 
     private void storeDimlets() {
-        String name = nameField.getText();
-        if (name == null || name.trim().isEmpty()) {
-            Minecraft.getInstance().player.displayClientMessage(ComponentFactory.literal("Name is required!"), false);
-            return;
-        }
         sendServerCommandTyped(EnscriberTileEntity.CMD_STORE,
                 TypedMap.builder()
-                        .put(PARAM_NAME, name)
+                        .put(PARAM_NAME, nameField.getText().trim())
                         .build());
     }
 
@@ -128,13 +125,6 @@ public class GuiEnscriber extends GenericGuiContainer<EnscriberTileEntity, Gener
         validateField.tooltips(tooltips.toArray(new String[tooltips.size()]));
     }
 
-    private boolean validateName(String name) {
-        if (name.trim().isEmpty()) {
-            return false;
-        }
-        return Pattern.matches(REGEX, name);
-    }
-
     @Override
     protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
         enableButtons();
@@ -142,9 +132,13 @@ public class GuiEnscriber extends GenericGuiContainer<EnscriberTileEntity, Gener
 
         String name = nameField.getText().trim();
         if (name.isEmpty()) {
-            storeButton.enabled(false);
-            storeButton.tooltips("A dimension name is needed!");
-        } else if (!validateName(name)) {
+            if (hasDimlets()) {
+                storeButton.enabled(false);
+                storeButton.tooltips("A dimension name is needed!");
+            } else {
+                storeButton.tooltips("Store a tab for a random dimension.", "The Enscriber can pick the name.");
+            }
+        } else if (!Pattern.matches(REGEX, name)) {
             storeButton.enabled(false);
             storeButton.tooltips("The dimension name is invalid (only lowercase, no special characters)!");
         } else {

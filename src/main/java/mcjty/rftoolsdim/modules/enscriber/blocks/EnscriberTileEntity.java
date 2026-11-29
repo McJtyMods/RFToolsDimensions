@@ -130,6 +130,9 @@ public class EnscriberTileEntity extends GenericTileEntity {
     }
 
     private void storeDimlets(Player player, String name) {
+        if (!items.getStackInSlot(SLOT_TAB).is(DimensionBuilderModule.EMPTY_DIMENSION_TAB.get())) {
+            return;
+        }
         if (DimensionConfig.OWNER_DIMLET_REQUIRED.get()) {
             if (!checkOwnerDimlet()) {
                 Logging.warn(player, "You need an owner dimlet to make a dimension!");
@@ -156,6 +159,8 @@ public class EnscriberTileEntity extends GenericTileEntity {
             name = data.getId().getPath();
             player.displayClientMessage(ComponentFactory.literal("This dimension already existed! If this is what you wanted then that's fine. Otherwise you need digit dimlets to make new unique dimensions. The dimlet sequence uniquely identifies a dimension. Names can't be changed")
                     .withStyle(ChatFormatting.YELLOW), false);
+        } else if (name.isBlank() && descriptor.getDimlets().isEmpty()) {
+            name = getAvailableRandomDimensionName();
         } else {
             String nameError = DimensionCreator.get().getNameError(level, null, name);
             if (nameError != null) {
@@ -175,6 +180,15 @@ public class EnscriberTileEntity extends GenericTileEntity {
         items.setStackInSlot(SLOT_TAB, realizedTab);
 
         setChanged();
+    }
+
+    private String getAvailableRandomDimensionName() {
+        DimensionCreator creator = DimensionCreator.get();
+        String name = "random";
+        for (int suffix = 2; creator.getNameError(level, null, name) != null; suffix++) {
+            name = "random_" + suffix;
+        }
+        return name;
     }
 
     /**

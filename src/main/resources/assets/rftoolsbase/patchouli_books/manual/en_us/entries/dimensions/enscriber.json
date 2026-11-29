@@ -17,6 +17,11 @@
     },
     {
       "type": "text",
+      "title": "Random dimensions",
+      "text": "Put in an Empty Dimension Tab and leave the dimlet slots empty to store a random dimension. You can enter a custom name or let the Enscriber pick one. Server rules such as the Owner dimlet requirement still apply."
+    },
+    {
+      "type": "text",
       "title": "Dimlet order",
       "text": "Place modifiers immediately before the Terrain or Feature dimlet they should affect. For example, place Waterworld before Normal terrain, or a Fluid and a Block before Liquid Spheres. Use one Terrain, one Time, and one Biome Controller. See $(l:rftoolsbase:dimlets/dimlets)Dimlets$(/l) for supported combinations."
     }
