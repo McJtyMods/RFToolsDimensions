@@ -12,7 +12,9 @@ import mcjty.lib.tileentity.Cap;
 import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericTileEntity;
 import mcjty.rftoolsbase.tools.ManualHelper;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeKey;
+import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import mcjty.rftoolsdim.modules.knowledge.items.LostKnowledgeItem;
 import mcjty.rftoolsdim.modules.workbench.WorkbenchModule;
 import net.minecraft.core.BlockPos;
@@ -62,9 +64,17 @@ public class KnowledgeHolderTileEntity extends GenericTileEntity {
     public void addKnownKnowledgeKeys(Set<KnowledgeKey> keys) {
         for (int i = 0 ; i < items.getSlots() ; i++) {
             ItemStack stack = items.getStackInSlot(i);
-            if (!stack.isEmpty()) {
-                KnowledgeKey key = LostKnowledgeItem.getKnowledgeKey(stack);
-                keys.add(key);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            KnowledgeKey key = LostKnowledgeItem.getKnowledgeKey(stack);
+            if (key == null) {
+                continue;
+            }
+            keys.add(key);
+            String reason = LostKnowledgeItem.getReasonString(stack);
+            if (key.type() == DimletType.BLOCK && reason != null && !reason.contains(":")) {
+                keys.addAll(KnowledgeManager.get().getLegacyBlockKeys(level, key.rarity(), reason));
             }
         }
     }

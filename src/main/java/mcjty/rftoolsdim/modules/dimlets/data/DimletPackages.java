@@ -1,176 +1,164 @@
 package mcjty.rftoolsdim.modules.dimlets.data;
 
-import com.google.gson.*;
-import mcjty.lib.varia.TagTools;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.internal.Streams;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
 import mcjty.rftoolsdim.RFToolsDim;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.Tags;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.Tags;
 
-import java.io.*;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Set;
+import java.nio.file.StandardOpenOption;
+import java.util.Locale;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 public class DimletPackages {
-    public static void writePackage(String filename, String modid) throws IOException {
-        Path configPath = FMLPaths.CONFIGDIR.get();
 
-        new File(configPath + File.separator + "rftoolsdim").mkdirs();
+    public static int writePackage(RegistryAccess access, String filename, String modid) throws IOException {
+        Path file = packagePath(filename);
+        Files.createDirectories(file.getParent());
 
-        JsonArray root = new JsonArray();
-        writeStructures(root, modid);
-        writeBlocks(root, modid);
-        writeFluids(root, modid);
-        writeBiomes(root, modid);
+        String namespace = modid.toLowerCase(Locale.ROOT);
+        JsonArray entries = new JsonArray();
+        writeEntries(entries, access.registryOrThrow(Registries.STRUCTURE), namespace, DimletType.STRUCTURE,
+                structure -> DimletSettings.create(DimletRarity.UNCOMMON, 100, 100, 100).build());
+        writeEntries(entries, access.registryOrThrow(Registries.BIOME), namespace, DimletType.BIOME,
+                biome -> DimletSettings.create(DimletRarity.COMMON, 10, 10, 1).build());
+        writeEntries(entries, BuiltInRegistries.BLOCK, namespace, DimletType.BLOCK, block -> {
+            var state = block.defaultBlockState();
+            if (state.isAir() || state.hasBlockEntity() || !state.getFluidState().isEmpty()) {
+                return null;
+            }
+            if (state.is(Tags.Blocks.ORES)) {
+                return DimletSettings.create(DimletRarity.UNCOMMON, 100, 100, 100).build();
+            }
+            return DimletSettings.create(DimletRarity.COMMON, 10, 10, 10).build();
+        });
+        writeEntries(entries, BuiltInRegistries.FLUID, namespace, DimletType.FLUID, fluid -> {
+            var state = fluid.defaultFluidState();
+            return state.isSource() && state.createLegacyBlock().getBlock() != Blocks.AIR
+                    ? DimletSettings.create(DimletRarity.COMMON, 10, 10, 10).build() : null;
+        });
 
-        Gson gson = new GsonBuilder().setPrettyPrinting().create();
-        String json = gson.toJson(root);
-
-        File file = new File(configPath + File.separator + "rftoolsdim" + File.separator + filename);
-        try (FileWriter writer = new FileWriter(file)) {
-            writer.write(json);
+        try (var writer = Files.newBufferedWriter(file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+            new GsonBuilder().setPrettyPrinting().create().toJson(entries, writer);
         }
+        return entries.size();
     }
 
-    private static void writeBiomes(JsonArray root, String modid) {
-        Set<DimletKey> dimlets = DimletDictionary.get().getDimlets();
-        for (var entry : BuiltInRegistries.BIOME_SOURCE.entrySet()) {
-            ResourceLocation id = entry.getKey().location();
-            if (modid.toLowerCase().equals(id.getNamespace())) {
-                if (!dimlets.contains(new DimletKey(DimletType.BIOME, id.toString()))) {
-                    JsonObject object = new JsonObject();
-                    object.addProperty("type", DimletType.BIOME.name().toLowerCase());
-                    object.addProperty("key", id.toString());
-                    DimletSettings settings = DimletSettings.create(DimletRarity.COMMON, 10, 10, 1)
-                            .dimlet(true)
-                            .worldgen(true)
-                            .build();
-                    settings.buildElement(object);
-                    root.add(object);
-                }
+    private static <T> void writeEntries(JsonArray entries, Registry<T> registry, String namespace, DimletType type,
+                                         Function<T, DimletSettings> defaults) {
+        for (ResourceLocation id : registry.keySet().stream().sorted().toList()) {
+            if (!id.getNamespace().equals(namespace) || DimletDictionary.get().getSettings(new DimletKey(type, id.toString())) != null) {
+                continue;
+            }
+            DimletSettings settings = defaults.apply(registry.get(id));
+            if (settings != null) {
+                JsonObject entry = new JsonObject();
+                entry.addProperty("type", type.name().toLowerCase(Locale.ROOT));
+                entry.addProperty("key", id.toString());
+                settings.buildElement(entry);
+                entries.add(entry);
             }
         }
     }
 
-    private static void writeFluids(JsonArray root, String modid) {
-        Set<DimletKey> dimlets = DimletDictionary.get().getDimlets();
-        for (var entry : BuiltInRegistries.FLUID.entrySet()) {
-            ResourceLocation id = entry.getKey().location();
-            if (modid.toLowerCase().equals(id.getNamespace())) {
-                Fluid fluid = entry.getValue();
-                if (fluid.defaultFluidState().createLegacyBlock().getBlock() != Blocks.AIR) {
-                    if (!dimlets.contains(new DimletKey(DimletType.FLUID, id.toString()))) {
-                        JsonObject object = new JsonObject();
-                        object.addProperty("type", DimletType.FLUID.name().toLowerCase());
-                        object.addProperty("key", id.toString());
-                        DimletSettings settings = DimletSettings.create(DimletRarity.COMMON, 10, 10, 10)
-                                .dimlet(true)
-                                .worldgen(true)
-                                .build();
-                        settings.buildElement(object);
-                        root.add(object);
+    private static Path packagePath(String filename) {
+        if (!filename.matches("[A-Za-z0-9_.-]+[.]json")) {
+            throw new IllegalArgumentException("Expected a .json filename in config/rftoolsdim");
+        }
+        return FMLPaths.CONFIGDIR.get().resolve("rftoolsdim").resolve(filename);
+    }
+
+    public static void readPackage(RegistryAccess access, String filename, BiFunction<DimletKey, DimletSettings, Boolean> consumer) {
+        var logger = RFToolsDim.setup.getLogger();
+        try {
+            Path file = packagePath(filename);
+            boolean bundled = Files.notExists(file);
+            InputStream input = bundled
+                    ? RFToolsDim.class.getResourceAsStream("/data/rftoolsdim/dimletpackages/" + filename)
+                    : Files.newInputStream(file);
+            if (input == null) {
+                logger.warn("Dimlet package {} was not found", filename);
+                return;
+            }
+
+            JsonArray entries;
+            try (JsonReader reader = new JsonReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
+                JsonElement root = Streams.parse(reader);
+                if (!root.isJsonArray() || reader.peek() != JsonToken.END_DOCUMENT) {
+                    throw new JsonParseException("Expected a JSON array");
+                }
+                entries = root.getAsJsonArray();
+            }
+
+            int accepted = 0;
+            for (int i = 0; i < entries.size(); i++) {
+                String label = "entry " + (i + 1);
+                try {
+                    JsonObject entry = entries.get(i).getAsJsonObject();
+                    String key = requireString(entry, "key");
+                    label += " (" + key + ")";
+                    String type = requireString(entry, "type");
+                    DimletType dimletType = DimletType.byName(type.toLowerCase(Locale.ROOT));
+                    if (dimletType == null) {
+                        throw new JsonParseException("Unknown dimlet type '" + type + "'");
                     }
-                }
-            }
-        }
-    }
-
-    private static void writeBlocks(JsonArray root, String modid) {
-        Set<DimletKey> dimlets = DimletDictionary.get().getDimlets();
-        for (var entry : BuiltInRegistries.BLOCK.entrySet()) {
-            ResourceLocation id = entry.getKey().location();
-            if (modid.toLowerCase().equals(id.getNamespace())) {
-                Block block = entry.getValue();
-                boolean hasTileEntity = block.defaultBlockState().hasBlockEntity();
-                // Skip blocks with tile entities
-                if (!hasTileEntity) {
-                    if (!dimlets.contains(new DimletKey(DimletType.BLOCK, id.toString()))) {
-                        boolean isOre = TagTools.hasTag(block, Tags.Blocks.ORES);
-                        JsonObject object = new JsonObject();
-                        object.addProperty("type", DimletType.BLOCK.name().toLowerCase());
-                        object.addProperty("key", id.toString());
-                        DimletSettings settings = DimletSettings.create(isOre ? DimletRarity.UNCOMMON : DimletRarity.COMMON,
-                                        isOre ? 100 : 10, isOre ? 100 : 10, isOre ? 100 : 10)
-                                .dimlet(true)
-                                .worldgen(true)
-                                .build();
-                        settings.buildElement(object);
-                        root.add(object);
+                    DimletKey dimletKey = new DimletKey(dimletType, key);
+                    DimletSettings settings = DimletSettings.parse(access, entry);
+                    if (consumer.apply(dimletKey, settings)) {
+                        accepted++;
+                    } else if (!bundled || !isOptionalReference(dimletKey)) {
+                        logger.warn("Dimlet package {}: {} has an unknown or unsupported {} reference", filename, label, type);
                     }
+                } catch (IllegalArgumentException | IllegalStateException | JsonParseException e) {
+                    logger.warn("Dimlet package {}: {}: {}", filename, label, e.getMessage());
                 }
             }
+            logger.info("Read dimlet package {}: {} valid entries", filename, accepted);
+        } catch (IOException | IllegalArgumentException | IllegalStateException | JsonParseException e) {
+            logger.warn("Could not read dimlet package {}: {}", filename, e.getMessage());
         }
     }
 
-    private static void writeStructures(JsonArray root, String modid) {
-        Set<DimletKey> dimlets = DimletDictionary.get().getDimlets();
-        for (var entry : BuiltInRegistries.STRUCTURE_TYPE.entrySet()) {
-            ResourceLocation id = entry.getKey().location();
-            if (modid.toLowerCase().equals(id.getNamespace())) {
-                if (!dimlets.contains(new DimletKey(DimletType.STRUCTURE, id.toString()))) {
-                    JsonObject object = new JsonObject();
-                    object.addProperty("type", DimletType.STRUCTURE.name().toLowerCase());
-                    object.addProperty("key", id.toString());
-                    DimletSettings settings = DimletSettings.create(DimletRarity.UNCOMMON, 100, 100, 100)
-                            .dimlet(true)
-                            .worldgen(true)
-                            .build();
-                    settings.buildElement(object);
-                    root.add(object);
-                }
-            }
+    static String requireString(JsonObject entry, String field) {
+        JsonElement value = entry.get(field);
+        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString() || value.getAsString().isBlank()) {
+            throw new JsonParseException("Expected a nonempty string for '" + field + "'");
         }
+        return value.getAsString();
     }
 
-    public static void readPackage(String filename, BiFunction<DimletKey, DimletSettings, Boolean> consumer) {
-        InputStream inputStream = null;
-
-        Path configPath = FMLPaths.CONFIGDIR.get();
-        new File(configPath + File.separator + "rftoolsdim").mkdirs();
-        File file = new File(configPath + File.separator + "rftoolsdim" + File.separator + filename);
-        if (file.exists()) {
-            try {
-                inputStream = new FileInputStream(file);
-            } catch (FileNotFoundException e) {
-                throw new UncheckedIOException(e);
-            }
+    private static boolean isOptionalReference(DimletKey key) {
+        if (key.type() == DimletType.ATTRIBUTE && key.key().equals("cities")) {
+            return true;
         }
-
-        if (inputStream == null) {
-            inputStream = RFToolsDim.class.getResourceAsStream("/data/rftoolsdim/dimletpackages/" + filename);
-            if (inputStream == null) {
-                RFToolsDim.setup.getLogger().error("Can't find dimlet package: " + filename);
-                throw new IllegalStateException("Can't find dimlet package: " + filename);
+        return switch (key.type()) {
+            case BIOME, BLOCK, FLUID, STRUCTURE -> {
+                String name = key.key();
+                ResourceLocation id = ResourceLocation.tryParse(name.startsWith("#") ? name.substring(1) : name);
+                yield id != null && !id.getNamespace().equals("minecraft") && !id.getNamespace().equals(RFToolsDim.MODID)
+                        && !ModList.get().isLoaded(id.getNamespace());
             }
-        }
-
-        int cnt = 0;
-        try(BufferedReader br = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8))) {
-            JsonElement root = JsonParser.parseReader(br);
-            JsonArray array = root.getAsJsonArray();
-            for (JsonElement element : array) {
-                JsonObject object = element.getAsJsonObject();
-                String type = object.getAsJsonPrimitive("type").getAsString();
-                String key = object.getAsJsonPrimitive("key").getAsString();
-                DimletKey dimletKey = new DimletKey(DimletType.byName(type), key);
-                DimletSettings settings = DimletSettings.parse(object);
-                Boolean success = consumer.apply(dimletKey, settings);
-                if (Boolean.TRUE.equals(success)) {
-                    cnt++;
-                }
-            }
-
-        } catch (IOException ex) {
-            RFToolsDim.setup.getLogger().error("Error loading dimlet package: " + filename);
-            throw new UncheckedIOException(ex);
-        }
-        RFToolsDim.setup.getLogger().info("Reading dimlet package: " + filename + ", " + cnt + " valid dimlets found");
-
+            default -> false;
+        };
     }
 }

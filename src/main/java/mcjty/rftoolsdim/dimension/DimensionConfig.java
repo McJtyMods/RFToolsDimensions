@@ -1,5 +1,10 @@
 package mcjty.rftoolsdim.dimension;
 
+import mcjty.rftoolsdim.RFToolsDim;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 import static mcjty.rftoolsdim.setup.Config.SERVER_BUILDER;
@@ -22,6 +27,9 @@ public class DimensionConfig {
     public static ModConfigSpec.IntValue DIMPOWER_WARN1;
     public static ModConfigSpec.IntValue DIMPOWER_WARN2;
     public static ModConfigSpec.IntValue DIMPOWER_WARN3;
+
+    public static ModConfigSpec.ConfigValue<String> DEFAULT_BASE_BLOCK;
+    public static ModConfigSpec.ConfigValue<String> DEFAULT_BASE_FLUID;
 
     public static ModConfigSpec.BooleanValue OWNER_DIMLET_REQUIRED;
 
@@ -89,7 +97,43 @@ public class DimensionConfig {
                 .comment("If true creating dimensions requires an owner dimlet")
                 .define("ownerDimletRequired", false);
 
+        DEFAULT_BASE_BLOCK = SERVER_BUILDER
+                .comment("The default base block for a dimension")
+                .define("defaultBaseBlock", "minecraft:stone");
+
+        DEFAULT_BASE_FLUID = SERVER_BUILDER
+                .comment("The default base fluid for a dimension")
+                .define("defaultBaseFluid", "minecraft:water");
+
         SERVER_BUILDER.pop();
     }
 
+    public static BlockState getDefaultBaseBlock() {
+        String name = DEFAULT_BASE_BLOCK.get();
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id != null && BuiltInRegistries.BLOCK.containsKey(id)) {
+            return BuiltInRegistries.BLOCK.get(id).defaultBlockState();
+        }
+        RFToolsDim.setup.getLogger().warn("Unknown defaultBaseBlock '{}', using minecraft:stone", name);
+        return Blocks.STONE.defaultBlockState();
+    }
+
+    public static BlockState getDefaultBaseFluid() {
+        String name = DEFAULT_BASE_FLUID.get();
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id != null) {
+            var fluid = BuiltInRegistries.FLUID.get(id).defaultFluidState();
+            BlockState fluidBlock = fluid.createLegacyBlock();
+            if (fluid.isSource() && !fluidBlock.isAir()) {
+                return fluidBlock;
+            }
+            // Older configurations used the fluid's block ID.
+            BlockState block = BuiltInRegistries.BLOCK.get(id).defaultBlockState();
+            if (block.getFluidState().isSource() || (BuiltInRegistries.BLOCK.containsKey(id) && block.isAir())) {
+                return block;
+            }
+        }
+        RFToolsDim.setup.getLogger().warn("Unknown or unplaceable defaultBaseFluid '{}', using minecraft:water", name);
+        return Blocks.WATER.defaultBlockState();
+    }
 }

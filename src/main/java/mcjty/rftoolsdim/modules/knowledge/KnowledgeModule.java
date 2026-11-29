@@ -13,7 +13,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 
@@ -36,10 +37,19 @@ public class KnowledgeModule implements IModule {
                     .networkSynchronized(LostKnowledgeData.STREAM_CODEC));
 
     public KnowledgeModule() {
-        NeoForge.EVENT_BUS.addListener(this::onWorldLoad);
+        NeoForge.EVENT_BUS.addListener(this::onTagsUpdated);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopped);
     }
 
-    private void onWorldLoad(LevelEvent.Load event) {
+    private void onTagsUpdated(TagsUpdatedEvent event) {
+        if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD) {
+            KnowledgeManager.get().clearCatalog();
+        } else {
+            KnowledgeManager.getClient().clearCatalog();
+        }
+    }
+
+    private void onServerStopped(ServerStoppedEvent event) {
         KnowledgeManager.get().clear();
     }
 

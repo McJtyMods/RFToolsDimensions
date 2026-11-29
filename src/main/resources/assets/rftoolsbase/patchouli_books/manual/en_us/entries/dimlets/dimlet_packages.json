@@ -1,0 +1,43 @@
+{
+  "name": "Dimlet Packages",
+  "icon": "rftoolsdim:dimlet_workbench",
+  "category": "rftoolsbase:category_rftoolsdimensions_dimlets",
+  "sortnum": 80,
+  "pages": [
+    {
+      "type": "text",
+      "title": "Load a package",
+      "text": "Put JSON packages in $(c)config/rftoolsdim/$(). Add each filename to $(c)dimlets.dimletPackages$() in $(c)config/rftoolsdim-server.toml$() and restart the server."
+    },
+    {
+      "type": "text",
+      "title": "Override order",
+      "text": "A local file replaces a bundled package of the same filename. Within the list, a later valid entry overrides an earlier entry with the same type and key. Put your overrides last to keep the rest of the stock catalog."
+    },
+    {
+      "type": "text",
+      "title": "Generate a package",
+      "text": "Run $(c)/rftoolsdim config <file.json> <namespace>$() as an operator to export missing blocks, placeable fluids, biomes, and configured structures. Review the new file and add it to the package list."
+    },
+    {
+      "type": "text",
+      "title": "Edit an entry",
+      "text": "A package is a JSON array. Each entry needs $(c)type$(), $(c)key$(), and $(c)rarity$(). Set $(c)create$(), $(c)maintain$(), $(c)ticks$(), $(c)worldgen$(), and $(c)dimlet$() as needed. An optional $(c)essence$() item uses id and optional count/components. The server log names rejected packages and entries."
+    },
+    {
+      "type": "text",
+      "title": "Reference registries",
+      "text": "Use namespaced IDs for registry entries. A Block Tag dimlet can use $(c)minecraft:wool$(). Structure entries accept configured structure IDs, structure sets, or $(c)#namespace:tag$(). Install the mod or datapack that supplies the entry."
+    },
+    {
+      "type": "text",
+      "title": "NeoForge block tags",
+      "text": "Use $(c)c:ores$() and $(c)c:glass_blocks$() in new packages. Older Tag dimlets and dimension tabs using the Forge IDs still resolve."
+    },
+    {
+      "type": "text",
+      "title": "Default materials",
+      "text": "Set $(c)dimensions.defaultBaseBlock$() and $(c)dimensions.defaultBaseFluid$() to change the fallback stone and water. Use a registered block and a placeable fluid. A valid explicit dimlet takes precedence. Changing these settings can affect ungenerated features that use defaults in existing dimensions."
+    }
+  ]
+}

@@ -1121,7 +1121,7 @@
   },
   {
     "type": "block",
-    "key": "minecraft:grass_path",
+    "key": "minecraft:dirt_path",
     "rarity": "common",
     "create": 10,
     "maintain": 10,

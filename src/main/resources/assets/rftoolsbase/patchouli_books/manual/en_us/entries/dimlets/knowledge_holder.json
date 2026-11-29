@@ -18,6 +18,11 @@
     {
       "type": "text",
       "text": "Use a Researcher to identify Lost Knowledge, then move the result into the holder. Larger setups can use multiple holders next to the workbench."
+    },
+    {
+      "type": "text",
+      "title": "Older block knowledge",
+      "text": "If a block recipe changed when you upgraded, insert the knowledge you already researched and select the recipe again to see the current grid. Older items can still unlock recipes through their saved tag hints."
     }
   ]
 }

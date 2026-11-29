@@ -1,7 +1,6 @@
 package mcjty.rftoolsdim.modules.knowledge.data;
 
 import mcjty.lib.varia.LevelTools;
-import mcjty.lib.varia.TagTools;
 import mcjty.lib.varia.Tools;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.TimeType;
@@ -15,7 +14,9 @@ import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletRarity;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import mcjty.rftoolsdim.setup.Registration;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -27,7 +28,6 @@ import net.minecraft.world.level.CommonLevelAccessor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.levelgen.structure.Structure;
 
 import javax.annotation.Nullable;
 import java.util.*;
@@ -45,20 +45,42 @@ public class KnowledgeManager {
     // All patterns with their corresponding reason (if any)
     private final Map<KnowledgeKey, String> keyReasons = new HashMap<>();
 
-    private static final KnowledgeManager INSTANCE = new KnowledgeManager();
+    private static final KnowledgeManager INSTANCE = new KnowledgeManager(DimletDictionary.get());
+    private static final KnowledgeManager CLIENT = new KnowledgeManager(DimletDictionary.getClient());
+
+    private final DimletDictionary dictionary;
+    private final Map<TagKey<Block>, Integer> blockTagScores = new HashMap<>();
+    private final Map<DimletKey, Optional<TagKey<Block>>> importantBlockTags = new HashMap<>();
+    private final Map<DimletKey, KnowledgeKey> knowledgeKeys = new HashMap<>();
+    private final Map<DimletRarity, Map<String, Set<KnowledgeKey>>> legacyBlockKeys = new EnumMap<>(DimletRarity.class);
 
     private final CommonTags commonTags = new CommonTags();
+
+    private KnowledgeManager(DimletDictionary dictionary) {
+        this.dictionary = dictionary;
+    }
+
+    public static KnowledgeManager getClient() {
+        return CLIENT;
+    }
 
     public static KnowledgeManager get() {
         return INSTANCE;
     }
 
     public void clear() {
-        commonTags.clear();
-        keyReasons.clear();
-        knownPatterns.clear();
+        clearCatalog();
         patterns = null;
         worldSeed = -1;
+    }
+
+    public void clearCatalog() {
+        blockTagScores.clear();
+        importantBlockTags.clear();
+        knowledgeKeys.clear();
+        legacyBlockKeys.clear();
+        keyReasons.clear();
+        knownPatterns.clear();
     }
 
     private void resolve(long seed) {
@@ -100,14 +122,14 @@ public class KnowledgeManager {
     }
 
     @Nullable
-    private String getKnowledgeSetReason(CommonLevelAccessor level, DimletKey key) {
+    public String getKnowledgeSetReason(CommonLevelAccessor level, DimletKey key) {
         return switch (key.type()) {
             case TERRAIN -> null;
             case ATTRIBUTE -> null;
             case BIOME_CONTROLLER -> null;
             case BIOME_CATEGORY -> null;
             case BIOME -> getReasonBiome(level, key);
-            case STRUCTURE -> getReasonStructure(level, key);
+            case STRUCTURE -> key.key();
             case FEATURE -> null;
             case SKY -> null;
             case TIME -> null;
@@ -141,19 +163,10 @@ public class KnowledgeManager {
     }
 
     @Nullable
-    private String getReasonStructure(CommonLevelAccessor level, DimletKey key) {
-        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.parse(key.key()));
-        if (structure != null) {
-            return ResourceLocation.parse(key.key()).getPath();
-        }
-        return null;
-    }
-
-    @Nullable
     private String getReasonBlock(DimletKey key) {
         TagKey<Block> tagId = getMostCommonTagForBlock(key);
         if (tagId != null) {
-            return tagId.location().getPath();
+            return tagId.location().toString();
         }
         return null;
     }
@@ -165,7 +178,7 @@ public class KnowledgeManager {
             case BIOME_CONTROLLER -> BiomeControllerType.byName(key.key()).getSet();
             case BIOME_CATEGORY -> getBiomeCategoryKnowledgeSet(key);
             case BIOME -> getBiomeKnowledgeSet(level, key);
-            case STRUCTURE -> getStructureKnowledgeSet(level, key);
+            case STRUCTURE -> getStructureKnowledgeSet(key);
             case FEATURE -> FeatureType.byName(key.key()).getSet();
             case TIME -> TimeType.byName(key.key()).getSet();
             case BLOCK -> getBlockKnowledgeSet(key);
@@ -186,22 +199,25 @@ public class KnowledgeManager {
     }
 
     private KnowledgeSet getFluidKnowledgeSet(DimletKey key) {
-        int i = Math.abs(ResourceLocation.parse(key.key()).getNamespace().hashCode());
-        return KnowledgeSet.values()[i%(KnowledgeSet.values().length)];
+        return setForHash(ResourceLocation.parse(key.key()).getNamespace().hashCode());
     }
 
     private KnowledgeSet getBiomeCategoryKnowledgeSet(DimletKey key) {
         // @todo 1.19 is this a good way?
-        return KnowledgeSet.values()[Math.abs(key.key().hashCode()) % KnowledgeSet.values().length];
+        return setForHash(key.key().hashCode());
 //        Biome.BiomeCategory category = Biome.BiomeCategory.byName(key.key());
 //        return KnowledgeSet.values()[category.ordinal() % KnowledgeSet.values().length];
     }
 
     /// Create a knowledge set based on the most important tag for a given block
     private KnowledgeSet getTagKnowledgeSet(DimletKey key) {
-        ResourceLocation tagId = ResourceLocation.parse(key.key());
-        int i = Math.abs(tagId.hashCode());
-        return KnowledgeSet.values()[i%(KnowledgeSet.values().length)];
+        // These tag dimlets kept their recipes when NeoForge renamed the tags.
+        String recipeTag = switch (key.key()) {
+            case "c:ores" -> "forge:ores";
+            case "c:glass_blocks" -> "forge:glass";
+            default -> key.key();
+        };
+        return setForHash(ResourceLocation.parse(recipeTag).hashCode());
     }
 
     /// Create a knowledge set based on the most important tag for a given block
@@ -211,38 +227,75 @@ public class KnowledgeManager {
             return KnowledgeSet.SET1;
         }
 
-        int i = Math.abs(tagId.hashCode());
-        return KnowledgeSet.values()[i%(KnowledgeSet.values().length)];
+        return setForHash(tagId.location().hashCode());
     }
 
     private TagKey<Block> getMostCommonTagForBlock(DimletKey key) {
+        return importantBlockTags.computeIfAbsent(key, dimlet -> Optional.ofNullable(findMostCommonTagForBlock(dimlet))).orElse(null);
+    }
+
+    @Nullable
+    private TagKey<Block> findMostCommonTagForBlock(DimletKey key) {
         TagKey<Block> mostImportant = null;
         Block block = Tools.getBlock(ResourceLocation.parse(key.key()));
         if (block == null) {
             RFToolsDim.setup.getLogger().error("Block '" + key.key() + "' is missing!");
         } else {
-            Collection<TagKey<Block>> tags = TagTools.getTags(block);
-            int maxAmount = -1;
-            for (TagKey<Block> tag : tags) {
-                List<Block> elements = new ArrayList<>();
-                TagTools.getBlocksForTag(tag).forEach(h -> elements.add(h.value()));
-                int size = elements.size();
-                if (commonTags.isCommon(tag)) {
-                    size += 10; // Extra bonus
-                }
-                if (size > maxAmount) {
+            int bestScore = -1;
+            for (TagKey<Block> tag : block.builtInRegistryHolder().tags().toList()) {
+                int score = scoreBlockTag(tag);
+                if (mostImportant == null || score > bestScore
+                        || (score == bestScore && tag.location().compareTo(mostImportant.location()) < 0)) {
                     mostImportant = tag;
-                    maxAmount = size;
+                    bestScore = score;
                 }
             }
         }
         return mostImportant;
     }
 
-    private KnowledgeSet getStructureKnowledgeSet(CommonLevelAccessor level, DimletKey key) {
-        ResourceLocation id = ResourceLocation.parse(key.key());
-        // @todo is this good?
-        return KnowledgeSet.values()[(Math.abs(id.hashCode())) % KnowledgeSet.values().length];
+    private int scoreBlockTag(TagKey<Block> tag) {
+        return blockTagScores.computeIfAbsent(tag,
+                id -> BuiltInRegistries.BLOCK.getTag(id).map(blocks -> blocks.size()).orElse(0) + (commonTags.isCommon(id) ? 10 : 0));
+    }
+
+    private KnowledgeSet getStructureKnowledgeSet(DimletKey key) {
+        String name = key.key();
+        if (name.startsWith("#")) {
+            return setForHash(name.hashCode());
+        }
+        return setForHash(ResourceLocation.parse(name).hashCode());
+    }
+
+    private KnowledgeSet setForHash(int hash) {
+        KnowledgeSet[] sets = KnowledgeSet.values();
+        return sets[(int) (Math.abs((long) hash) % sets.length)];
+    }
+
+    // Older knowledge saved the tag path as a hint. Include tags that tied for the best score.
+    public Set<KnowledgeKey> getLegacyBlockKeys(CommonLevelAccessor level, DimletRarity rarity, String tagPath) {
+        return legacyBlockKeys.computeIfAbsent(rarity, ignored -> new HashMap<>())
+                .computeIfAbsent(tagPath, path -> findLegacyBlockKeys(level, rarity, path));
+    }
+
+    private Set<KnowledgeKey> findLegacyBlockKeys(CommonLevelAccessor level, DimletRarity rarity, String tagPath) {
+        Set<KnowledgeKey> keys = new HashSet<>();
+        for (DimletKey dimlet : dictionary.getDimlets()) {
+            if (dimlet.type() != DimletType.BLOCK || dictionary.getSettings(dimlet).getRarity() != rarity) {
+                continue;
+            }
+            TagKey<Block> best = getMostCommonTagForBlock(dimlet);
+            if (best == null) {
+                continue;
+            }
+            Block block = Tools.getBlock(ResourceLocation.parse(dimlet.key()));
+            int bestScore = scoreBlockTag(best);
+            if (block.builtInRegistryHolder().tags().anyMatch(tag -> tag.location().getPath().equals(tagPath)
+                    && scoreBlockTag(tag) == bestScore)) {
+                keys.add(getKnowledgeKey(level, dimlet));
+            }
+        }
+        return Set.copyOf(keys);
     }
 
     /// Create a knowledge set based on the category of a biome
@@ -254,56 +307,55 @@ public class KnowledgeManager {
             return KnowledgeSet.SET1;
         }
         // @todo 1.19 is this right?
-        return KnowledgeSet.values()[Math.abs(key.key().hashCode()) % KnowledgeSet.values().length];
+        return setForHash(key.key().hashCode());
 //        Biome.BiomeCategory category = Biome.getBiomeCategory(Holder.direct(biome));
 //        return KnowledgeSet.values()[category.ordinal() % KnowledgeSet.values().length];
     }
 
     @Nullable
-    public KnowledgeKey getKnowledgeKey(CommonLevelAccessor level, long seed, DimletKey key) {
-        resolve(seed);
-        DimletSettings settings = DimletDictionary.get().getSettings(key);
-        if (settings == null) {
-            return null;
-        }
-        KnowledgeSet set = getKnowledgeSet(level, key);
-        return new KnowledgeKey(key.type(), settings.getRarity(), set);
+    public KnowledgeKey getKnowledgeKey(CommonLevelAccessor level, DimletKey key) {
+        return knowledgeKeys.computeIfAbsent(key, dimlet -> {
+            DimletSettings settings = dictionary.getSettings(dimlet);
+            return settings == null ? null : new KnowledgeKey(dimlet.type(), settings.getRarity(), getKnowledgeSet(level, dimlet));
+        });
     }
 
     @Nullable
     public DimletPattern getPattern(CommonLevelAccessor level, long seed, DimletKey key) {
-        KnowledgeKey kkey = getKnowledgeKey(level, seed, key);
+        KnowledgeKey kkey = getKnowledgeKey(level, key);
         if (kkey == null) {
             return null;
         }
+        resolve(seed);
         return patterns.get(kkey);
     }
 
+    @Nullable
     public String getReason(Level world, KnowledgeKey key) {
-        getKnownPatterns(world, key.rarity());   // Make sure to refresh known patterns (and keyReasons)
+        getKnownPatterns(world, key.rarity());
         return keyReasons.get(key);
     }
 
     public List<KnowledgeKey> getKnownPatterns(Level world, DimletRarity rarity) {
-        if (!knownPatterns.containsKey(rarity)) {
-            List<KnowledgeKey> set = new ArrayList<>();
-            for (DimletKey key : DimletDictionary.get().getDimlets()) {
-                DimletSettings settings = DimletDictionary.get().getSettings(key);
-                if (settings != null && Objects.equals(settings.getRarity(), rarity)) {
-                    ServerLevel overworld = LevelTools.getOverworld(world);
-                    KnowledgeKey kkey = getKnowledgeKey(overworld, overworld.getSeed(), key);
-                    if (kkey != null) {
-                        set.add(kkey);
-                        String reason = getKnowledgeSetReason(world, key);
-                        if (reason != null) {
-                            keyReasons.put(kkey, reason);
-                        }
+        return knownPatterns.computeIfAbsent(rarity, ignored -> {
+            ServerLevel overworld = LevelTools.getOverworld(world);
+            Set<KnowledgeKey> distinct = new LinkedHashSet<>();
+            for (DimletKey key : dictionary.getDimlets().stream().sorted().toList()) {
+                DimletSettings settings = dictionary.getSettings(key);
+                if (!key.type().usesKnowledgeSystem() || settings.getRarity() != rarity) {
+                    continue;
+                }
+                KnowledgeKey kkey = getKnowledgeKey(overworld, key);
+                distinct.add(kkey);
+                if (!keyReasons.containsKey(kkey)) {
+                    String reason = getKnowledgeSetReason(overworld, key);
+                    if (reason != null) {
+                        keyReasons.put(kkey, reason);
                     }
                 }
             }
-            RFToolsDim.setup.getLogger().info("Patterns for rarity " + rarity.name() + ": " + set.size());
-            knownPatterns.put(rarity, set);
-        }
-        return knownPatterns.get(rarity);
+            RFToolsDim.setup.getLogger().info("Patterns for rarity {}: {}", rarity.name(), distinct.size());
+            return List.copyOf(distinct);
+        });
     }
 }

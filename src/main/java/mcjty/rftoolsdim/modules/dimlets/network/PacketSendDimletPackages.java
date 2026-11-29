@@ -1,11 +1,9 @@
 package mcjty.rftoolsdim.modules.dimlets.network;
 
-import mcjty.lib.varia.SafeClientTools;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -57,11 +55,7 @@ public record PacketSendDimletPackages(Map<DimletKey, DimletSettings> dimlets) i
 
     public void handle(IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            RegistryAccess access = SafeClientTools.getClientWorld().registryAccess();
-            DimletDictionary dictionary = DimletDictionary.get();
-            for (Map.Entry<DimletKey, DimletSettings> entry : dimlets.entrySet()) {
-                dictionary.register(access, entry.getKey(), entry.getValue());
-            }
+            DimletDictionary.getClient().receivePackage(dimlets);
         });
     }
 }

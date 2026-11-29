@@ -117,17 +117,17 @@ public class DimletItem extends BaseItem implements ITooltipSettings, ITooltipEx
     public List<Pair<ItemStack, Integer>> getItems(ItemStack stack) {
         DimletKey key = DimletTools.getDimletKey(stack);
         if (key != null) {
+            DimletSettings settings = DimletDictionary.getClient().getSettings(key);
             List<Pair<ItemStack, Integer>> items = new ArrayList<>();
-            items.add(Pair.of(DimletTools.getNeededEnergyPart(key), NOAMOUNT));
-            items.add(Pair.of(DimletTools.getNeededMemoryPart(key), NOAMOUNT));
+            items.add(Pair.of(DimletTools.getNeededEnergyPart(settings), NOAMOUNT));
+            items.add(Pair.of(DimletTools.getNeededMemoryPart(settings), NOAMOUNT));
 
             long seed = ClientDimensionData.get().getWorldSeed();
             if (seed != -1) {
-                DimletPattern pattern = KnowledgeManager.get().getPattern(SafeClientTools.getClientWorld(), seed, key);
+                DimletPattern pattern = KnowledgeManager.getClient().getPattern(SafeClientTools.getClientWorld(), seed, key);
                 addPatternItems(pattern, items);
             }
 
-            DimletSettings settings = DimletDictionary.get().getSettings(key);
             if (settings != null) {
                 ItemStack essence = DimletTools.getNeededEssence(key, settings);
                 if (!essence.isEmpty()) {

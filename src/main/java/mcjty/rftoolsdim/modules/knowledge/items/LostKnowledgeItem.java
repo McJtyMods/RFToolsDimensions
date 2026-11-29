@@ -4,10 +4,8 @@ import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.tooltips.ITooltipSettings;
 import mcjty.lib.varia.LevelTools;
 import mcjty.lib.varia.Tools;
-import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletRarity;
-import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
 import mcjty.rftoolsdim.modules.knowledge.KnowledgeModule;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeKey;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
@@ -36,11 +34,12 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
             .info(key("message.rftoolsdim.shiftmessage"))
             .infoShift(header(), gold(),
                     parameter("pattern", this::getPatternString),
-                    parameter("reason", s -> getReasonString(s) != null, this::getReasonString)));
+                    parameter("reason", s -> getReasonString(s) != null, LostKnowledgeItem::getReasonString)));
 
     private final DimletRarity rarity;
 
-    private String getReasonString(ItemStack stack) {
+    @Nullable
+    public static String getReasonString(ItemStack stack) {
         LostKnowledgeData data = stack.get(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA);
         if (data != null) {
             return data.reason();
@@ -93,16 +92,13 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
     }
 
     public static ItemStack createLostKnowledge(Level world, DimletKey key) {
-        DimletSettings settings = DimletDictionary.get().getSettings(key);
-        if (settings != null) {
-            ServerLevel overworld = LevelTools.getOverworld(world);
-            KnowledgeKey kkey = KnowledgeManager.get().getKnowledgeKey(overworld, overworld.getSeed(), key);
-            if (kkey != null) {
-                DimletRarity rarity = settings.getRarity();
-                return createLostKnowledgeStack(world, rarity, kkey);
-            }
+        ServerLevel overworld = LevelTools.getOverworld(world);
+        KnowledgeManager knowledge = KnowledgeManager.get();
+        KnowledgeKey kkey = knowledge.getKnowledgeKey(overworld, key);
+        if (kkey == null) {
+            return ItemStack.EMPTY;
         }
-        return ItemStack.EMPTY;
+        return createLostKnowledgeStack(kkey, knowledge.getKnowledgeSetReason(overworld, key));
     }
 
     public static ItemStack createRandomLostKnowledge(Level world, DimletRarity rarity, RandomSource random) {
@@ -111,13 +107,12 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
             return ItemStack.EMPTY;
         }
         KnowledgeKey kkey = patterns.get(random.nextInt(patterns.size()));
-        return createLostKnowledgeStack(world, rarity, kkey);
+        return createLostKnowledgeStack(kkey, KnowledgeManager.get().getReason(world, kkey));
     }
 
-    private static ItemStack createLostKnowledgeStack(Level world, DimletRarity rarity, KnowledgeKey kkey) {
-        LostKnowledgeItem item = getKnowledgeItem(rarity);
+    private static ItemStack createLostKnowledgeStack(KnowledgeKey kkey, @Nullable String reason) {
+        LostKnowledgeItem item = getKnowledgeItem(kkey.rarity());
         ItemStack result = new ItemStack(item);
-        String reason = KnowledgeManager.get().getReason(world, kkey);
         result.set(KnowledgeModule.ITEM_LOST_KNOWLEDGE_DATA, new LostKnowledgeData(kkey.serialize(), reason));
         return result;
     }

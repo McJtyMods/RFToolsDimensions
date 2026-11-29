@@ -4,12 +4,22 @@ import net.minecraft.network.FriendlyByteBuf;
 
 public record DimletKey(DimletType type, String key) implements Comparable<DimletKey> {
 
+    public DimletKey {
+        if (type == DimletType.TAG) {
+            key = switch (key) {
+                case "forge:ores" -> "c:ores";
+                case "forge:glass", "c:glass" -> "c:glass_blocks";
+                default -> key;
+            };
+        }
+    }
+
     public static DimletKey create(FriendlyByteBuf buf) {
         return new DimletKey(DimletType.values()[buf.readInt()], buf.readUtf(32767));
     }
 
     public static DimletKey create(String serialized) {
-        String[] split = serialized.split("#");
+        String[] split = serialized.split("#", 2);
         return new DimletKey(DimletType.byName(split[0]), split[1]);
     }
 

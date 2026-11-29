@@ -29,7 +29,6 @@ import mcjty.rftoolsdim.modules.dimensionbuilder.items.RealizedDimensionTab;
 import mcjty.rftoolsdim.modules.dimensionbuilder.data.RealizedTabData;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorConfig;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorModule;
-import mcjty.rftoolsdim.modules.dimlets.data.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -160,19 +159,9 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         };
     }
 
-    private static boolean isValidInput(ItemStack s) {
-        if (isMatterReceiver(s)) {
-            return true;
-        }
-        if (DimensionEditorConfig.TNT_CAN_DESTROY_DIMENSION.get() && isTNT(s)) {
-            return true;
-        }
-        // @todo 1.16 the other items are currently not implemented yet
-        return false;
-//        return DimletItem.isReadyDimlet(s) ||
-//                s.getItem() == Items.TNT;
+    private static boolean isValidInput(ItemStack stack) {
+        return isMatterReceiver(stack) || (isTNT(stack) && DimensionEditorConfig.TNT_CAN_DESTROY_DIMENSION.get());
     }
-
 
     public int getEditPercentage() {
         return editPercentage;
@@ -197,26 +186,12 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
         }
 
         if (ticksLeft == -1) {
-            // We were not injecting. Start now.
-            if (false) { // @todo 1.16 dimensionManager.getDimensionInformation(id).isCheater()) {
-                ticksCost = 1;
-                rfPerTick = 0;
-            } else if (isMatterReceiver(injectableItemStack)) {
-                ticksCost = 1000; // @todo 1.16 DimletCosts.baseDimensionTickCost + 1000;
-                rfPerTick = 200; // @todo 1.16 DimletCosts.baseDimensionCreationCost + 200;
-            } else if (isTNT(injectableItemStack)) {
+            if (isMatterReceiver(injectableItemStack)) {
+                ticksCost = 1000;
+                rfPerTick = 200;
+            } else {
                 ticksCost = 600;
                 rfPerTick = 10;
-            } else {
-                DimletKey key = DimletTools.getDimletKey(injectableItemStack);
-                DimletSettings settings = DimletDictionary.get().getSettings(key);
-                if (false) { // @todo 1.16 DimletObjectMapping.getSpecial(key) == SpecialType.SPECIAL_CHEATER) {
-                    ticksCost = 1;
-                    rfPerTick = 0;
-                } else {
-                    ticksCost = 1000 + settings.getTickCost(); // @todo 1.16 DimletCosts.baseDimensionTickCost + settings.getTickCost();
-                    rfPerTick = 200 + settings.getCreateCost(); // @todo 1.16 DimletCosts.baseDimensionCreationCost + settings.getCreateCost();
-                }
             }
             ticksLeft = ticksCost;
         } else {
@@ -268,13 +243,6 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
                         retireDimension(data, dimensionItemStack);
                         stopInjecting();
                         return;
-                    } else {
-                        DimletKey key = DimletTools.getDimletKey(injectableItemStack);
-                        // @todo 1.16
-//
-//                        DimensionInformation information = dimensionManager.getDimensionInformation(id);
-//                        information.injectDimlet(key);
-//                        dimensionManager.save(getWorld());
                     }
 
                     items.decrStackSize(SLOT_INJECTINPUT, 1);
@@ -352,14 +320,7 @@ public class DimensionEditorTileEntity extends TickingTileEntity {
             return canDeleteDimension(itemStack);
         }
 
-        DimletKey key = DimletTools.getDimletKey(itemStack);
-        DimletType type = key.type();
-        // @todo 1.16
-//        if (itype.isInjectable(key)) {
-//            return itemStack;
-//        } else {
-//            return ItemStack.EMPTY;
-//        }
+        stopInjecting();
         return ItemStack.EMPTY;
     }
 

@@ -1,4 +1,10 @@
 1.21-12.0.6:
+- Added Cherry Grove, Deep Dark, Ancient City, and Trial Chambers dimlets and expanded the Mekanism dimlet catalog
+- Fixed Ore and Glass Tag dimlets on NeoForge, including existing dimlets and dimension tabs
+- Dimlet package export uses the server biome and structure registries, and bad package entries are reported without preventing startup
+- Reduced Dimlet Workbench stalls on large catalogs and fixed block recipes changing after restart
+- Unresearched Lost Knowledge now gives each available pattern of its rarity an equal chance
+- Restored the server config options for default base blocks and fluids
 - Fixed Structure and Sky dimlets, including Structure None and No Clouds
 - Fixed dark chat, hotbar, and held item rendering in RFTools dimensions
 - New dimensions always generate an arrival platform and can generate RFTools features in Nether and End biomes

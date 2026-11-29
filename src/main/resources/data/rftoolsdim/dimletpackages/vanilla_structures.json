@@ -127,6 +127,16 @@
   },
   {
     "type": "structure",
+    "key": "minecraft:ancient_city",
+    "rarity": "uncommon",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 150,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "structure",
     "key": "minecraft:monument",
     "rarity": "uncommon",
     "create": 200,
@@ -252,6 +262,16 @@
     "create": 100,
     "maintain": 100,
     "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "structure",
+    "key": "minecraft:trial_chambers",
+    "rarity": "uncommon",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 150,
     "worldgen": true,
     "dimlet": true
   }
