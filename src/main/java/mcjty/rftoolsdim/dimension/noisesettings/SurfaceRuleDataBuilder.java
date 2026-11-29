@@ -1,6 +1,8 @@
 package mcjty.rftoolsdim.dimension.noisesettings;
 
 import net.minecraft.data.worldgen.SurfaceRuleData;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
 public class SurfaceRuleDataBuilder {
@@ -27,7 +29,7 @@ public class SurfaceRuleDataBuilder {
         return new SurfaceRuleDataBuilder();
     }
 
-    public SurfaceRules.RuleSource build() {
-        return SurfaceRuleData.overworldLike(what, bedrockRoof, bedrockFloor);
+    public SurfaceRules.RuleSource build(HolderGetter<Biome> biomes) {
+        return SurfaceRuleData.overworldLike(biomes, what, bedrockRoof, bedrockFloor);
     }
 }

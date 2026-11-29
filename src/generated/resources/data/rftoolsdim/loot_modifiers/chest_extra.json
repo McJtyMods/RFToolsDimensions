@@ -18,9 +18,9 @@
       ]
     }
   ],
-  "legendaryDimletChance": 1e-05,
+  "legendaryDimletChance": 1.0E-5,
   "legendaryKnowledgeChance": 0.0,
-  "rareDimletChance": 0.0001,
+  "rareDimletChance": 1.0E-4,
   "rareKnowledgeChance": 0.001,
   "uncommonDimletChance": 0.005,
   "uncommonKnowledgeChance": 0.01

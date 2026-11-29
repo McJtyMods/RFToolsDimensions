@@ -22,7 +22,7 @@ public class CommandListDim implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("list")
-                .requires(cs -> cs.hasPermission(0))
+                .requires(Commands.hasPermission(Commands.LEVEL_ALL))
                 .executes(CMD);
     }
 
@@ -31,8 +31,8 @@ public class CommandListDim implements Command<CommandSourceStack> {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         for (ServerLevel world : server.getAllLevels()) {
             ResourceKey<Level> id = world.dimension();
-            String output = id.location().getPath();
-            DimensionData data = PersistantDimensionManager.get(world).getData(id.location());
+            String output = id.identifier().getPath();
+            DimensionData data = PersistantDimensionManager.get(world).getData(id.identifier());
             if (data != null) {
                 output += " (" + data.getEnergy() + ")";
             }

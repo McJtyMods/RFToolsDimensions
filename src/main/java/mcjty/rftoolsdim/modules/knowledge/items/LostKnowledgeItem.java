@@ -1,5 +1,8 @@
 package mcjty.rftoolsdim.modules.knowledge.items;
 
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.tooltips.ITooltipSettings;
 import mcjty.lib.varia.LevelTools;
@@ -10,7 +13,6 @@ import mcjty.rftoolsdim.modules.knowledge.KnowledgeModule;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeKey;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import mcjty.rftoolsdim.modules.knowledge.data.LostKnowledgeData;
-import mcjty.rftoolsdim.setup.Registration;
 import mcjty.lib.gui.ManualEntry;
 import mcjty.rftoolsbase.tools.ManualHelper;
 import net.minecraft.network.chat.Component;
@@ -57,8 +59,8 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
         return "<Unknown>";
     }
 
-    public LostKnowledgeItem(DimletRarity rarity) {
-        super(Registration.createStandardProperties());
+    public LostKnowledgeItem(Item.Properties properties, DimletRarity rarity) {
+        super(properties);
         this.rarity = rarity;
     }
 
@@ -77,9 +79,11 @@ public class LostKnowledgeItem extends Item implements ITooltipSettings {
     }
 
     @Override
-    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flags) {
-        super.appendHoverText(itemStack, context, list, flags);
+    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flags) {
+        super.appendHoverText(itemStack, context, display, tooltipConsumer, flags);
+        List<Component> list = new ArrayList<>();
         tooltipBuilder.get().makeTooltip(Tools.getId(this), itemStack, list, flags);
+        list.forEach(tooltipConsumer);
     }
 
     public static ItemStack createUnresearchedLostKnowledge(DimletRarity rarity) {

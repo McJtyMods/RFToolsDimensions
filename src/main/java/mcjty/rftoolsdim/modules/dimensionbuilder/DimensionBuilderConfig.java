@@ -22,7 +22,7 @@ public class DimensionBuilderConfig {
                 .defineInRange("generatorMaxRF", 10000000, 0, Integer.MAX_VALUE);
         BUILDER_RECEIVEPERTICK = SERVER_BUILDER
                 .comment("Maximum RF storage that the dimension builder can receive per side")
-                .defineInRange("generatorMaxRF", 20000, 0, Integer.MAX_VALUE);
+                .defineInRange("builderReceivePerTick", 20000, 0, Integer.MAX_VALUE);
 
         PHASEDFIELD_MAXENERGY = SERVER_BUILDER
                 .comment("Maximum RF storage that the phased field generator item can hold")

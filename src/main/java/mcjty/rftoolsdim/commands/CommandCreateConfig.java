@@ -19,7 +19,7 @@ public class CommandCreateConfig implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("config")
-                .requires(cs -> cs.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("filename", StringArgumentType.word())
                         .then(Commands.argument("modid", StringArgumentType.string())
                                 .executes(CMD)));

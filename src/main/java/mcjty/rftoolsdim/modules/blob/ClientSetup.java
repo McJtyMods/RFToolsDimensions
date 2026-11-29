@@ -3,13 +3,13 @@ package mcjty.rftoolsdim.modules.blob;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.blob.client.DimensionalBlobModel;
 import mcjty.rftoolsdim.modules.blob.client.DimensionalBlobRender;
-import net.minecraft.client.model.SlimeModel;
+import net.minecraft.client.model.monster.slime.SlimeModel;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
-@EventBusSubscriber(modid = RFToolsDim.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = RFToolsDim.MODID, value = Dist.CLIENT)
 public class ClientSetup {
 
     @SubscribeEvent

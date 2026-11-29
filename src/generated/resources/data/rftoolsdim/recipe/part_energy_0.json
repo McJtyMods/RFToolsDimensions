@@ -1,19 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "R": {
-      "item": "minecraft:redstone_block"
-    },
-    "g": {
-      "tag": "c:dusts/glowstone"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    },
-    "s": {
-      "item": "rftoolsbase:dimensionalshard"
-    }
+    "R": "minecraft:redstone_block",
+    "g": "#c:dusts/glowstone",
+    "r": "minecraft:redstone",
+    "s": "rftoolsbase:dimensionalshard"
   },
   "pattern": [
     "rRr",
@@ -21,7 +12,6 @@
     "rgr"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:part_energy_0"
   }
 }

@@ -1,5 +1,7 @@
 package mcjty.rftoolsdim.setup;
 
+import mcjty.lib.network.Networking;
+
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.dimension.network.PackagePropageDataToClients;
 import mcjty.rftoolsdim.dimension.tools.PacketSyncDimensionListChanges;
@@ -34,6 +36,6 @@ public class RFToolsDimMessages {
     }
 
     public static <T extends CustomPacketPayload> void sendToServer(T packet) {
-        PacketDistributor.sendToServer(packet);
+        Networking.sendToServer(packet);
     }
 }

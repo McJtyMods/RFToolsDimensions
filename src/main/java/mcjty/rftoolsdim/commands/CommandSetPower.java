@@ -20,7 +20,7 @@ public class CommandSetPower implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("setpower")
-                .requires(cs -> cs.hasPermission(1))
+                .requires(Commands.hasPermission(Commands.LEVEL_MODERATORS))
                 .then(Commands.argument("power", LongArgumentType.longArg())
                                         .executes(CMD));
     }
@@ -30,7 +30,7 @@ public class CommandSetPower implements Command<CommandSourceStack> {
         SharedConstants.IS_RUNNING_IN_IDE = true;
         long power = context.getArgument("power", Long.class);
         PersistantDimensionManager mgr = PersistantDimensionManager.get(context.getSource().getLevel());
-        DimensionData data = mgr.getData(context.getSource().getLevel().dimension().location());
+        DimensionData data = mgr.getData(context.getSource().getLevel().dimension().identifier());
         if (data == null) {
             context.getSource().sendFailure(ComponentFactory.literal("Not an RFTools Dimension!"));
         } else {

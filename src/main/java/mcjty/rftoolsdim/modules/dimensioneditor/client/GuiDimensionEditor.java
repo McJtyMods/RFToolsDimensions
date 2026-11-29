@@ -10,9 +10,9 @@ import mcjty.lib.gui.widgets.Panel;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorModule;
 import mcjty.rftoolsdim.modules.dimensioneditor.blocks.DimensionEditorTileEntity;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
@@ -30,14 +30,13 @@ public class GuiDimensionEditor extends GenericGuiContainer<DimensionEditorTileE
     private Label percentage;
     private Label status;
 
-    private static final ResourceLocation iconLocation = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensioneditor.png");
-    private static final ResourceLocation iconGuiElements = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/guielements.png");
+    private static final Identifier iconLocation = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensioneditor.png");
+    private static final Identifier iconGuiElements = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/guielements.png");
 
     public GuiDimensionEditor(GenericContainer container, Inventory inventory, Component title) {
         super(container, inventory, title, DimensionEditorModule.DIMENSION_EDITOR.block().get().getManualEntry());
 
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        setWindowDimensions(WIDTH, HEIGHT);
     }
 
     @Override
@@ -60,7 +59,7 @@ public class GuiDimensionEditor extends GenericGuiContainer<DimensionEditorTileE
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
         DimensionEditorTileEntity te = getBE();
         int pct = te != null ? te.getEditPercentage() : 0;
         if (pct > 0) {

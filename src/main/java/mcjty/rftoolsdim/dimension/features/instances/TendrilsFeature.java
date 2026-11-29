@@ -160,9 +160,9 @@ public class TendrilsFeature implements IFeature {
     public boolean generate(WorldGenLevel reader, ChunkGenerator generator, BlockPos pos,
                             List<BlockState> states, List<BlockState> liquids, long prime) {
 
-        ChunkPos cp = new ChunkPos(pos);
-        int chunkX = cp.x;
-        int chunkZ = cp.z;
+        ChunkPos cp = ChunkPos.containing(pos);
+        int chunkX = cp.x();
+        int chunkZ = cp.z();
 
         long seed = reader.getSeed();
         if (generator instanceof RFToolsChunkGenerator rftools && rftools.getDimensionSettings().usesDimensionWorldgen()) {

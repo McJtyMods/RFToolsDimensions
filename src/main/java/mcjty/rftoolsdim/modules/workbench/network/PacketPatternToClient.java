@@ -5,12 +5,12 @@ import mcjty.rftoolsdim.modules.workbench.client.GuiWorkbench;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record PacketPatternToClient(String[] pattern) implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "pattern_to_client");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "pattern_to_client");
     public static final CustomPacketPayload.Type<PacketPatternToClient> TYPE = new Type<>(ID);
 
     public static final StreamCodec<FriendlyByteBuf, PacketPatternToClient> CODEC = StreamCodec.of(

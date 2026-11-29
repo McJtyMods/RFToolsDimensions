@@ -18,10 +18,9 @@ import mcjty.rftoolsdim.modules.workbench.client.ResearcherRenderer;
 import mcjty.rftoolsdim.setup.Config;
 import mcjty.rftoolsdim.setup.Registration;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -41,7 +40,7 @@ public class WorkbenchModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, WorkbenchTileEntity> WORKBENCH = RBLOCKS.registerBlock("dimlet_workbench",
             WorkbenchTileEntity.class,
             WorkbenchTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             WorkbenchTileEntity::new);
     public static final Supplier<BlockEntityType<WorkbenchTileEntity>> TYPE_WORKBENCH = WORKBENCH.be();
     public static final Supplier<MenuType<GenericContainer>> CONTAINER_WORKBENCH = CONTAINERS.register("dimlet_workbench", GenericContainer::createContainerType);
@@ -49,7 +48,7 @@ public class WorkbenchModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, KnowledgeHolderTileEntity> HOLDER = RBLOCKS.registerBlock("knowledge_holder",
             KnowledgeHolderTileEntity.class,
             KnowledgeHolderTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             KnowledgeHolderTileEntity::new);
     public static final Supplier<BlockEntityType<KnowledgeHolderTileEntity>> TYPE_HOLDER = HOLDER.be();
     public static final Supplier<MenuType<GenericContainer>> CONTAINER_HOLDER = CONTAINERS.register("knowledge_holder", GenericContainer::createContainerType);
@@ -57,7 +56,7 @@ public class WorkbenchModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, ResearcherTileEntity> RESEARCHER = RBLOCKS.registerBlock("researcher",
             ResearcherTileEntity.class,
             ResearcherTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             ResearcherTileEntity::new);
     public static final Supplier<BlockEntityType<ResearcherTileEntity>> TYPE_RESEARCHER = RESEARCHER.be();
     public static final Supplier<MenuType<GenericContainer>> CONTAINER_RESEARCHER = CONTAINERS.register("researcher", GenericContainer::createContainerType);
@@ -66,7 +65,7 @@ public class WorkbenchModule implements IModule {
         bus.addListener(this::registerMenuScreens);
     }
 
-    public static List<ResourceLocation> onTextureStitch() {
+    public static List<Identifier> onTextureStitch() {
         return Collections.singletonList(ResearcherRenderer.LIGHT);
     }
 
@@ -123,8 +122,8 @@ public class WorkbenchModule implements IModule {
                         .standardLoot()
                         .blockState(p -> p.simpleBlock(WorkbenchModule.RESEARCHER.block().get(), p.models().slab("researcher",
                                 p.modLoc("block/researcher_side"),
-                                ResourceLocation.fromNamespaceAndPath("rftoolsbase", "block/base/machinebottom"),
-                                ResourceLocation.fromNamespaceAndPath("rftoolsbase", "block/base/machinetop"))))
+                                Identifier.fromNamespaceAndPath("rftoolsbase", "block/base/machinebottom"),
+                                Identifier.fromNamespaceAndPath("rftoolsbase", "block/base/machinetop"))))
                         .shaped(builder -> builder
                                         .define('F', mcjty.rftoolsbase.modules.various.VariousModule.MACHINE_FRAME.get())
                                         .define('C', Blocks.ENCHANTING_TABLE)

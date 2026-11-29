@@ -1,5 +1,8 @@
 package mcjty.rftoolsdim.modules.dimlets;
 
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import mcjty.rftoolsdim.modules.dimlets.recipes.DimletRecipe;
+import mcjty.rftoolsdim.modules.dimlets.recipes.DigitCycleRecipe;
 import com.mojang.serialization.MapCodec;
 import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
@@ -24,13 +27,14 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.entries.LootPoolEntryType;
+import net.minecraft.world.level.storage.loot.entries.LootPoolEntryContainer;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
-import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
@@ -49,41 +53,41 @@ import static mcjty.rftoolsdim.setup.Registration.*;
 
 public class DimletModule implements IModule {
 
-    public static final DeferredItem<DimletItem> EMPTY_DIMLET = ITEMS.register("empty_dimlet", tab(() -> new DimletItem(null, false)));
+    public static final DeferredItem<DimletItem> EMPTY_DIMLET = ITEMS.register("empty_dimlet", tab(properties -> new DimletItem(properties, null, false)));
 
-    public static final DeferredItem<DimletItem> EMPTY_TERRAIN_DIMLET = ITEMS.register("empty_terrain_dimlet", tab(() -> new DimletItem(DimletType.TERRAIN, false)));
-    public static final DeferredItem<DimletItem> EMPTY_ATTRIBUTE_DIMLET = ITEMS.register("empty_attribute_dimlet", tab(() -> new DimletItem(DimletType.ATTRIBUTE, false)));
-    public static final DeferredItem<DimletItem> EMPTY_FEATURE_DIMLET = ITEMS.register("empty_feature_dimlet", tab(() -> new DimletItem(DimletType.FEATURE, false)));
-    public static final DeferredItem<DimletItem> EMPTY_STRUCTURE_DIMLET = ITEMS.register("empty_structure_dimlet", tab(() -> new DimletItem(DimletType.STRUCTURE, false)));
-    public static final DeferredItem<DimletItem> EMPTY_BIOME_DIMLET = ITEMS.register("empty_biome_dimlet", tab(() -> new DimletItem(DimletType.BIOME, false)));
-    public static final DeferredItem<DimletItem> EMPTY_BIOME_CONTROLLER_DIMLET = ITEMS.register("empty_biome_controller_dimlet", tab(() -> new DimletItem(DimletType.BIOME_CONTROLLER, false)));
-    public static final DeferredItem<DimletItem> EMPTY_BIOME_CATEGORY_DIMLET = ITEMS.register("empty_biome_category_dimlet", tab(() -> new DimletItem(DimletType.BIOME_CATEGORY, false)));
-    public static final DeferredItem<DimletItem> EMPTY_BLOCK_DIMLET = ITEMS.register("empty_block_dimlet", tab(() -> new DimletItem(DimletType.BLOCK, false)));
-    public static final DeferredItem<DimletItem> EMPTY_FLUID_DIMLET = ITEMS.register("empty_fluid_dimlet", tab(() -> new DimletItem(DimletType.FLUID, false)));
-    public static final DeferredItem<DimletItem> EMPTY_TIME_DIMLET = ITEMS.register("empty_time_dimlet", tab(() -> new DimletItem(DimletType.TIME, false)));
-    public static final DeferredItem<DimletItem> EMPTY_TAG_DIMLET = ITEMS.register("empty_tag_dimlet", tab(() -> new DimletItem(DimletType.TAG, false)));
-    public static final DeferredItem<DimletItem> EMPTY_SKY_DIMLET = ITEMS.register("empty_sky_dimlet", tab(() -> new DimletItem(DimletType.SKY, false)));
-    public static final DeferredItem<DimletItem> EMPTY_MOB_DIMLET = ITEMS.register("empty_mob_dimlet", tab(() -> new DimletItem(DimletType.MOB, false)));
-    public static final DeferredItem<DimletItem> EMPTY_WEATHER_DIMLET = ITEMS.register("empty_weather_dimlet", tab(() -> new DimletItem(DimletType.WEATHER, false)));
-    public static final DeferredItem<DimletItem> EMPTY_EFFECT_DIMLET = ITEMS.register("empty_effect_dimlet", tab(() -> new DimletItem(DimletType.EFFECT, false)));
+    public static final DeferredItem<DimletItem> EMPTY_TERRAIN_DIMLET = ITEMS.register("empty_terrain_dimlet", tab(properties -> new DimletItem(properties, DimletType.TERRAIN, false)));
+    public static final DeferredItem<DimletItem> EMPTY_ATTRIBUTE_DIMLET = ITEMS.register("empty_attribute_dimlet", tab(properties -> new DimletItem(properties, DimletType.ATTRIBUTE, false)));
+    public static final DeferredItem<DimletItem> EMPTY_FEATURE_DIMLET = ITEMS.register("empty_feature_dimlet", tab(properties -> new DimletItem(properties, DimletType.FEATURE, false)));
+    public static final DeferredItem<DimletItem> EMPTY_STRUCTURE_DIMLET = ITEMS.register("empty_structure_dimlet", tab(properties -> new DimletItem(properties, DimletType.STRUCTURE, false)));
+    public static final DeferredItem<DimletItem> EMPTY_BIOME_DIMLET = ITEMS.register("empty_biome_dimlet", tab(properties -> new DimletItem(properties, DimletType.BIOME, false)));
+    public static final DeferredItem<DimletItem> EMPTY_BIOME_CONTROLLER_DIMLET = ITEMS.register("empty_biome_controller_dimlet", tab(properties -> new DimletItem(properties, DimletType.BIOME_CONTROLLER, false)));
+    public static final DeferredItem<DimletItem> EMPTY_BIOME_CATEGORY_DIMLET = ITEMS.register("empty_biome_category_dimlet", tab(properties -> new DimletItem(properties, DimletType.BIOME_CATEGORY, false)));
+    public static final DeferredItem<DimletItem> EMPTY_BLOCK_DIMLET = ITEMS.register("empty_block_dimlet", tab(properties -> new DimletItem(properties, DimletType.BLOCK, false)));
+    public static final DeferredItem<DimletItem> EMPTY_FLUID_DIMLET = ITEMS.register("empty_fluid_dimlet", tab(properties -> new DimletItem(properties, DimletType.FLUID, false)));
+    public static final DeferredItem<DimletItem> EMPTY_TIME_DIMLET = ITEMS.register("empty_time_dimlet", tab(properties -> new DimletItem(properties, DimletType.TIME, false)));
+    public static final DeferredItem<DimletItem> EMPTY_TAG_DIMLET = ITEMS.register("empty_tag_dimlet", tab(properties -> new DimletItem(properties, DimletType.TAG, false)));
+    public static final DeferredItem<DimletItem> EMPTY_SKY_DIMLET = ITEMS.register("empty_sky_dimlet", tab(properties -> new DimletItem(properties, DimletType.SKY, false)));
+    public static final DeferredItem<DimletItem> EMPTY_MOB_DIMLET = ITEMS.register("empty_mob_dimlet", tab(properties -> new DimletItem(properties, DimletType.MOB, false)));
+    public static final DeferredItem<DimletItem> EMPTY_WEATHER_DIMLET = ITEMS.register("empty_weather_dimlet", tab(properties -> new DimletItem(properties, DimletType.WEATHER, false)));
+    public static final DeferredItem<DimletItem> EMPTY_EFFECT_DIMLET = ITEMS.register("empty_effect_dimlet", tab(properties -> new DimletItem(properties, DimletType.EFFECT, false)));
 
-    public static final DeferredItem<DimletItem> TERRAIN_DIMLET = ITEMS.register("terrain_dimlet", tab(() -> new DimletItem(DimletType.TERRAIN, true)));
-    public static final DeferredItem<DimletItem> ATTRIBUTE_DIMLET = ITEMS.register("attribute_dimlet", tab(() -> new DimletItem(DimletType.ATTRIBUTE, true)));
-    public static final DeferredItem<DimletItem> FEATURE_DIMLET = ITEMS.register("feature_dimlet", tab(() -> new DimletItem(DimletType.FEATURE, true)));
-    public static final DeferredItem<DimletItem> STRUCTURE_DIMLET = ITEMS.register("structure_dimlet", tab(() -> new DimletItem(DimletType.STRUCTURE, true)));
-    public static final DeferredItem<DimletItem> BIOME_DIMLET = ITEMS.register("biome_dimlet", tab(() -> new DimletItem(DimletType.BIOME, true)));
-    public static final DeferredItem<DimletItem> BIOME_CONTROLLER_DIMLET = ITEMS.register("biome_controller_dimlet", tab(() -> new DimletItem(DimletType.BIOME_CONTROLLER, true)));
-    public static final DeferredItem<DimletItem> BIOME_CATEGORY_DIMLET = ITEMS.register("biome_category_dimlet", tab(() -> new DimletItem(DimletType.BIOME_CATEGORY, true)));
-    public static final DeferredItem<DimletItem> BLOCK_DIMLET = ITEMS.register("block_dimlet", tab(() -> new DimletItem(DimletType.BLOCK, true)));
-    public static final DeferredItem<DimletItem> FLUID_DIMLET = ITEMS.register("fluid_dimlet", tab(() -> new DimletItem(DimletType.FLUID, true)));
-    public static final DeferredItem<DimletItem> TIME_DIMLET = ITEMS.register("time_dimlet", tab(() -> new DimletItem(DimletType.TIME, true)));
-    public static final DeferredItem<DimletItem> DIGIT_DIMLET = ITEMS.register("digit_dimlet", tab(() -> new DimletItem(DimletType.DIGIT, true)));
-    public static final DeferredItem<DimletItem> TAG_DIMLET = ITEMS.register("tag_dimlet", tab(() -> new DimletItem(DimletType.TAG, true)));
-    public static final DeferredItem<DimletItem> SKY_DIMLET = ITEMS.register("sky_dimlet", tab(() -> new DimletItem(DimletType.SKY, true)));
-    public static final DeferredItem<DimletItem> MOB_DIMLET = ITEMS.register("mob_dimlet", tab(() -> new DimletItem(DimletType.MOB, true)));
-    public static final DeferredItem<DimletItem> WEATHER_DIMLET = ITEMS.register("weather_dimlet", tab(() -> new DimletItem(DimletType.WEATHER, true)));
-    public static final DeferredItem<DimletItem> EFFECT_DIMLET = ITEMS.register("effect_dimlet", tab(() -> new DimletItem(DimletType.EFFECT, true)));
-    public static final DeferredItem<DimletItem> ADMIN_DIMLET = ITEMS.register("admin_dimlet", tab(() -> new DimletItem(DimletType.ADMIN, true)));
+    public static final DeferredItem<DimletItem> TERRAIN_DIMLET = ITEMS.register("terrain_dimlet", properties -> new DimletItem(properties, DimletType.TERRAIN, true));
+    public static final DeferredItem<DimletItem> ATTRIBUTE_DIMLET = ITEMS.register("attribute_dimlet", properties -> new DimletItem(properties, DimletType.ATTRIBUTE, true));
+    public static final DeferredItem<DimletItem> FEATURE_DIMLET = ITEMS.register("feature_dimlet", properties -> new DimletItem(properties, DimletType.FEATURE, true));
+    public static final DeferredItem<DimletItem> STRUCTURE_DIMLET = ITEMS.register("structure_dimlet", properties -> new DimletItem(properties, DimletType.STRUCTURE, true));
+    public static final DeferredItem<DimletItem> BIOME_DIMLET = ITEMS.register("biome_dimlet", properties -> new DimletItem(properties, DimletType.BIOME, true));
+    public static final DeferredItem<DimletItem> BIOME_CONTROLLER_DIMLET = ITEMS.register("biome_controller_dimlet", properties -> new DimletItem(properties, DimletType.BIOME_CONTROLLER, true));
+    public static final DeferredItem<DimletItem> BIOME_CATEGORY_DIMLET = ITEMS.register("biome_category_dimlet", properties -> new DimletItem(properties, DimletType.BIOME_CATEGORY, true));
+    public static final DeferredItem<DimletItem> BLOCK_DIMLET = ITEMS.register("block_dimlet", properties -> new DimletItem(properties, DimletType.BLOCK, true));
+    public static final DeferredItem<DimletItem> FLUID_DIMLET = ITEMS.register("fluid_dimlet", properties -> new DimletItem(properties, DimletType.FLUID, true));
+    public static final DeferredItem<DimletItem> TIME_DIMLET = ITEMS.register("time_dimlet", properties -> new DimletItem(properties, DimletType.TIME, true));
+    public static final DeferredItem<DimletItem> DIGIT_DIMLET = ITEMS.register("digit_dimlet", tab(properties -> new DimletItem(properties, DimletType.DIGIT, true)));
+    public static final DeferredItem<DimletItem> TAG_DIMLET = ITEMS.register("tag_dimlet", properties -> new DimletItem(properties, DimletType.TAG, true));
+    public static final DeferredItem<DimletItem> SKY_DIMLET = ITEMS.register("sky_dimlet", properties -> new DimletItem(properties, DimletType.SKY, true));
+    public static final DeferredItem<DimletItem> MOB_DIMLET = ITEMS.register("mob_dimlet", properties -> new DimletItem(properties, DimletType.MOB, true));
+    public static final DeferredItem<DimletItem> WEATHER_DIMLET = ITEMS.register("weather_dimlet", properties -> new DimletItem(properties, DimletType.WEATHER, true));
+    public static final DeferredItem<DimletItem> EFFECT_DIMLET = ITEMS.register("effect_dimlet", properties -> new DimletItem(properties, DimletType.EFFECT, true));
+    public static final DeferredItem<DimletItem> ADMIN_DIMLET = ITEMS.register("admin_dimlet", tab(properties -> new DimletItem(properties, DimletType.ADMIN, true)));
 
     public static final DeferredItem<PartItem> PART_ENERGY_0 = ITEMS.register("part_energy_0", tab(PartItem::new));
     public static final DeferredItem<PartItem> PART_ENERGY_1 = ITEMS.register("part_energy_1", tab(PartItem::new));
@@ -94,16 +98,16 @@ public class DimletModule implements IModule {
     public static final DeferredItem<PartItem> PART_MEMORY_2 = ITEMS.register("part_memory_2", tab(PartItem::new));
     public static final DeferredItem<PartItem> PART_MEMORY_3 = ITEMS.register("part_memory_3", tab(PartItem::new));
 
-    public static final DeferredItem<Item> COMMON_ESSENCE = ITEMS.register("common_essence", tab(() -> new DimensionManualItem("rftoolsdim:dimlets/essences")));
-    public static final DeferredItem<Item> RARE_ESSENCE = ITEMS.register("rare_essence", tab(() -> new DimensionManualItem("rftoolsdim:dimlets/essences")));
-    public static final DeferredItem<Item> LEGENDARY_ESSENCE = ITEMS.register("legendary_essence", tab(() -> new DimensionManualItem("rftoolsdim:dimlets/essences")));
+    public static final DeferredItem<Item> COMMON_ESSENCE = ITEMS.register("common_essence", tab(properties -> new DimensionManualItem(properties, "rftoolsdim:dimlets/essences")));
+    public static final DeferredItem<Item> RARE_ESSENCE = ITEMS.register("rare_essence", tab(properties -> new DimensionManualItem(properties, "rftoolsdim:dimlets/essences")));
+    public static final DeferredItem<Item> LEGENDARY_ESSENCE = ITEMS.register("legendary_essence", tab(properties -> new DimensionManualItem(properties, "rftoolsdim:dimlets/essences")));
 
     public static final Supplier<MapCodec<? extends IGlobalLootModifier>> ENDERMAN_LOOT_MODIFIER = LOOT_MODIFIER_SERIALIZERS.register("enderman_extra", () -> EndermanLootModifier.CODEC);
-    public static final Supplier<DimletRecipeSerializer> DIMLET_RECIPE_SERIALIZER = RECIPE_SERIALIZERS.register("dimlet_recipe", DimletRecipeSerializer::new);
-    public static final Supplier<DimletCycleRecipeSerializer> DIMLET_CYCLE_SERIALIZER = RECIPE_SERIALIZERS.register("dimlet_cycle_recipe", DimletCycleRecipeSerializer::new);
+    public static final Supplier<RecipeSerializer<DimletRecipe>> DIMLET_RECIPE_SERIALIZER = RECIPE_SERIALIZERS.register("dimlet_recipe", () -> DimletRecipeSerializer.SERIALIZER);
+    public static final Supplier<RecipeSerializer<DigitCycleRecipe>> DIMLET_CYCLE_SERIALIZER = RECIPE_SERIALIZERS.register("dimlet_cycle_recipe", () -> DimletCycleRecipeSerializer.SERIALIZER);
 
-    public static final Supplier<LootPoolEntryType> DIMLET_LOOT_ENTRY = LOOT_POOL_ENTRY_TYPES.register("dimlet_loot", () -> new LootPoolEntryType(DimletLootEntry.codec()));
-    public static final Supplier<LootItemConditionType> LOOT_TABLE_CONDITION = LOOT_CONDITIONS.register("check_tables", () -> new LootItemConditionType(LootTableCondition.CODEC));
+    public static final Supplier<MapCodec<? extends LootPoolEntryContainer>> DIMLET_LOOT_ENTRY = LOOT_POOL_ENTRY_TYPES.register("dimlet_loot", () -> DimletLootEntry.CODEC);
+    public static final Supplier<MapCodec<? extends LootItemCondition>> LOOT_TABLE_CONDITION = LOOT_CONDITIONS.register("check_tables", () -> LootTableCondition.CODEC);
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<DimletData>> ITEM_DIMLET_DATA = COMPONENTS.registerComponentType(
             "dimlet_data",
@@ -251,7 +255,7 @@ public class DimletModule implements IModule {
                 Dob.itemBuilder(EMPTY_SKY_DIMLET)
                         .generatedItem("item/dimlets/empty_sky_dimlet")
                         .shaped(builder -> builder
-                                        .define('C', Items.BLUE_WOOL)
+                                        .define('C', Items.WOOL.pick(DyeColor.BLUE))
                                         .define('E', EMPTY_DIMLET.get())
                                         .unlockedBy("empty_dimlet", has(EMPTY_DIMLET.get())),
                                 "rCr", "CEC", "rCr"),
@@ -313,7 +317,7 @@ public class DimletModule implements IModule {
                                 .dimletKey(new DimletKey(DimletType.DIGIT, "0"))
                                 .addCriterion("empty_dimlet", has(DimletModule.EMPTY_DIMLET.get())))
                         .recipe("digit0", () -> DimletCycleRecipeBuilder.shapedRecipe(DimletModule.DIGIT_DIMLET.get())
-                                .define('C', Ingredient.of(DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, "1"))))
+                                .define('C', Ingredient.of(DIGIT_DIMLET.get()))
                                 .patternLine("C")
                                 .input("9")
                                 .output("0")
@@ -402,7 +406,7 @@ public class DimletModule implements IModule {
             dataGen.add(
                     Dob.itemBuilder(DIGIT_DIMLET)
                             .recipe("digit" + i, () -> DimletCycleRecipeBuilder.shapedRecipe(DimletModule.DIGIT_DIMLET.get())
-                                    .define('C', Ingredient.of(DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, "0"))))
+                                    .define('C', Ingredient.of(DIGIT_DIMLET.get()))
                                     .patternLine("C")
                                     .input(String.valueOf(finalI - 1))
                                     .output(String.valueOf(finalI))

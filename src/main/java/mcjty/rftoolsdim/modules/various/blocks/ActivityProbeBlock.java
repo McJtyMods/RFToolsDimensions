@@ -19,27 +19,25 @@ public class ActivityProbeBlock extends Block implements ITooltipSettings {
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!level.isClientSide()) {
-            if (newState.getBlock() != this) {
-                if (((ServerLevel) level).getChunkSource().getGenerator() instanceof RFToolsChunkGenerator) {
-                    PersistantDimensionManager mgr = PersistantDimensionManager.get(level);
-                    DimensionData data =  mgr.getData(level.dimension().location());
-                    data.setActivityProbes(data.getActivityProbes()-1);
-                    mgr.save();
-                }
-            }
-        }
+    public void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+        updateCount(level, -1);
     }
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (!level.isClientSide()) {
-            if (((ServerLevel) level).getChunkSource().getGenerator() instanceof RFToolsChunkGenerator) {
-                PersistantDimensionManager mgr = PersistantDimensionManager.get(level);
-                DimensionData data =  mgr.getData(level.dimension().location());
-                data.setActivityProbes(data.getActivityProbes()+1);
-                mgr.save();
+        if (level instanceof ServerLevel serverLevel && !oldState.is(this)) {
+            updateCount(serverLevel, 1);
+        }
+    }
+
+    private static void updateCount(ServerLevel level, int change) {
+        if (level.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator) {
+            var manager = PersistantDimensionManager.get(level);
+            DimensionData data = manager.getData(level.dimension().identifier());
+            if (data != null) {
+                data.setActivityProbes(Math.max(0, data.getActivityProbes() + change));
+                manager.save();
             }
         }
     }

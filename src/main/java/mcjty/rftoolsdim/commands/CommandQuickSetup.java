@@ -17,7 +17,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
@@ -33,7 +33,7 @@ public class CommandQuickSetup implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("quicksetup")
-                .requires(cs -> cs.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .executes(CMD);
     }
 
@@ -62,10 +62,10 @@ public class CommandQuickSetup implements Command<CommandSourceStack> {
                 }
             }
         }
-        Block matterTransmitter = Tools.getBlock(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "matter_transmitter"));
-        Block matterReceiver = Tools.getBlock(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "matter_receiver"));
-        Block dialingDevice = Tools.getBlock(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "dialing_device"));
-        Block creativeCell = Tools.getBlock(ResourceLocation.fromNamespaceAndPath("rftoolspower", "dimensionalcell_creative"));
+        Block matterTransmitter = Tools.getBlock(Identifier.fromNamespaceAndPath("rftoolsutility", "matter_transmitter"));
+        Block matterReceiver = Tools.getBlock(Identifier.fromNamespaceAndPath("rftoolsutility", "matter_receiver"));
+        Block dialingDevice = Tools.getBlock(Identifier.fromNamespaceAndPath("rftoolsutility", "dialing_device"));
+        Block creativeCell = Tools.getBlock(Identifier.fromNamespaceAndPath("rftoolspower", "dimensionalcell_creative"));
         world.setBlock(pos.offset(-4, -1, -4), matterTransmitter.defaultBlockState(), Block.UPDATE_ALL);
         world.setBlock(pos.offset(-3, -1, -4), creativeCell.defaultBlockState(), Block.UPDATE_ALL);
         world.setBlock(pos.offset(-2, -1, -4), matterReceiver.defaultBlockState(), Block.UPDATE_ALL);
@@ -89,7 +89,7 @@ public class CommandQuickSetup implements Command<CommandSourceStack> {
         player.addItem(DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, "4")));
         player.addItem(DimletTools.getDimletStack(new DimletKey(DimletType.TERRAIN, "flat")));
         player.addItem(DimletTools.getDimletStack(new DimletKey(DimletType.TERRAIN, "normal")));
-        Item chargedPorter = Tools.getItem(ResourceLocation.fromNamespaceAndPath("rftoolsutility", "advanced_charged_porter"));
+        Item chargedPorter = Tools.getItem(Identifier.fromNamespaceAndPath("rftoolsutility", "advanced_charged_porter"));
         player.addItem(new ItemStack(chargedPorter));
         player.addItem(new ItemStack(chargedPorter));
 

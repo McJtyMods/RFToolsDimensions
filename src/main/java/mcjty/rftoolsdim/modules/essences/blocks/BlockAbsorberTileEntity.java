@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.modules.essences.blocks;
 
+import net.minecraft.core.component.DataComponentGetter;
 import mcjty.lib.blocks.BaseBlock;
 import mcjty.lib.blocks.RotationType;
 import mcjty.lib.builder.BlockBuilder;
@@ -19,11 +20,11 @@ import mcjty.rftoolsdim.modules.essences.data.BlockFluidAbsorberData;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -36,9 +37,8 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.core.component.DataComponentMap;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 
-import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -60,9 +60,9 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
         super(EssencesModule.TYPE_BLOCK_ABSORBER.get(), pos, state);
     }
 
-    public static BaseBlock createBlock() {
+    public static BaseBlock createBlock(BlockBehaviour.Properties properties) {
         return new BaseBlock(new BlockBuilder()
-                .properties(BlockBehaviour.Properties.of()
+                .properties(properties
                         .strength(2.0f)
                         .sound(SoundType.METAL)
                         .noOcclusion())
@@ -86,11 +86,11 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
         if (data == null || data.block() == null) {
             return "<Not Set>";
         } else {
-            return I18n.get(data.block().toLanguageKey(Registries.BLOCK.location().getPath()).replace('/', '.'));
+            return I18n.get(data.block().toLanguageKey(Registries.BLOCK.identifier().getPath()).replace('/', '.'));
         }
     }
 
-    public static ResourceLocation getBlock(ItemStack stack) {
+    public static Identifier getBlock(ItemStack stack) {
         BlockFluidAbsorberData data = stack.getOrDefault(EssencesModule.ITEM_BLOCKFLUID_ABSORBER_DATA, BlockFluidAbsorberData.DEFAULT);
         return data.block();
     }
@@ -117,7 +117,7 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
     @Override
     protected void tickServer() {
         BlockFluidAbsorberData data = getData(EssencesModule.BLOCKFLUID_ABSORBER_DATA);
-        ResourceLocation blockId = data.block();
+        Identifier blockId = data.block();
         int absorbing = data.absorbing();
         if (absorbing > 0 || blockId == null) {
             timer--;
@@ -137,7 +137,7 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
                 }
 
                 if (!toscan.isEmpty()) {
-                    int r = level.random.nextInt(toscan.size());
+                    int r = level.getRandom().nextInt(toscan.size());
                     Iterator<BlockPos> iterator = toscan.iterator();
                     BlockPos c = null;
                     for (int i = 0 ; i <= r ; i++) {
@@ -169,7 +169,7 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
     protected void tickClient() {
         BlockFluidAbsorberData data = getData(EssencesModule.BLOCKFLUID_ABSORBER_DATA);
         if (data.absorbing() > 0) {
-            RandomSource rand = level.random;
+            RandomSource rand = level.getRandom();
 
             double u = rand.nextFloat() * 2.0f - 1.0f;
             double v = (float) (rand.nextFloat() * 2.0f * Math.PI);
@@ -200,7 +200,7 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
     }
 
     @Nullable
-    public ResourceLocation getAbsorbingBlock() {
+    public Identifier getAbsorbingBlock() {
         BlockFluidAbsorberData data = getData(EssencesModule.BLOCKFLUID_ABSORBER_DATA);
         return data.block();
     }
@@ -216,7 +216,7 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
         if (!state.getBlock().canEntityDestroy(state, world, pos, player)) {
             return false;
         }
-        BlockEvent.BreakEvent event = new BlockEvent.BreakEvent(world, pos, state, player);
+        BreakBlockEvent event = new BreakBlockEvent(world, pos, state, player);
         NeoForge.EVENT_BUS.post(event);
         return !event.isCanceled();
     }
@@ -237,20 +237,20 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tagCompound, HolderLookup.Provider provider) {
-        super.loadAdditional(tagCompound, provider);
-        int[] x = tagCompound.getIntArray("toscanx");
-        int[] y = tagCompound.getIntArray("toscany");
-        int[] z = tagCompound.getIntArray("toscanz");
+    public void loadAdditional(ValueInput tagCompound) {
+        super.loadAdditional(tagCompound);
+        int[] x = tagCompound.getIntArray("toscanx").orElseGet(() -> new int[0]);
+        int[] y = tagCompound.getIntArray("toscany").orElseGet(() -> new int[0]);
+        int[] z = tagCompound.getIntArray("toscanz").orElseGet(() -> new int[0]);
         toscan.clear();
-        for (int i = 0 ; i < x.length ; i++) {
+        for (int i = 0 ; i < Math.min(x.length, Math.min(y.length, z.length)) ; i++) {
             toscan.add(new BlockPos(x[i], y[i], z[i]));
         }
     }
 
     @Override
-    public void saveAdditional(@Nonnull CompoundTag tagCompound, HolderLookup.Provider provider) {
-        super.saveAdditional(tagCompound, provider);
+    public void saveAdditional(ValueOutput tagCompound) {
+        super.saveAdditional(tagCompound);
         int[] x = new int[toscan.size()];
         int[] y = new int[toscan.size()];
         int[] z = new int[toscan.size()];
@@ -267,7 +267,7 @@ public class BlockAbsorberTileEntity extends TickingTileEntity {
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
         BlockFluidAbsorberData data = input.get(EssencesModule.ITEM_BLOCKFLUID_ABSORBER_DATA);
         if (data != null) {

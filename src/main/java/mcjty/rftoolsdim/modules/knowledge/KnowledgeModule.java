@@ -25,10 +25,10 @@ import static mcjty.rftoolsdim.setup.Registration.ITEMS;
 
 public class KnowledgeModule implements IModule {
 
-    public static final DeferredItem<LostKnowledgeItem> COMMON_LOST_KNOWLEDGE = ITEMS.register("common_lost_knowledge", tab(() -> new LostKnowledgeItem(DimletRarity.COMMON)));
-    public static final DeferredItem<LostKnowledgeItem> UNCOMMON_LOST_KNOWLEDGE = ITEMS.register("uncommon_lost_knowledge", tab(() -> new LostKnowledgeItem(DimletRarity.UNCOMMON)));
-    public static final DeferredItem<LostKnowledgeItem> RARE_LOST_KNOWLEDGE = ITEMS.register("rare_lost_knowledge", tab(() -> new LostKnowledgeItem(DimletRarity.RARE)));
-    public static final DeferredItem<LostKnowledgeItem> LEGENDARY_LOST_KNOWLEDGE = ITEMS.register("legendary_lost_knowledge", tab(() -> new LostKnowledgeItem(DimletRarity.LEGENDARY)));
+    public static final DeferredItem<LostKnowledgeItem> COMMON_LOST_KNOWLEDGE = ITEMS.register("common_lost_knowledge", tab(properties -> new LostKnowledgeItem(properties, DimletRarity.COMMON)));
+    public static final DeferredItem<LostKnowledgeItem> UNCOMMON_LOST_KNOWLEDGE = ITEMS.register("uncommon_lost_knowledge", tab(properties -> new LostKnowledgeItem(properties, DimletRarity.UNCOMMON)));
+    public static final DeferredItem<LostKnowledgeItem> RARE_LOST_KNOWLEDGE = ITEMS.register("rare_lost_knowledge", tab(properties -> new LostKnowledgeItem(properties, DimletRarity.RARE)));
+    public static final DeferredItem<LostKnowledgeItem> LEGENDARY_LOST_KNOWLEDGE = ITEMS.register("legendary_lost_knowledge", tab(properties -> new LostKnowledgeItem(properties, DimletRarity.LEGENDARY)));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LostKnowledgeData>> ITEM_LOST_KNOWLEDGE_DATA = COMPONENTS.registerComponentType(
             "lost_knowledge_data",
