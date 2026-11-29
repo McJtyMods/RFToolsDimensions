@@ -2,6 +2,7 @@ package mcjty.rftoolsdim.dimension.power;
 
 import mcjty.lib.varia.LevelTools;
 import mcjty.rftoolsdim.dimension.DimensionConfig;
+import mcjty.rftoolsdim.dimension.additional.DimensionEffect;
 import mcjty.rftoolsdim.dimension.data.ClientDimensionData;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
 import mcjty.rftoolsdim.dimension.data.DimensionCreator;
@@ -115,8 +116,15 @@ public class PowerHandler {
                 }
 
                 // Special effect handling.
-                if (doEffects && power > 0) {
-                    handleEffectsForDimension(power, world, compiledDescriptor);
+                if (power > 0 && world != null && !world.players().isEmpty()) {
+                    if (!compiledDescriptor.getMobEffects().isEmpty()) {
+                        for (ServerPlayer player : world.players()) {
+                            DimensionEffect.applyPlayerEffects(player, compiledDescriptor.getMobEffects(), doEffects);
+                        }
+                    }
+                    if (doEffects) {
+                        handleEffectsForDimension(power, world, compiledDescriptor);
+                    }
                 }
                 if (world != null && !world.players().isEmpty()) {
                     handleRandomEffects(world, entry.getValue());
@@ -146,24 +154,7 @@ public class PowerHandler {
 
     private void handleEffectsForDimension(long power, ServerLevel world, CompiledDescriptor compiledDescriptor) {
         if (world != null) {
-            // @todo 1.16 handle dimension specific effects
-//            Set<EffectType> effects = information.getEffectTypes();
-            List<ServerPlayer> players = new ArrayList<>(world.players());
-            for (ServerPlayer player : players) {
-                // @todo 1.16
-//                for (EffectType effect : effects) {
-//                    Potion potionEffect = effectsMap.get(effect);
-//                    if (potionEffect != null) {
-//                        Integer amplifier = effectAmplifierMap.get(effect);
-//                        if (amplifier == null) {
-//                            amplifier = 0;
-//                        }
-//                        player.addPotionEffect(new PotionEffect(potionEffect, EFFECTS_MAX*MAXTICKS*3, amplifier, true, true));
-//                    } else if (effect == EffectType.EFFECT_FLIGHT) {
-////                        BuffProperties.addBuff(player, PlayerBuff.BUFF_FLIGHT, EFFECTS_MAX * MAXTICKS * 2);
-//                        // @todo
-//                    }
-//                }
+            for (ServerPlayer player : world.players()) {
                 long max = PowerHandler.calculateMaxDimensionPower(compiledDescriptor);
                 int percentage = (int) (power * 100 / max);
 

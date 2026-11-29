@@ -6,6 +6,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.compat.LostCityCompat;
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
+import mcjty.rftoolsdim.dimension.features.FeatureType;
 import mcjty.rftoolsdim.dimension.features.RFTFeature;
 import mcjty.rftoolsdim.dimension.terraintypes.generators.*;
 import mcjty.rftoolsdim.tools.PerlinNoiseGenerator14;
@@ -20,6 +21,8 @@ import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeGenerationSettings;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.FeatureSorter;
@@ -33,6 +36,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -46,6 +50,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 
 public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
@@ -73,9 +78,14 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         this.structures = structures;
         this.seed = seed;
         this.perlinNoise = new PerlinNoiseGenerator14(seed, 4);
+        var originalGenerationSettings = this.generationSettingsGetter;
+        var cleanGenerationSettings = new ConcurrentHashMap<Holder<Biome>, BiomeGenerationSettings>();
+        this.generationSettingsGetter = biome -> dimensionSettings.getCompiledDescriptor().getFeatureControls().contains(FeatureType.CLEAN)
+                ? cleanGenerationSettings.computeIfAbsent(biome, key -> removeOres(originalGenerationSettings.apply(key)))
+                : originalGenerationSettings.apply(biome);
         this.featuresPerStep = Suppliers.memoize(() -> {
             var steps = FeatureSorter.buildFeaturesPerStep(List.copyOf(biomeSource.possibleBiomes()), biome -> {
-                List<HolderSet<PlacedFeature>> features = biome.value().getGenerationSettings().features();
+                List<HolderSet<PlacedFeature>> features = getBiomeGenerationSettings(biome).features();
                 List<HolderSet<PlacedFeature>> newFeatures = new ArrayList<>();
                 for (HolderSet<PlacedFeature> set : features) {
                     // FeatureSorter treats equal placed features as one node. A duplicate adds a cycle.
@@ -94,6 +104,27 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
                 return index >= 0 ? index : step.features().indexOf(feature);
             })).toList();
         });
+    }
+
+    private static BiomeGenerationSettings removeOres(BiomeGenerationSettings original) {
+        var filtered = new BiomeGenerationSettings.PlainBuilder();
+        for (var carving : GenerationStep.Carving.values()) {
+            original.getCarvers(carving).forEach(carver -> filtered.addCarver(carving, carver));
+        }
+        int oreStep = GenerationStep.Decoration.UNDERGROUND_ORES.ordinal();
+        for (int step = 0; step < original.features().size(); step++) {
+            for (Holder<PlacedFeature> holder : original.features().get(step)) {
+                boolean dimensionalShard = holder.unwrapKey().map(key -> {
+                    var id = key.location();
+                    return "rftoolsbase".equals(id.getNamespace()) && id.getPath().startsWith("dimshard_");
+                }).orElse(false);
+                if (dimensionalShard || step != oreStep && holder.value().getFeatures()
+                        .noneMatch(configured -> configured.feature() == Feature.ORE || configured.feature() == Feature.SCATTERED_ORE)) {
+                    filtered.addFeature(step, holder);
+                }
+            }
+        }
+        return filtered.build();
     }
 
     @Override
@@ -160,9 +191,11 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
     @Override
     public void buildSurface(WorldGenRegion level, StructureManager structureFeatureManager, RandomState randomState, ChunkAccess chunkAccess) {
-        TerrainType terrainType = dimensionSettings.getCompiledDescriptor().getTerrainType();
+        var descriptor = dimensionSettings.getCompiledDescriptor();
+        TerrainType terrainType = descriptor.getTerrainType();
         checkForCities(level, terrainType);
-        if (terrainType != TerrainType.VOID && terrainType != TerrainType.FLAT) {
+        if (terrainType != TerrainType.VOID && terrainType != TerrainType.FLAT
+                && !descriptor.getFeatureControls().contains(FeatureType.CLEAN)) {
             super.buildSurface(level, structureFeatureManager, randomState, chunkAccess);
         }
     }

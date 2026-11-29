@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": {
+      "item": "minecraft:glass_bottle"
+    },
+    "E": {
+      "item": "rftoolsdim:empty_dimlet"
+    },
+    "r": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "pattern": [
+    "rCr",
+    "CEC",
+    "rCr"
+  ],
+  "result": {
+    "item": "rftoolsdim:empty_effect_dimlet"
+  }
+}

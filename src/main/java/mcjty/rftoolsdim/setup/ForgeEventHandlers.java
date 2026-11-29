@@ -1,6 +1,8 @@
 package mcjty.rftoolsdim.setup;
 
 import mcjty.rftoolsdim.RFToolsDim;
+import mcjty.rftoolsdim.dimension.additional.DimensionEffect;
+import mcjty.rftoolsdim.dimension.additional.DimensionWeather;
 import mcjty.rftoolsdim.dimension.data.DimensionCreator;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
 import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
@@ -21,15 +23,18 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.network.PacketDistributor;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -112,6 +117,34 @@ public class ForgeEventHandlers {
     }
 
     @SubscribeEvent
+    public void onPotentialSpawns(LevelEvent.PotentialSpawns event) {
+        if (!(event.getLevel() instanceof ServerLevel level)
+                || !(level.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator generator)) {
+            return;
+        }
+        var descriptor = generator.getDimensionSettings().getRuntimeDescriptor();
+        var category = event.getMobCategory();
+        var mobs = descriptor.getExtraMobs();
+        var attributes = descriptor.getAttributeTypes();
+        if (category == MobCategory.MONSTER && attributes.contains(AttributeType.PEACEFUL)) {
+            for (var spawn : List.copyOf(event.getSpawnerDataList())) {
+                if (!mobs.contains(spawn.type)) {
+                    event.removeSpawnerData(spawn);
+                }
+            }
+        } else if (category != MobCategory.MONSTER && category != MobCategory.MISC
+                && attributes.contains(AttributeType.NO_ANIMALS)) {
+            List.copyOf(event.getSpawnerDataList()).forEach(event::removeSpawnerData);
+            return;
+        }
+        for (var mob : mobs) {
+            if (mob.getCategory() == category && event.getSpawnerDataList().stream().noneMatch(spawn -> spawn.type == mob)) {
+                event.addSpawnerData(new MobSpawnSettings.SpawnerData(mob, 20, 1, 3));
+            }
+        }
+    }
+
+    @SubscribeEvent
     public void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         switch (event.getSpawnType()) {
             case BREEDING, BUCKET, COMMAND, SPAWN_EGG, DISPENSER -> {
@@ -121,15 +154,19 @@ public class ForgeEventHandlers {
 
         ServerLevel level = event.getLevel().getLevel();
         if (level.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator generator) {
-            var attributes = generator.getDimensionSettings().getRuntimeDescriptor().getAttributeTypes();
-            MobCategory category = event.getEntity().getType().getCategory();
+            var descriptor = generator.getDimensionSettings().getRuntimeDescriptor();
+            var attributes = descriptor.getAttributeTypes();
+            var mob = event.getEntity();
+            MobCategory category = mob.getType().getCategory();
             boolean blocked = switch (category) {
-                case MONSTER -> attributes.contains(AttributeType.PEACEFUL);
+                case MONSTER -> attributes.contains(AttributeType.PEACEFUL) && !descriptor.getExtraMobs().contains(mob.getType());
                 case MISC -> false;
                 default -> attributes.contains(AttributeType.NO_ANIMALS);
             };
             if (blocked) {
                 event.setSpawnCancelled(true);
+            } else if (!event.isSpawnCancelled()) {
+                DimensionEffect.strengthenMob(mob, descriptor.getMobHealthMultiplier());
             }
         }
     }
@@ -145,7 +182,17 @@ public class ForgeEventHandlers {
     }
 
     @SubscribeEvent
+    public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DimensionWeather.syncPlayer(player, player.serverLevel());
+        }
+    }
+
+    @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DimensionWeather.syncPlayer(player, player.serverLevel());
+        }
         // Send over the dimlets to the client
         RFToolsDim.setup.getLogger().info("Client logged in: sending dimlet packages");
         Map<DimletKey, DimletSettings> collected = new HashMap<>();

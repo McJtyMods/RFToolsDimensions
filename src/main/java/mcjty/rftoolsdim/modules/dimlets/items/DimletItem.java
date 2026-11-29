@@ -115,6 +115,9 @@ public class DimletItem extends BaseItem implements ITooltipSettings, ITooltipEx
         stacks.add(new ItemStack(DimletModule.EMPTY_TIME_DIMLET.get()));
         stacks.add(new ItemStack(DimletModule.EMPTY_TAG_DIMLET.get()));
         stacks.add(new ItemStack(DimletModule.EMPTY_SKY_DIMLET.get()));
+        stacks.add(new ItemStack(DimletModule.EMPTY_MOB_DIMLET.get()));
+        stacks.add(new ItemStack(DimletModule.EMPTY_WEATHER_DIMLET.get()));
+        stacks.add(new ItemStack(DimletModule.EMPTY_EFFECT_DIMLET.get()));
         return stacks;
     }
 

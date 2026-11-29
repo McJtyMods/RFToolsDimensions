@@ -28,13 +28,19 @@
     "rftoolsdim:time_dimlet": 0,
     "rftoolsdim:digit_dimlet": 0,
     "rftoolsdim:tag_dimlet": 0,
-    "rftoolsdim:sky_dimlet": 0
+    "rftoolsdim:sky_dimlet": 0,
+    "rftoolsdim:mob_dimlet": 0,
+    "rftoolsdim:empty_mob_dimlet": 0,
+    "rftoolsdim:weather_dimlet": 0,
+    "rftoolsdim:empty_weather_dimlet": 0,
+    "rftoolsdim:effect_dimlet": 0,
+    "rftoolsdim:empty_effect_dimlet": 0
   },
   "sortnum": 10,
   "pages": [
     {
       "type": "text",
-      "text": "Dimlets describe dimensions. They can specify terrain, attributes, features, structures, biomes, biome controllers, blocks, fluids, time, tags, sky, digits, and admin rules."
+      "text": "Dimlets describe dimensions. They can specify terrain, attributes, features, structures, biomes, biome controllers, blocks, fluids, time, tags, sky, mobs, weather, effects, digits, and admin rules."
     },
     {
       "type": "text",
@@ -69,6 +75,26 @@
       "type": "text",
       "title": "Mob spawning",
       "text": "Peaceful stops hostile mob spawning, including Dimensional Blobs. No Animals stops passive wildlife spawns, including fish and bats. Existing mobs, breeding, and player-placed spawns are allowed. Both dimlets can be injected into an existing dimension."
+    },
+    {
+      "type": "text",
+      "title": "Mob dimlets",
+      "text": "Mob dimlets add selected species to natural spawning. The usual mob cap and spawn requirements apply. Peaceful allows hostile species you select explicitly. No Animals continues to block passive wildlife. Mob None clears the extra species."
+    },
+    {
+      "type": "text",
+      "title": "Weather dimlets",
+      "text": "Use one Rain dimlet and one Thunder dimlet to set them independently. Default returns both to normal. Weather needs a dimension with skylight, and precipitation follows the biome. Use Hard Rain and Hard Thunder together for lightning."
+    },
+    {
+      "type": "text",
+      "title": "Effect dimlets",
+      "text": "Effects apply to players in powered dimensions. Multiple effects can coexist, and the strongest level of each effect wins. Strong Mobs doubles the health of new automatic mob spawns. Brutal Mobs increases it fivefold. Effect None clears the dimension effects."
+    },
+    {
+      "type": "text",
+      "title": "Clean and No Dimlet Buildings",
+      "text": "Clean skips biome surface replacement and ordinary ore deposits. RFTools shard ore and explicit Oregen remain available. No Dimlet Buildings removes loot huts while keeping the arrival platform and other selected features. Both can be combined with Feature None."
     },
     {
       "type": "text",

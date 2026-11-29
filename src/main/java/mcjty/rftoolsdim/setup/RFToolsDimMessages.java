@@ -18,7 +18,7 @@ public class RFToolsDimMessages {
 
     public static void registerMessages() {
         registrar = Networking.registrar(RFToolsDim.MODID)
-                .versioned("1.0")
+                .versioned("1.1")
                 .optional();
 
         registrar.play(PacketSendDimletPackages.class, PacketSendDimletPackages::create, handler -> handler.server(PacketSendDimletPackages::handle));

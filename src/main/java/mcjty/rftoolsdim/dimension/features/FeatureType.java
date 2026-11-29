@@ -18,7 +18,9 @@ public enum FeatureType {
     HOLLOW_SPHERES("hollow_spheres", KnowledgeSet.SET3, new SphereFeature(true, false)),
     LIQUID_SPHERES("liquid_spheres", KnowledgeSet.SET3, new SphereFeature(true, true)),
     TENDRILS("tendrils", KnowledgeSet.SET4, new TendrilsFeature()),
-    OREGEN("oregen", KnowledgeSet.SET4, new OreGenFeature());
+    OREGEN("oregen", KnowledgeSet.SET4, new OreGenFeature()),
+    CLEAN("clean", KnowledgeSet.SET1, null),
+    NO_DIMLET_BUILDINGS("no_dimlet_buildings", KnowledgeSet.SET1, null);
 
     private final String name;
     private final KnowledgeSet set;
@@ -44,6 +46,10 @@ public enum FeatureType {
 
     public KnowledgeSet getSet() {
         return set;
+    }
+
+    public boolean isControl() {
+        return this == CLEAN || this == NO_DIMLET_BUILDINGS;
     }
 
     public boolean supportsFluid() {

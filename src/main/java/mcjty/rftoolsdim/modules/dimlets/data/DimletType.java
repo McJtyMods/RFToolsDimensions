@@ -17,7 +17,10 @@ public enum DimletType {
     DIGIT("d"),
     ADMIN("ad"),
     FLUID("fl"),
-    SKY("sk");
+    SKY("sk"),
+    MOB("m"),
+    WEATHER("w"),
+    EFFECT("e");
 
     private final String shortName;
 
