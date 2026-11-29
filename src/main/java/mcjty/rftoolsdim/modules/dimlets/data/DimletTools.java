@@ -72,7 +72,10 @@ public class DimletTools {
                 int createCost = settings.getCreateCost();
                 int maintainCost = settings.getMaintainCost();
                 int tickCost = settings.getTickCost();
-                return "C " + createCost + ", M " + maintainCost + ", T " + tickCost;
+                AttributeType attribute = key.type() == DimletType.ATTRIBUTE ? AttributeType.byName(key.key()) : null;
+                String maintain = attribute != null && attribute.isEfficiency() && maintainCost < 0
+                        ? maintainCost + "%" : Integer.toString(maintainCost);
+                return "C " + createCost + ", M " + maintain + ", T " + tickCost;
             } else {
                 return "<Unknown>";
             }

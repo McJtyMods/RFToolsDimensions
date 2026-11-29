@@ -15,6 +15,7 @@ import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -53,6 +54,7 @@ public class CompiledDescriptor {
     private int createCostPerTick = 0;
     private int maintainCostPerTick = 0;
     private int randomizedCostPerTick = 0;
+    private int efficiencyBonus = 0;
     private int actualTickCost = 0;
 
     public CompiledDescriptor() {
@@ -71,6 +73,7 @@ public class CompiledDescriptor {
         createCostPerTick = 10; // @todo 1.16 make configurable
         maintainCostPerTick = 10;   // @todo 1.16 make configurable
         randomizedCostPerTick = 0;
+        efficiencyBonus = 0;
         actualTickCost = 100;       // @todo make configurable
 
         List<ResourceLocation> collectedTags = new ArrayList<>();
@@ -160,7 +163,7 @@ public class CompiledDescriptor {
         if (settings != null) {
             createCostPerTick += settings.getCreateCost();
             actualTickCost += settings.getTickCost();
-            maintainCostPerTick += settings.getMaintainCost();
+            addMaintenanceCost(dimlet, settings.getMaintainCost());
         }
         String name = dimlet.key();
         switch (dimlet.type()) {
@@ -172,7 +175,11 @@ public class CompiledDescriptor {
                 if (type == null) {
                     throw ERROR(BAD_ATTRIBUTE, name);
                 }
-                collectedAttributes.add(type);
+                if (type.isRuntimeAttribute()) {
+                    attributeTypes.add(type);
+                } else {
+                    collectedAttributes.add(type);
+                }
                 break;
             }
             case DIGIT:
@@ -280,7 +287,8 @@ public class CompiledDescriptor {
         compiledFeature.getBlocks().addAll(collectedBlocks);
         collectedBlocks.clear();
         if (compiledFeature.getBlocks().isEmpty()) {
-            compiledFeature.getBlocks().add(DimensionConfig.getDefaultBaseBlock());
+            compiledFeature.getBlocks().add(feature == FeatureType.OREGEN
+                    ? Blocks.IRON_ORE.defaultBlockState() : DimensionConfig.getDefaultBaseBlock());
         }
 
         compiledFeature.getFluids().addAll(collectedFluids);
@@ -400,11 +408,48 @@ public class CompiledDescriptor {
         return actualTickCost;
     }
 
-    /**
-     * Get the actual cost per tick after accounting for efficiency dimlets
-     */
+    public void applyInjectedDimlet(DimletKey dimlet) {
+        if (dimlet.type() == DimletType.ATTRIBUTE) {
+            AttributeType type = AttributeType.byName(dimlet.key());
+            if (type == null || !type.isRuntimeAttribute()) {
+                return;
+            }
+            attributeTypes.add(type);
+        } else if (dimlet.type() == DimletType.SKY) {
+            SkyDimletType type = SkyDimletType.byName(dimlet.key());
+            if (type == null) {
+                return;
+            }
+            skyDimletTypes = type.applyInjection(skyDimletTypes);
+        } else {
+            return;
+        }
+
+        DimletSettings settings = DimletDictionary.get().getSettings(dimlet);
+        if (settings != null) {
+            addMaintenanceCost(dimlet, settings.getMaintainCost());
+        }
+    }
+
+    private void addMaintenanceCost(DimletKey dimlet, int cost) {
+        AttributeType attribute = dimlet.type() == DimletType.ATTRIBUTE ? AttributeType.byName(dimlet.key()) : null;
+        if (attribute != null && attribute.isEfficiency() && cost < 0) {
+            efficiencyBonus = (int) Math.min(90L, efficiencyBonus - (long) cost);
+        } else {
+            maintainCostPerTick += cost;
+        }
+    }
+
     public int getActualPowerCost() {
-        return maintainCostPerTick + (int)(randomizedCostPerTick * DimensionConfig.RANDOMIZED_DIMLET_COST_FACTOR.get());
+        if (adminDimletTypes.contains(AdminDimletType.CHEATER)) {
+            return 0;
+        }
+        int cost = Math.max(0, maintainCostPerTick
+                + (int) (randomizedCostPerTick * DimensionConfig.RANDOMIZED_DIMLET_COST_FACTOR.get()));
+        if (efficiencyBonus == 0) {
+            return cost;
+        }
+        return (int) Math.max(Math.min(10, cost), ((long) cost * (100 - efficiencyBonus) + 99) / 100);
     }
 
     public int getMaintainCostPerTick() {

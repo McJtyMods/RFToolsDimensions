@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mcjty.lib.varia.ComponentFactory;
+import mcjty.rftoolsdim.dimension.data.DimensionCreator;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
 import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
@@ -46,6 +47,11 @@ public class CommandDump implements Command<CommandSourceStack> {
         feedback(context, ChatFormatting.YELLOW + "Owner: " + ChatFormatting.WHITE + data.getOwner());
         feedback(context, ChatFormatting.BLUE + "Energy: " + ChatFormatting.WHITE + data.getEnergy());
 
+        var compiled = DimensionCreator.get().getCompiledDescriptor(world);
+        if (compiled != null) {
+            feedback(context, ChatFormatting.YELLOW + "Maintenance cost: " + ChatFormatting.WHITE + compiled.getActualPowerCost() + " FE/t");
+        }
+
         ChunkGenerator generator = world.getChunkSource().getGenerator();
         if (generator instanceof RFToolsChunkGenerator) {
             DimensionSettings settings = ((RFToolsChunkGenerator) generator).getDimensionSettings();
@@ -62,6 +68,13 @@ public class CommandDump implements Command<CommandSourceStack> {
         feedback(context, ChatFormatting.GREEN + "Randomized dimlets:");
         for (DimletKey dimlet : randomizedDescriptor.getDimlets()) {
             feedback(context, ChatFormatting.BLUE + "    " + dimlet.type().name() + ": " + ChatFormatting.WHITE + dimlet.key());
+        }
+
+        if (!data.getInjectedDimlets().isEmpty()) {
+            feedback(context, ChatFormatting.GREEN + "Injected dimlets:");
+            for (DimletKey dimlet : data.getInjectedDimlets()) {
+                feedback(context, ChatFormatting.BLUE + "    " + dimlet.type().name() + ": " + ChatFormatting.WHITE + dimlet.key());
+            }
         }
 
         return 0;

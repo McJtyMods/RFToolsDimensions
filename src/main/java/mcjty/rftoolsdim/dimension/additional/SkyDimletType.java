@@ -25,6 +25,10 @@ public enum SkyDimletType {
     WHITEFOG(1L<<47, KnowledgeSet.SET3),
     ;
 
+    private static final long SKY_MASK = END.mask | INFERNAL.mask | BLACK.mask | STARS.mask | NEBULA.mask;
+    private static final long FOG_MASK = THICKBLACKFOG.mask | THICKREDFOG.mask | THICKWHITEFOG.mask
+            | BLACKFOG.mask | REDFOG.mask | WHITEFOG.mask;
+
     private final long mask;
     private final KnowledgeSet set;
 
@@ -49,6 +53,19 @@ public enum SkyDimletType {
             }
         }
         return buf;
+    }
+
+    public long applyInjection(long current) {
+        if (this == DEFAULT) {
+            return 0;
+        }
+        if ((mask & SKY_MASK) != 0) {
+            return (current & ~SKY_MASK) | mask;
+        }
+        if ((mask & FOG_MASK) != 0) {
+            return (current & ~FOG_MASK) | mask;
+        }
+        return current | mask;
     }
 
     public long getMask() {

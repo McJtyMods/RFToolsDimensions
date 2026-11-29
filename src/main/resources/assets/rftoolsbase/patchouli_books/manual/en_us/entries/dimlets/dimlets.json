@@ -57,6 +57,21 @@
     },
     {
       "type": "text",
+      "title": "Oregen",
+      "text": "Put a Block or Tag dimlet before Oregen to choose what appears in underground veins. Oregen on its own places iron ore. Veins replace solid base terrain in fresh chunks and need a terrain with solid blocks."
+    },
+    {
+      "type": "text",
+      "title": "Efficiency",
+      "text": "Efficiency saves 20% of maintenance FE. Mediocre Efficiency saves 5%. They add together up to 90% savings, with a floor of 10 FE/t on dimensions that originally cost at least that much. Add them to a new tab or inject them into an existing dimension."
+    },
+    {
+      "type": "text",
+      "title": "Mob spawning",
+      "text": "Peaceful stops hostile mob spawning, including Dimensional Blobs. No Animals stops passive wildlife spawns, including fish and bats. Existing mobs, breeding, and player-placed spawns are allowed. Both dimlets can be injected into an existing dimension."
+    },
+    {
+      "type": "text",
       "title": "Biomes and time",
       "text": "Single uses the first matching biome. Checker alternates the first two, or repeats one if only one matches. Default follows the Normal preset and maps its choices to any selected biomes. Biomes affect surfaces and mob spawning. Nether biomes still use RFTools dimension rules, so piglins can zombify. Cavern keeps its lack of skylight with either fixed time."
     },

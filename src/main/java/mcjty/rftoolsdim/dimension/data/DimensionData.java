@@ -2,12 +2,17 @@ package mcjty.rftoolsdim.dimension.data;
 
 import mcjty.lib.varia.LevelTools;
 import mcjty.rftoolsbase.api.dimension.IDimensionInformation;
+import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import mcjty.rftoolsdim.dimension.power.PowerHandler;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 public class DimensionData implements IDimensionInformation {
@@ -15,6 +20,7 @@ public class DimensionData implements IDimensionInformation {
     private final ResourceLocation id;
     private final DimensionDescriptor descriptor;
     private final DimensionDescriptor randomizedDescriptor;
+    private final DimensionDescriptor injectedDimlets = new DimensionDescriptor();
     private final UUID owner;
     private final UUID instanceId;
     private final long skyDimletTypes;
@@ -44,6 +50,9 @@ public class DimensionData implements IDimensionInformation {
         } else {
             randomizedDescriptor = DimensionDescriptor.EMPTY;
         }
+        if (tag.contains("injected")) {
+            injectedDimlets.read(tag.getString("injected"));
+        }
         skyDimletTypes = tag.getLong("skytypes");
         activityProbes = tag.getInt("probes");
         instanceId = tag.hasUUID("instance") ? tag.getUUID("instance") : null;
@@ -60,6 +69,9 @@ public class DimensionData implements IDimensionInformation {
         tag.putString("randomized", randomizedDescriptor.compact());
         tag.putLong("energy", energy);
         tag.putLong("skytypes", skyDimletTypes);
+        if (!getInjectedDimlets().isEmpty()) {
+            tag.putString("injected", injectedDimlets.compact());
+        }
         tag.putInt("probes", activityProbes);
         if (instanceId != null) {
             tag.putUUID("instance", instanceId);
@@ -90,8 +102,25 @@ public class DimensionData implements IDimensionInformation {
         return owner;
     }
 
+    public List<DimletKey> getInjectedDimlets() {
+        return Collections.unmodifiableList(injectedDimlets.getDimlets());
+    }
+
+    public void addInjectedDimlet(DimletKey dimlet) {
+        injectedDimlets.getDimlets().add(dimlet);
+    }
+
     public long getSkyTypes() {
-        return skyDimletTypes;
+        long sky = skyDimletTypes;
+        for (DimletKey dimlet : getInjectedDimlets()) {
+            if (dimlet.type() == DimletType.SKY) {
+                SkyDimletType type = SkyDimletType.byName(dimlet.key());
+                if (type != null) {
+                    sky = type.applyInjection(sky);
+                }
+            }
+        }
+        return sky;
     }
 
     @Override

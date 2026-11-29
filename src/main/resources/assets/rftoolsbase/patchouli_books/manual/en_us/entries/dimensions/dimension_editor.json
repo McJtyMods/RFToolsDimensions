@@ -17,6 +17,16 @@
     },
     {
       "type": "text",
+      "title": "Inject a dimlet",
+      "text": "Supply FE and insert a bound Realized Dimension Tab and a ready Sky, Peaceful, No Animals, Efficiency, or Mediocre Efficiency dimlet. For an owned dimension, place the Editor as its owner. A finished edit consumes one dimlet and stays with the dimension."
+    },
+    {
+      "type": "text",
+      "title": "Edit the sky",
+      "text": "Inject a Sky dimlet to change its effect. A new sky or fog replaces the previous choice of that kind. Sky Default clears all custom sky effects. Generation and fixed time are set when the dimension is built."
+    },
+    {
+      "type": "text",
       "title": "Retire a dimension",
       "text": "If the server enables TNT, the dimension owner can insert TNT and the bound tab. Operators can use $(c)/rftoolsdim forget <name>$(). Players must leave and active chunk tickets must clear. Use $(c)/rftoolsdim forgetinvalid$() to clean up stale records for missing levels."
     },

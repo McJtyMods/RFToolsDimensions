@@ -1,6 +1,7 @@
 package mcjty.rftoolsdim.setup;
 
 import mcjty.rftoolsdim.RFToolsDim;
+import mcjty.rftoolsdim.dimension.data.DimensionCreator;
 import mcjty.rftoolsdim.dimension.data.DimensionData;
 import mcjty.rftoolsdim.dimension.data.PersistantDimensionManager;
 import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
@@ -18,8 +19,10 @@ import mcjty.rftoolsdim.modules.dimlets.network.PacketSendDimletPackages;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
@@ -78,9 +81,10 @@ public class ForgeEventHandlers {
         }
         if (serverWorld.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator chunkGenerator) {
             if (random.nextInt(20) == 10) {
-                CompiledDescriptor compiledDescriptor = chunkGenerator.getDimensionSettings().getCompiledDescriptor();
+                CompiledDescriptor compiledDescriptor = chunkGenerator.getDimensionSettings().getRuntimeDescriptor();
                 DimensionData data = PersistantDimensionManager.get(serverWorld).getData(serverWorld.dimension().location());
-                if (!compiledDescriptor.getAttributeTypes().contains(AttributeType.NOBLOBS)) {
+                if (!compiledDescriptor.getAttributeTypes().contains(AttributeType.NOBLOBS)
+                        && !compiledDescriptor.getAttributeTypes().contains(AttributeType.PEACEFUL)) {
                     int count = 0;
                     for (Entity entity : serverWorld.getEntities().getAll()) {
                         if (entity instanceof DimensionalBlobEntity) {
@@ -108,12 +112,36 @@ public class ForgeEventHandlers {
     }
 
     @SubscribeEvent
+    public void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
+        switch (event.getSpawnType()) {
+            case BREEDING, BUCKET, COMMAND, SPAWN_EGG, DISPENSER -> {
+                return;
+            }
+        }
+
+        ServerLevel level = event.getLevel().getLevel();
+        if (level.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator generator) {
+            var attributes = generator.getDimensionSettings().getRuntimeDescriptor().getAttributeTypes();
+            MobCategory category = event.getEntity().getType().getCategory();
+            boolean blocked = switch (category) {
+                case MONSTER -> attributes.contains(AttributeType.PEACEFUL);
+                case MISC -> false;
+                default -> attributes.contains(AttributeType.NO_ANIMALS);
+            };
+            if (blocked) {
+                event.setSpawnCancelled(true);
+            }
+        }
+    }
+
+    @SubscribeEvent
     public void onServerStarted(ServerStartedEvent event) {
         RFToolsDim.setup.getLogger().info("Reading dimlet packages: ");
         DimletDictionary.get().reset();
         for (String file : DimletConfig.DIMLET_PACKAGES.get()) {
             DimletDictionary.get().readPackage(event.getServer().registryAccess(), file);
         }
+        DimensionCreator.get().restoreRuntimeDescriptors(event.getServer());
     }
 
     @SubscribeEvent

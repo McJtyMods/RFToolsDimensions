@@ -1,6 +1,5 @@
 package mcjty.rftoolsdim.modules.dimensioneditor.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import mcjty.lib.container.GenericContainer;
 import mcjty.lib.gui.GenericGuiContainer;
 import mcjty.lib.gui.Window;
@@ -9,14 +8,13 @@ import mcjty.lib.gui.widgets.ImageLabel;
 import mcjty.lib.gui.widgets.Label;
 import mcjty.lib.gui.widgets.Panel;
 import mcjty.rftoolsdim.RFToolsDim;
-import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorModule;
 import mcjty.rftoolsdim.modules.dimensioneditor.blocks.DimensionEditorTileEntity;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
-import net.minecraft.resources.ResourceLocation;
 
 import javax.annotation.Nonnull;
 
@@ -29,7 +27,7 @@ public class GuiDimensionEditor extends GenericGuiContainer<DimensionEditorTileE
     private EnergyBar energyBar;
     private ImageLabel arrow;
     private Label percentage;
-    private Label destroy;
+    private Label status;
 
     private static final ResourceLocation iconLocation = new ResourceLocation(RFToolsDim.MODID, "textures/gui/dimensioneditor.png");
     private static final ResourceLocation iconGuiElements = new ResourceLocation(RFToolsDim.MODID, "textures/gui/guielements.png");
@@ -49,12 +47,12 @@ public class GuiDimensionEditor extends GenericGuiContainer<DimensionEditorTileE
 
         arrow = new ImageLabel().image(iconGuiElements, 192, 0).hint(90, 26, 16, 16);
 
-        destroy = label(30, 53, 150, 16, "Destroying dimension!").color(0xff0000);
-        destroy.visible(false);
+        status = label(30, 53, 150, 16, "").color(0xff0000);
+        status.visible(false);
 
         percentage = label(80, 43, 40, 16, "0%");
 
-        Panel toplevel = positional().background(iconLocation).children(energyBar, arrow, percentage, destroy);
+        Panel toplevel = positional().background(iconLocation).children(energyBar, arrow, percentage, status);
         toplevel.bounds(leftPos, topPos, imageWidth, imageHeight);
 
         window = new Window(this, toplevel);
@@ -70,13 +68,16 @@ public class GuiDimensionEditor extends GenericGuiContainer<DimensionEditorTileE
         }
         percentage.text(pct + "%");
 
-        destroy.visible(false);
-        Slot slot = this.menu.getSlot(DimensionEditorTileEntity.SLOT_INJECTINPUT);
-        if (slot.hasItem()) {
-            if (slot.getItem().getItem() == Items.TNT) {
-                destroy.visible(true);
-            }
+        String error = tileEntity.getEditError();
+        Slot slot = menu.getSlot(DimensionEditorTileEntity.SLOT_INJECTINPUT);
+        percentage.visible(error.isEmpty());
+        boolean retiring = slot.getItem().is(Items.TNT) && pct > 0;
+        status.text(error.isEmpty() ? "Destroying dimension!" : "Edit blocked (hover)");
+        status.tooltips();
+        if (!error.isEmpty()) {
+            status.tooltips(error);
         }
+        status.visible(retiring || !error.isEmpty());
 
         drawWindow(graphics);
         updateEnergyBar(energyBar);

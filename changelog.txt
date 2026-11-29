@@ -1,4 +1,8 @@
 1.20-11.0.12:
+- Restored Oregen to generate underground veins of selected blocks in new chunks
+- Restored Efficiency and Mediocre Efficiency to reduce ongoing dimension power use
+- Restored Peaceful and No Animals to suppress hostile or passive mob spawning in a dimension
+- Restored Dimension Editor injection for Sky, Efficiency, Peaceful, and No Animals dimlets
 - Fixed a chunk generation crash when a biome lists the same placed feature more than once in one decoration step
 - Added Cherry Grove, Deep Dark, and Ancient City dimlets and expanded the Mekanism dimlet catalog
 - Dimlet package export uses the server biome and structure registries, and bad package entries are reported without preventing startup
