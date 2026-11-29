@@ -18,6 +18,7 @@ import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
 import mcjty.rftoolsdim.modules.dimlets.network.PacketSendDimletPackages;
+import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -178,6 +179,7 @@ public class ForgeEventHandlers {
         for (String file : DimletConfig.DIMLET_PACKAGES.get()) {
             DimletDictionary.get().readPackage(event.getServer().registryAccess(), file);
         }
+        KnowledgeManager.get().initializeBlockKnowledge(event.getServer().overworld());
         DimensionCreator.get().restoreRuntimeDescriptors(event.getServer());
     }
 
@@ -190,9 +192,10 @@ public class ForgeEventHandlers {
 
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            DimensionWeather.syncPlayer(player, player.serverLevel());
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
         }
+        DimensionWeather.syncPlayer(player, player.serverLevel());
         // Send over the dimlets to the client
         RFToolsDim.setup.getLogger().info("Client logged in: sending dimlet packages");
         Map<DimletKey, DimletSettings> collected = new HashMap<>();
@@ -200,12 +203,12 @@ public class ForgeEventHandlers {
         for (DimletKey key : dictionary.getDimlets()) {
             collected.put(key, dictionary.getSettings(key));
             if (collected.size() >= 100) {
-                RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(collected), event.getEntity());
+                RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(player.serverLevel(), collected), player);
                 collected.clear();
             }
         }
         if (!collected.isEmpty()) {
-            RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(collected), event.getEntity());
+            RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(player.serverLevel(), collected), player);
         }
     }
 

@@ -508,7 +508,7 @@
     "worldgen": true,
     "dimlet": true,
     "essence": {
-      "item": "minecraft:redstone_wire"
+      "item": "minecraft:redstone"
     }
   },
   {

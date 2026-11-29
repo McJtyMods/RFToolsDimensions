@@ -9,7 +9,7 @@
     "worldgen": true,
     "dimlet": true,
     "essence": {
-      "item": "minecraft:wool"
+      "item": "minecraft:white_wool"
     }
   },
   {

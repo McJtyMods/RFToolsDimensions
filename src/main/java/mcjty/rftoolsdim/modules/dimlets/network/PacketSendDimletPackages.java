@@ -6,34 +6,44 @@ import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletDictionary;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
+import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
+import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 
 import java.util.HashMap;
 import java.util.Map;
 
 // Server will use this packet to send back dimlets to the client
-public record PacketSendDimletPackages(Map<DimletKey, DimletSettings> dimlets) implements CustomPacketPayload {
+public record PacketSendDimletPackages(Map<DimletKey, DimletSettings> dimlets,
+                                       Map<String, ResourceLocation> blockKnowledgeTags) implements CustomPacketPayload {
 
     public static final ResourceLocation ID = new ResourceLocation(RFToolsDim.MODID, "senddimletpackages");
-
-    public PacketSendDimletPackages(Map<DimletKey, DimletSettings> dimlets) {
-        this.dimlets = new HashMap<>(dimlets);
-    }
 
     public static PacketSendDimletPackages create(FriendlyByteBuf buf) {
         int size = buf.readInt();
         Map<DimletKey, DimletSettings> dimlets = new HashMap<>(size);
-        for (int i = 0 ; i < size ; i++) {
+        for (int i = 0; i < size; i++) {
             DimletKey key = DimletKey.create(buf);
             DimletSettings settings = new DimletSettings(buf);
             dimlets.put(key, settings);
         }
-        return new PacketSendDimletPackages(dimlets);
+        Map<String, ResourceLocation> tags = buf.readMap(FriendlyByteBuf::readUtf, FriendlyByteBuf::readResourceLocation);
+        return new PacketSendDimletPackages(dimlets, tags);
     }
 
-    public static PacketSendDimletPackages create(Map<DimletKey, DimletSettings> collected) {
-        return new PacketSendDimletPackages(collected);
+    public static PacketSendDimletPackages create(ServerLevel level, Map<DimletKey, DimletSettings> collected) {
+        Map<String, ResourceLocation> tags = new HashMap<>();
+        for (DimletKey key : collected.keySet()) {
+            if (key.type() == DimletType.BLOCK) {
+                ResourceLocation tag = KnowledgeManager.get().getBlockKnowledgeTag(level, key);
+                if (tag != null) {
+                    tags.put(key.key(), tag);
+                }
+            }
+        }
+        return new PacketSendDimletPackages(Map.copyOf(collected), tags);
     }
 
     @Override
@@ -43,6 +53,7 @@ public record PacketSendDimletPackages(Map<DimletKey, DimletSettings> dimlets) i
             entry.getKey().toBytes(buf);
             entry.getValue().toBytes(buf);
         }
+        buf.writeMap(blockKnowledgeTags, FriendlyByteBuf::writeUtf, FriendlyByteBuf::writeResourceLocation);
     }
 
     @Override
@@ -53,6 +64,7 @@ public record PacketSendDimletPackages(Map<DimletKey, DimletSettings> dimlets) i
     public void handle(PlayPayloadContext ctx) {
         ctx.workHandler().submitAsync(() -> {
             DimletDictionary.getClient().receivePackage(dimlets);
+            KnowledgeManager.getClient().receiveBlockKnowledgeTags(blockKnowledgeTags);
         });
     }
 }

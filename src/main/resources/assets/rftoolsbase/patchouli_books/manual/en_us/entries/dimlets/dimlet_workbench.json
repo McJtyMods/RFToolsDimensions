@@ -19,6 +19,11 @@
       "type": "text",
       "title": "Use a pattern",
       "text": "Research Lost Knowledge and insert it into an adjacent Knowledge Holder. Select a known recipe in the Workbench to highlight its pattern. Match the highlighted grid and add the empty dimlet, memory and energy parts, and the indicated essence."
+    },
+    {
+      "type": "text",
+      "title": "Essences and recipes",
+      "text": "When a Structure dimlet recipe calls for an absorber, use a fully charged Structure Absorber containing that structure. A world keeps the knowledge groups for its existing Block dimlets when mods or block tags change."
     }
   ]
 }
