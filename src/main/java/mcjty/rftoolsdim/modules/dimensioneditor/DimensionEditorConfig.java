@@ -18,8 +18,8 @@ public class DimensionEditorConfig {
                 .comment("Maximum RF storage that the dimension editor can hold")
                 .defineInRange("generatorMaxRF", 10000000, 0, Integer.MAX_VALUE);
         EDITOR_RECEIVEPERTICK = SERVER_BUILDER
-                .comment("Maximum RF storage that the dimension editor can receive per side")
-                .defineInRange("generatorMaxRF", 20000, 0, Integer.MAX_VALUE);
+                .comment("Maximum RF the dimension editor can receive per tick")
+                .defineInRange("editorReceivePerTick", 20000, 0, Integer.MAX_VALUE);
         TNT_CAN_DESTROY_DIMENSION = SERVER_BUILDER
                 .comment("Set to true to allow the dimension editor to destroy dimensions using tnt")
                 .define("tntCanDestroyDimension", true);

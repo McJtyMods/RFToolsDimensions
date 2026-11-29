@@ -25,10 +25,9 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.NotNull;
 
@@ -134,7 +133,7 @@ public class DimletTools {
         if (stack.getItem() instanceof DimletItem) {
             DimletType type = ((DimletItem) stack.getItem()).getType();
             if (type != null) {
-                DimletData data = stack.get(DimletModule.ITEM_DIMLET_DATA);
+                DimletData data = stack.get(DimletModule.ITEM_DIMLET_DATA.get());
                 if (data != null) {
                     String name = data.name();
                     return new DimletKey(type, name);
@@ -148,7 +147,7 @@ public class DimletTools {
     public static ItemStack getDimletStack(DimletKey key) {
         DimletItem item = getDimletItem(key.type());
         ItemStack stack = new ItemStack(item);
-        stack.set(DimletModule.ITEM_DIMLET_DATA, new DimletData(key.key()));
+        stack.set(DimletModule.ITEM_DIMLET_DATA.get(), new DimletData(key.key()));
         return stack;
     }
 
@@ -241,13 +240,13 @@ public class DimletTools {
 
     private static String getReadableNameStructure(String key) {
         boolean tag = key.startsWith("#");
-        var id = ResourceLocation.tryParse(tag ? key.substring(1) : key);
+        var id = Identifier.tryParse(tag ? key.substring(1) : key);
         return id == null ? key : (tag ? "#" : "") + id.getPath();
     }
 
     @NotNull
     private static String getReadableNameFluid(DimletKey dimletKey) {
-        Fluid fluid = Tools.getFluid(ResourceLocation.parse(dimletKey.key()));
+        Fluid fluid = Tools.getFluid(Identifier.parse(dimletKey.key()));
         if (fluid != null) {
             String modName = Tools.getModName(fluid);
             if ("minecraft".equalsIgnoreCase(modName)) {
@@ -262,7 +261,7 @@ public class DimletTools {
 
     @NotNull
     private static String getReadableNameBlock(DimletKey dimletKey) {
-        Block block = Tools.getBlock(ResourceLocation.parse(dimletKey.key()));
+        Block block = Tools.getBlock(Identifier.parse(dimletKey.key()));
         if (block != null) {
             String modName = Tools.getModName(block);
             if ("minecraft".equalsIgnoreCase(modName)) {
@@ -276,7 +275,7 @@ public class DimletTools {
 
     @NotNull
     private static String getReadableNameBiome(DimletKey dimletKey) {
-        ResourceLocation id = ResourceLocation.parse(dimletKey.key());
+        Identifier id = Identifier.parse(dimletKey.key());
         String trans = "biome." + id.getNamespace() + "." + id.getPath();
         return I18n.get(trans);
     }
@@ -284,23 +283,23 @@ public class DimletTools {
     public static boolean isFullEssence(ItemStack stack, ItemStack desired, String desiredKey) {
         if (ItemStack.isSameItem(stack, desired)) {
             if (stack.getItem() == EssencesModule.BIOME_ABSORBER_ITEM.get()) {
-                ResourceLocation biome = BiomeAbsorberTileEntity.getBiome(stack);
+                Identifier biome = BiomeAbsorberTileEntity.getBiome(stack);
                 if (Objects.equals(desiredKey, biome == null ? null : biome.toString())) {
                     return BiomeAbsorberTileEntity.getProgress(stack) >= 100;
                 }
             } else if (stack.getItem() == EssencesModule.BLOCK_ABSORBER_ITEM.get()) {
-                ResourceLocation block = BlockAbsorberTileEntity.getBlock(stack);
+                Identifier block = BlockAbsorberTileEntity.getBlock(stack);
                 if (Objects.equals(desiredKey, block == null ? null : block.toString())) {
                     return BlockAbsorberTileEntity.getProgress(stack) >= 100;
                 }
             } else if (stack.getItem() == EssencesModule.FLUID_ABSORBER_ITEM.get()) {
-                ResourceLocation fluid = FluidAbsorberTileEntity.getFluid(stack);
+                Identifier fluid = FluidAbsorberTileEntity.getFluid(stack);
                 if (Objects.equals(desiredKey, fluid == null ? null : fluid.toString())) {
                     return FluidAbsorberTileEntity.getProgress(stack) >= 100;
                 }
             } else if (stack.getItem() == EssencesModule.STRUCTURE_ABSORBER_ITEM.get()) {
-                ResourceLocation structure = StructureAbsorberTileEntity.getStructure(stack);
-                return structure != null && structure.equals(ResourceLocation.tryParse(desiredKey))
+                Identifier structure = StructureAbsorberTileEntity.getStructure(stack);
+                return structure != null && structure.equals(Identifier.tryParse(desiredKey))
                         && StructureAbsorberTileEntity.getProgress(stack) >= 100;
             } else {
                 return true;
@@ -315,15 +314,15 @@ public class DimletTools {
 
     public static boolean isValidDimlet(RegistryAccess access, DimletKey key) {
         String name = key.key();
-        ResourceLocation id = ResourceLocation.tryParse(name);
+        Identifier id = Identifier.tryParse(name);
         return switch (key.type()) {
-            case BIOME -> id != null && access.registryOrThrow(Registries.BIOME).containsKey(id);
+            case BIOME -> id != null && access.lookupOrThrow(Registries.BIOME).containsKey(id);
             // The bundled, unqualified categories are legacy selectors.
-            case BIOME_CATEGORY -> id != null && (!name.contains(":") || access.registryOrThrow(Registries.BIOME)
-                    .getTag(TagKey.create(Registries.BIOME, id)).filter(tag -> tag.size() > 0).isPresent());
-            case BLOCK -> id != null && !BuiltInRegistries.BLOCK.get(id).defaultBlockState().isAir();
-            case FLUID -> id != null && !BuiltInRegistries.FLUID.get(id).defaultFluidState().createLegacyBlock().isAir();
-            case TAG -> id != null && BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id))
+            case BIOME_CATEGORY -> id != null && (!name.contains(":") || access.lookupOrThrow(Registries.BIOME)
+                    .get(TagKey.create(Registries.BIOME, id)).filter(tag -> tag.size() > 0).isPresent());
+            case BLOCK -> id != null && !BuiltInRegistries.BLOCK.getValue(id).defaultBlockState().isAir();
+            case FLUID -> id != null && !BuiltInRegistries.FLUID.getValue(id).defaultFluidState().createLegacyBlock().isAir();
+            case TAG -> id != null && BuiltInRegistries.BLOCK.get(TagKey.create(Registries.BLOCK, id))
                     .filter(tag -> tag.size() > 0).isPresent();
             case STRUCTURE -> isValidStructure(access, name);
             case TERRAIN -> TerrainType.byName(name) != null;
@@ -349,9 +348,9 @@ public class DimletTools {
             return true;
         }
         boolean tagOnly = selection.startsWith("#");
-        ResourceLocation id = ResourceLocation.parse(tagOnly ? selection.substring(1) : selection);
-        var structures = access.registryOrThrow(Registries.STRUCTURE);
-        return (!tagOnly && (structures.containsKey(id) || access.registryOrThrow(Registries.STRUCTURE_SET).containsKey(id)))
-                || structures.getTag(TagKey.create(Registries.STRUCTURE, id)).filter(tag -> tag.size() > 0).isPresent();
+        Identifier id = Identifier.parse(tagOnly ? selection.substring(1) : selection);
+        var structures = access.lookupOrThrow(Registries.STRUCTURE);
+        return (!tagOnly && (structures.containsKey(id) || access.lookupOrThrow(Registries.STRUCTURE_SET).containsKey(id)))
+                || structures.get(TagKey.create(Registries.STRUCTURE, id)).filter(tag -> tag.size() > 0).isPresent();
     }
 }

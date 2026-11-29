@@ -29,17 +29,17 @@ public class PlatformsGenerator {
 
         for (int dx = -3 ; dx <= 3 ; dx++) {
             for (int dz = -3 ; dz <= 3 ; dz++) {
-                int platx = (chunkpos.x + dx) * 16 + 8;
-                int platz = (chunkpos.z + dz) * 16 + 8;
+                int platx = (chunkpos.x() + dx) * 16 + 8;
+                int platz = (chunkpos.z() + dz) * 16 + 8;
 
-                int radius = getPlatformRadius(chunkpos.x + dx, chunkpos.z + dz, seed);
-                int height = getPlatformHeight(chunkAccess, chunkpos.x + dx, chunkpos.z + dz, seed);
+                int radius = getPlatformRadius(chunkpos.x() + dx, chunkpos.z() + dz, seed);
+                int height = getPlatformHeight(chunkAccess, chunkpos.x() + dx, chunkpos.z() + dz, seed);
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
-                        int realx = chunkpos.x * 16 + x;
-                        int realz = chunkpos.z * 16 + z;
+                        int realx = chunkpos.x() * 16 + x;
+                        int realz = chunkpos.z() * 16 + z;
                         if (Math.abs(platx-realx) <= radius && Math.abs(platz-realz) <= radius) {
-                            chunkAccess.setBlockState(mpos.set(x, height, z), defaultBlock, false);
+                            chunkAccess.setBlockState(mpos.set(x, height, z), defaultBlock, 0);
                             hmOcean.update(x, height, z, defaultBlock);
                             hmWorld.update(x, height, z, defaultBlock);
                         }
@@ -59,7 +59,7 @@ public class PlatformsGenerator {
     private static int getPlatformHeight(LevelHeightAccessor accessor, int cx, int cz, long seed) {
         Random random = new Random((cx * 65657771L + cz * 56548073L) ^ seed);
         random.nextFloat();
-        return random.nextInt(accessor.getMaxBuildHeight() - accessor.getMinBuildHeight() - 100) + accessor.getMinBuildHeight() + 40;
+        return random.nextInt(accessor.getMaxY() - accessor.getMinY() - 100) + accessor.getMinY() + 40;
     }
 
     public static int getBaseHeight(int pX, int pZ, LevelHeightAccessor level, RFToolsChunkGenerator generator) {
@@ -99,8 +99,8 @@ public class PlatformsGenerator {
     @NotNull
     public static NoiseColumn getBaseColumn(int pX, int pZ, LevelHeightAccessor level, RFToolsChunkGenerator generator) {
         // @todo not entirely correct
-        BlockState[] states = new BlockState[getBaseHeight(pX, pZ, level, generator) - level.getMinBuildHeight()];
+        BlockState[] states = new BlockState[getBaseHeight(pX, pZ, level, generator) - level.getMinY()];
         Arrays.fill(states, generator.getDefaultBlock());
-        return new NoiseColumn(level.getMinBuildHeight(), states);
+        return new NoiseColumn(level.getMinY(), states);
     }
 }

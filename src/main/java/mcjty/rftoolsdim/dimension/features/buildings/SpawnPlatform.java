@@ -2,7 +2,7 @@ package mcjty.rftoolsdim.dimension.features.buildings;
 
 import mcjty.rftoolsdim.modules.decorative.DecorativeModule;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 
 public class SpawnPlatform extends BuildingTemplate {
 

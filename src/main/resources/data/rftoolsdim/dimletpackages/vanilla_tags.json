@@ -89,5 +89,18 @@
     "essence": {
       "id": "minecraft:dirt"
     }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:pale_oak_logs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:pale_oak_log"
+    }
   }
 ]

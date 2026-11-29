@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.modules.enscriber;
 
+import net.minecraft.client.gui.screens.MenuScreens;
 import mcjty.lib.blocks.BaseBlock;
 import mcjty.lib.blocks.RBlock;
 import mcjty.lib.container.GenericContainer;
@@ -15,18 +16,12 @@ import mcjty.rftoolsdim.setup.Registration;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 import java.util.function.Supplier;
 
 import static mcjty.lib.datagen.DataGen.has;
-import static mcjty.rftoolsdim.RFToolsDim.tab;
 import static mcjty.rftoolsdim.setup.Registration.*;
 
 public class EnscriberModule implements IModule {
@@ -34,30 +29,27 @@ public class EnscriberModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, EnscriberTileEntity> ENSCRIBER = RBLOCKS.registerBlock("enscriber",
             EnscriberTileEntity.class,
             EnscriberTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             EnscriberTileEntity::new);
     public static final Supplier<BlockEntityType<EnscriberTileEntity>> TYPE_ENSCRIBER = ENSCRIBER.be();
     public static final Supplier<MenuType<GenericContainer>> CONTAINER_ENSCRIBER = CONTAINERS.register("enscriber", GenericContainer::createContainerType);
 
-    public EnscriberModule(IEventBus bus) {
-        bus.addListener(this::registerMenuScreens);
-    }
-
     @Override
-    public void init(FMLCommonSetupEvent event) {
+    public void init() {
 
     }
 
     @Override
-    public void initClient(FMLClientSetupEvent event) {
+    public void initClient() {
+        registerMenuScreens();
     }
 
-    private void registerMenuScreens(RegisterMenuScreensEvent event) {
-        event.register(CONTAINER_ENSCRIBER.get(), GuiEnscriber::new);
+    private void registerMenuScreens() {
+        MenuScreens.register(CONTAINER_ENSCRIBER.get(), GuiEnscriber::new);
     }
 
     @Override
-    public void initConfig(IEventBus bus) {
+    public void initConfig() {
         EnscriberConfig.init(Config.SERVER_BUILDER, Config.CLIENT_BUILDER);
     }
 

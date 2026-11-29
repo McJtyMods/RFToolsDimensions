@@ -32,13 +32,13 @@ public class OreGenFeature implements IFeature {
                         : List.of(OreConfiguration.target(baseTarget, state)),
                 9)).toList();
 
-        var chunk = new ChunkPos(origin);
-        int minY = Math.max(level.getMinBuildHeight() + 3, -60);
-        int maxY = Math.min(level.getMaxBuildHeight() - 3, 60);
+        var chunk = ChunkPos.containing(origin);
+        int minY = Math.max(level.getMinY() + 3, -60);
+        int maxY = Math.min(level.getMaxY() - 3, 60);
         if (minY > maxY) {
             return false;
         }
-        var random = RandomSource.create(level.getSeed() ^ Mth.getSeed(chunk.x, 0, chunk.z) ^ salt);
+        var random = RandomSource.create(level.getSeed() ^ Mth.getSeed(chunk.x(), 0, chunk.z()) ^ salt);
         boolean generated = false;
         for (int attempt = 0; attempt < 12; attempt++) {
             // Keep the ore feature's search and writes within the chunk being generated.

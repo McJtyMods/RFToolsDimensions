@@ -3,65 +3,59 @@ package mcjty.rftoolsdim.modules.workbench.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mcjty.lib.client.CustomRenderTypes;
 import mcjty.lib.client.RenderHelper;
-import mcjty.lib.client.RenderSettings;
 import mcjty.rftoolsdim.RFToolsDim;
+import mcjty.rftoolsdim.modules.dimensionbuilder.client.DimensionBuilderRenderer;
 import mcjty.rftoolsdim.modules.workbench.WorkbenchModule;
 import mcjty.rftoolsdim.modules.workbench.blocks.ResearcherTileEntity;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.minecraft.world.phys.Vec3;
 
-import javax.annotation.Nonnull;
+public class ResearcherRenderer implements BlockEntityRenderer<ResearcherTileEntity, ResearcherRenderer.State> {
 
-public class ResearcherRenderer implements BlockEntityRenderer<ResearcherTileEntity> {
-
-    public static final ResourceLocation LIGHT = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "block/light");
+    public static final Identifier LIGHT = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "block/light");
 
     public ResearcherRenderer(BlockEntityRendererProvider.Context context) {
     }
 
+    public static class State extends BlockEntityRenderState {
+        ItemStack stack;
+    }
+
     @Override
-    public void render(ResearcherTileEntity te, float v, @Nonnull PoseStack matrixStack, @Nonnull MultiBufferSource buffer, int combinedLight, int combinedOverlay) {
+    public State createRenderState() {
+        return new State();
+    }
 
-        IItemHandler handler = te.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, te.getBlockPos(), null);
-        if (handler != null) {
-            matrixStack.pushPose();
+    @Override
+    public void extractRenderState(ResearcherTileEntity block, State state, float partialTick, Vec3 camera, CrumblingOverlay overlay) {
+        BlockEntityRenderer.super.extractRenderState(block, state, partialTick, camera, overlay);
+        state.stack = block.getResearchStack().copy();
+    }
 
-            ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
-
-            long millis = System.currentTimeMillis();
-            ItemStack stack = handler.getStackInSlot(ResearcherTileEntity.SLOT_IN);
-            if (!stack.isEmpty()) {
-                matrixStack.pushPose();
-                matrixStack.scale(.5f, .5f, .5f);
-                matrixStack.translate(1f, 2.1f, 1f);
-                float angle = ((millis / 45) % 360);
-                RenderHelper.rotateYP(matrixStack, angle);
-                itemRenderer.renderStatic(stack, ItemDisplayContext.FIXED, RenderHelper.MAX_BRIGHTNESS, combinedOverlay, matrixStack, buffer, Minecraft.getInstance().level, 0);  // @todo 1.18 last parameter?
-                matrixStack.popPose();
-
-                matrixStack.translate(0, 0.5f, 0);
-                RenderHelper.renderBillboardQuadBright(matrixStack, buffer, 0.5f, LIGHT, RenderSettings.builder()
-                        .color(255, 255, 255)
-                        .renderType(CustomRenderTypes.TRANSLUCENT_ADD)
-                        .alpha(128)
-                        .build());
-            }
-
-            matrixStack.popPose();
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (!state.stack.isEmpty()) {
+            pose.pushPose();
+            pose.translate(.5f, 1.05f, .5f);
+            pose.scale(.5f, .5f, .5f);
+            RenderHelper.rotateYP(pose, System.currentTimeMillis() / 45 % 360);
+            RenderHelper.renderStaticFixed(pose, collector, state.stack, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+            DimensionBuilderRenderer.renderBillboard(pose, collector, camera, LIGHT, CustomRenderTypes.TRANSLUCENT_ADD, 1.05f, .35f, 0x80ffffff);
         }
     }
 
     public static void register() {
         BlockEntityRenderers.register(WorkbenchModule.TYPE_RESEARCHER.get(), ResearcherRenderer::new);
     }
-
 }

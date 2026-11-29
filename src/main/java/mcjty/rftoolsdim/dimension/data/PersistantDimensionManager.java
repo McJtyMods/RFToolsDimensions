@@ -1,12 +1,14 @@
 package mcjty.rftoolsdim.dimension.data;
 
 import mcjty.lib.worlddata.AbstractWorldData;
+import mcjty.rftoolsdim.tools.LegacyDimensionStorage;
+
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nonnull;
@@ -18,16 +20,16 @@ import java.util.Map;
  */
 public class PersistantDimensionManager extends AbstractWorldData<PersistantDimensionManager> {
 
-    private static final String NAME = "RFToolsDimensions";
+    private static final String NAME = "rftoolsdim:dimensions";
 
-    private final Map<ResourceLocation, DimensionData> data = new HashMap<>();
+    private final Map<Identifier, DimensionData> data = new HashMap<>();
     private final Map<DimensionDescriptor, DimensionData> dataByDescriptor = new HashMap<>();
 
     public PersistantDimensionManager() {
     }
 
     public PersistantDimensionManager(CompoundTag tag) {
-        ListTag dimensions = tag.getList("dimensions", Tag.TAG_COMPOUND);
+        ListTag dimensions = tag.getListOrEmpty("dimensions");
         data.clear();
         dataByDescriptor.clear();
         for (Tag inbt : dimensions) {
@@ -40,10 +42,11 @@ public class PersistantDimensionManager extends AbstractWorldData<PersistantDime
 
     @Nonnull
     public static PersistantDimensionManager get(Level world) {
-        return getData(world, PersistantDimensionManager::new, PersistantDimensionManager::new, NAME);
+        return getData(world, PersistantDimensionManager::new,
+                () -> LegacyDimensionStorage.<PersistantDimensionManager>load(world, "RFToolsDimensions.dat", PersistantDimensionManager::new, PersistantDimensionManager::new), NAME);
     }
 
-    public DimensionData getData(ResourceLocation id) {
+    public DimensionData getData(Identifier id) {
         return data.get(id);
     }
 
@@ -51,7 +54,7 @@ public class PersistantDimensionManager extends AbstractWorldData<PersistantDime
         return dataByDescriptor.get(descriptor);
     }
 
-    public Map<ResourceLocation, DimensionData> getData() {
+    public Map<Identifier, DimensionData> getData() {
         return data;
     }
 
@@ -62,7 +65,7 @@ public class PersistantDimensionManager extends AbstractWorldData<PersistantDime
         setDirty();
     }
 
-    public void forget(ResourceLocation key) {
+    public void forget(Identifier key) {
         DimensionData dd = data.remove(key);
         if (dd != null) {
             dataByDescriptor.remove(dd.getDescriptor(), dd);
@@ -76,7 +79,7 @@ public class PersistantDimensionManager extends AbstractWorldData<PersistantDime
         CompoundTag tag = new CompoundTag();
 
         ListTag list = new ListTag();
-        for (Map.Entry<ResourceLocation, DimensionData> entry : data.entrySet()) {
+        for (Map.Entry<Identifier, DimensionData> entry : data.entrySet()) {
             CompoundTag dtag = new CompoundTag();
             entry.getValue().write(dtag);
             list.add(dtag);

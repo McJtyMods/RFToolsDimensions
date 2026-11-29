@@ -12,7 +12,7 @@ import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager;
 import mcjty.rftoolsdim.dimension.tools.DynamicDimensionManager.RetirementResult;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class CommandForget implements Command<CommandSourceStack> {
 
@@ -20,7 +20,7 @@ public class CommandForget implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("forget")
-                .requires(cs -> cs.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.argument("name", StringArgumentType.string())
                         .executes(CMD));
     }
@@ -29,7 +29,7 @@ public class CommandForget implements Command<CommandSourceStack> {
     public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         var source = context.getSource();
         String name = context.getArgument("name", String.class);
-        var id = ResourceLocation.tryParse(name.contains(":") ? name : RFToolsDim.MODID + ":" + name);
+        var id = Identifier.tryParse(name.contains(":") ? name : RFToolsDim.MODID + ":" + name);
         if (id == null || id.getPath().isEmpty()) {
             source.sendFailure(ComponentFactory.literal("Invalid dimension name: " + name));
             return 0;
@@ -38,7 +38,7 @@ public class CommandForget implements Command<CommandSourceStack> {
         return 1;
     }
 
-    static void requestRetirement(CommandSourceStack source, ResourceLocation id, boolean staleOnly) {
+    static void requestRetirement(CommandSourceStack source, Identifier id, boolean staleOnly) {
         DynamicDimensionManager.requestRetirement(source.getServer(), id, staleOnly, result -> report(source, result));
     }
 

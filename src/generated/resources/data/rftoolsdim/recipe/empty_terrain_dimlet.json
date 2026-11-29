@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "C": {
-      "tag": "c:cobblestones"
-    },
-    "D": {
-      "item": "minecraft:dirt"
-    },
-    "E": {
-      "item": "rftoolsdim:empty_dimlet"
-    }
+    "C": "#c:cobblestones",
+    "D": "minecraft:dirt",
+    "E": "rftoolsdim:empty_dimlet"
   },
   "pattern": [
     "CDC",
@@ -18,7 +12,6 @@
     "CDC"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:empty_terrain_dimlet"
   }
 }

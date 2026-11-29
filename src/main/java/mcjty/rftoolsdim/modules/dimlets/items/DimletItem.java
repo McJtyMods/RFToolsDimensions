@@ -1,5 +1,7 @@
 package mcjty.rftoolsdim.modules.dimlets.items;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.items.BaseItem;
 import mcjty.lib.tooltips.ITooltipExtras;
@@ -20,7 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 import org.apache.commons.lang3.tuple.Pair;
 
 import javax.annotation.Nonnull;
@@ -43,8 +45,8 @@ public class DimletItem extends BaseItem implements ITooltipSettings, ITooltipEx
     private final DimletType type;
     private final boolean isReady;
 
-    public DimletItem(DimletType type, boolean isReady) {
-        super(Registration.createStandardProperties());
+    public DimletItem(Item.Properties properties, DimletType type, boolean isReady) {
+        super(properties);
         this.type = type;
         this.isReady = isReady;
     }
@@ -84,36 +86,27 @@ public class DimletItem extends BaseItem implements ITooltipSettings, ITooltipEx
     }
 
     @Override
-    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flags) {
-        super.appendHoverText(itemStack, context, list, flags);
+    public void appendHoverText(@Nonnull ItemStack itemStack, TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flags) {
+        super.appendHoverText(itemStack, context, display, tooltipConsumer, flags);
+        List<Component> list = new ArrayList<>();
         tooltipBuilder.get().makeTooltip(Tools.getId(this), itemStack, list, flags);
+        list.forEach(tooltipConsumer);
     }
 
     @Override
     public List<ItemStack> getItemsForTab() {
-        List<ItemStack> stacks = new ArrayList<>();
-        for (int i = 0 ; i <= 9 ; i++) {
-            ItemStack stack = DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, String.valueOf(i)));
-            stacks.add(stack);
+        if (isReady && type == DimletType.DIGIT) {
+            List<ItemStack> digits = new ArrayList<>();
+            for (int i = 0; i <= 9; i++) {
+                digits.add(DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, String.valueOf(i))));
+            }
+            return digits;
         }
-        stacks.add(DimletTools.getDimletStack(new DimletKey(DimletType.ADMIN, "owner")));
-        stacks.add(DimletTools.getDimletStack(new DimletKey(DimletType.ADMIN, "cheater")));
-        stacks.add(new ItemStack(DimletModule.EMPTY_TERRAIN_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_ATTRIBUTE_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_FEATURE_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_STRUCTURE_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_BIOME_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_BIOME_CONTROLLER_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_BIOME_CATEGORY_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_BLOCK_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_FLUID_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_TIME_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_TAG_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_SKY_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_MOB_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_WEATHER_DIMLET.get()));
-        stacks.add(new ItemStack(DimletModule.EMPTY_EFFECT_DIMLET.get()));
-        return stacks;
+        if (isReady && type == DimletType.ADMIN) {
+            return List.of(DimletTools.getDimletStack(new DimletKey(DimletType.ADMIN, "owner")),
+                    DimletTools.getDimletStack(new DimletKey(DimletType.ADMIN, "cheater")));
+        }
+        return List.of();
     }
 
     @Override

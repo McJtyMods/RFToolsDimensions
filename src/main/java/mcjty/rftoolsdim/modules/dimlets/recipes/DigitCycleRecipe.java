@@ -1,11 +1,11 @@
 package mcjty.rftoolsdim.modules.dimlets.recipes;
 
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import mcjty.lib.crafting.AbstractRecipeAdaptor;
 import mcjty.rftoolsdim.modules.dimlets.DimletModule;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletTools;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -57,19 +57,13 @@ public class DigitCycleRecipe extends AbstractRecipeAdaptor {
 
     @Nonnull
     @Override
-    public ItemStack getResultItem(HolderLookup.Provider access) {
-        return DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, output));
-    }
-
-    @Nonnull
-    @Override
-    public ItemStack assemble(@Nonnull CraftingInput inv, HolderLookup.Provider access) {
+    public ItemStack assemble(@Nonnull CraftingInput inv) {
         return DimletTools.getDimletStack(new DimletKey(DimletType.DIGIT, output));
     }
 
     @Override
     @Nonnull
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<? extends CraftingRecipe> getSerializer() {
         return DimletModule.DIMLET_CYCLE_SERIALIZER.get();
     }
 }

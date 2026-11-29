@@ -21,7 +21,7 @@ import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletType;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.biome.Biome;
@@ -49,14 +49,14 @@ public class CompiledDescriptor {
     private final Set<CompiledFeature> features;
     private final Set<FeatureType> featureControls = EnumSet.noneOf(FeatureType.class);
     private final Set<EntityType<?>> extraMobs = new LinkedHashSet<>();
-    private final Map<ResourceLocation, Integer> mobEffects = new LinkedHashMap<>();
+    private final Map<Identifier, Integer> mobEffects = new LinkedHashMap<>();
     private DimensionWeather weather = DimensionWeather.DEFAULT;
     private int mobHealthMultiplier = 1;
     private String invalidRuntimeDimlet;
     private final boolean dimensionWorldgen;
     private BiomeControllerType biomeControllerType = null;
     private final Set<TagKey<Biome>> biomeCategories = new HashSet<>();
-    private final List<ResourceLocation> biomes = new ArrayList<>();
+    private final List<Identifier> biomes = new ArrayList<>();
     private final List<String> structures = new ArrayList<>();
     private long skyDimletTypes = 0;
     private TimeType timeType = null;
@@ -87,7 +87,7 @@ public class CompiledDescriptor {
         efficiencyBonus = 0;
         actualTickCost = 100;       // @todo make configurable
 
-        List<ResourceLocation> collectedTags = new ArrayList<>();
+        List<Identifier> collectedTags = new ArrayList<>();
         List<BlockState> collectedBlocks = new ArrayList<>();
         List<BlockState> collectedFluids = new ArrayList<>();
         Set<AttributeType> collectedAttributes = EnumSet.noneOf(AttributeType.class);
@@ -126,6 +126,9 @@ public class CompiledDescriptor {
     }
 
     public void validateSelections() throws DescriptorError {
+        if (baseBlock != null && !TerrainType.isSuitableBaseBlock(baseBlock)) {
+            throw ERROR(UNSUITABLE_BASE_BLOCK, Tools.getId(baseBlock).toString());
+        }
         if (invalidRuntimeDimlet != null) {
             throw ERROR(BAD_RUNTIME_DIMLET, invalidRuntimeDimlet);
         }
@@ -173,7 +176,7 @@ public class CompiledDescriptor {
         }
     }
 
-    private void handleDimlet(List<ResourceLocation> collectedTags, List<BlockState> collectedBlocks, List<BlockState> collectedFluids, Set<AttributeType> collectedAttributes, DimletKey dimlet) throws DescriptorError {
+    private void handleDimlet(List<Identifier> collectedTags, List<BlockState> collectedBlocks, List<BlockState> collectedFluids, Set<AttributeType> collectedAttributes, DimletKey dimlet) throws DescriptorError {
         DimletSettings settings = DimletDictionary.get().getSettings(dimlet);
         if (settings != null) {
             createCostPerTick += settings.getCreateCost();
@@ -217,10 +220,10 @@ public class CompiledDescriptor {
                 }
                 break;
             case BIOME_CATEGORY:
-                biomeCategories.add(TagKey.create(Registries.BIOME, ResourceLocation.parse(name)));
+                biomeCategories.add(TagKey.create(Registries.BIOME, Identifier.parse(name)));
                 break;
             case BIOME:
-                biomes.add(ResourceLocation.parse(name));
+                biomes.add(Identifier.parse(name));
                 break;
             case STRUCTURE: {
                 String selection = StructureSelection.normalize(name);
@@ -257,11 +260,11 @@ public class CompiledDescriptor {
                 break;
             }
             case TAG: {
-                collectedTags.add(ResourceLocation.parse(name));
+                collectedTags.add(Identifier.parse(name));
                 break;
             }
             case BLOCK: {
-                Block block = Tools.getBlock(ResourceLocation.parse(name));
+                Block block = Tools.getBlock(Identifier.parse(name));
                 if (block == null) {
                     throw ERROR(BAD_BLOCK, name);
                 }
@@ -270,7 +273,7 @@ public class CompiledDescriptor {
             }
 
             case FLUID: {
-                Fluid fluid = Tools.getFluid(ResourceLocation.parse(name));
+                Fluid fluid = Tools.getFluid(Identifier.parse(name));
                 if (fluid == null) {
                     throw ERROR(BAD_FLUID, name);
                 }
@@ -285,7 +288,7 @@ public class CompiledDescriptor {
         }
     }
 
-    private void handleDimletTerrain(List<ResourceLocation> collectedTags, List<BlockState> collectedBlocks, List<BlockState> collectedFluids, String name) throws DescriptorError {
+    private void handleDimletTerrain(List<Identifier> collectedTags, List<BlockState> collectedBlocks, List<BlockState> collectedFluids, String name) throws DescriptorError {
         FeatureType feature = FeatureType.byName(name);
         if (feature == null) {
             throw ERROR(BAD_FEATURE, name);
@@ -299,7 +302,7 @@ public class CompiledDescriptor {
         }
         CompiledFeature compiledFeature = new CompiledFeature(feature, !collectedTags.isEmpty() || !collectedBlocks.isEmpty(), !collectedFluids.isEmpty());
 
-        for (ResourceLocation rl : collectedTags) {
+        for (Identifier rl : collectedTags) {
             List<BlockState> tagBlocks = new ArrayList<>();
             for (Holder<Block> holder : TagTools.getBlocksForTag(rl)) {
                 tagBlocks.add(holder.value().defaultBlockState());
@@ -327,7 +330,7 @@ public class CompiledDescriptor {
         features.add(compiledFeature);
     }
 
-    private void handleDimletTerrain(List<ResourceLocation> collectedTags, List<BlockState> collectedBlocks, List<BlockState> collectedFluids, Set<AttributeType> collectedAttributes, String name) throws DescriptorError {
+    private void handleDimletTerrain(List<Identifier> collectedTags, List<BlockState> collectedBlocks, List<BlockState> collectedFluids, Set<AttributeType> collectedAttributes, String name) throws DescriptorError {
         if (terrainType != null) {
             throw ERROR(ONLY_ONE_TERRAIN);
         }
@@ -376,7 +379,7 @@ public class CompiledDescriptor {
             header += "\n    ATTR: " + type.getName();
         }
         header += "\n    BIOME CTRL: " + biomeControllerType.getName();
-        for (ResourceLocation biome : biomes) {
+        for (Identifier biome : biomes) {
             header += "\n        BIOME: " + biome.toString();
         }
         for (TagKey<Biome> category : biomeCategories) {
@@ -537,7 +540,7 @@ public class CompiledDescriptor {
         return weather;
     }
 
-    public Map<ResourceLocation, Integer> getMobEffects() {
+    public Map<Identifier, Integer> getMobEffects() {
         return mobEffects;
     }
 
@@ -563,7 +566,7 @@ public class CompiledDescriptor {
             return 0;
         }
         int cost = Math.max(0, maintainCostPerTick
-                + (int) (randomizedCostPerTick * DimensionConfig.RANDOMIZED_DIMLET_COST_FACTOR.get()));
+                + (int) (randomizedCostPerTick * DimensionConfig.getRandomizedDimletCostFactor()));
         if (efficiencyBonus == 0) {
             return cost;
         }
@@ -586,7 +589,7 @@ public class CompiledDescriptor {
         return biomeControllerType;
     }
 
-    public List<ResourceLocation> getBiomes() {
+    public List<Identifier> getBiomes() {
         return biomes;
     }
 

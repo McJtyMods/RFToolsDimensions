@@ -8,9 +8,9 @@ import mcjty.rftoolsdim.dimension.data.DimensionSettings;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.RegistryOps;
+import mcjty.rftoolsdim.dimension.data.RegistryLookups;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
@@ -39,8 +39,8 @@ public class RFTBiomeProvider extends BiomeSource {
 
     public static final MapCodec<RFTBiomeProvider> CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
-                    RegistryOps.retrieveRegistryLookup(Registries.WORLD_PRESET).forGetter(RFTBiomeProvider::getWorldPresetLookup),
-                    RegistryOps.retrieveRegistryLookup(Registries.BIOME).forGetter(RFTBiomeProvider::getBiomeLookup),
+                    RegistryLookups.retrieve(Registries.WORLD_PRESET).forGetter(RFTBiomeProvider::getWorldPresetLookup),
+                    RegistryLookups.retrieve(Registries.BIOME).forGetter(RFTBiomeProvider::getBiomeLookup),
                     SETTINGS_CODEC.fieldOf("settings").forGetter(RFTBiomeProvider::getSettings)
             ).apply(instance, RFTBiomeProvider::new));
 
@@ -87,11 +87,11 @@ public class RFTBiomeProvider extends BiomeSource {
 
     private Selection resolveSelection() {
         var descriptor = settings.getCompiledDescriptor();
-        List<ResourceLocation> requested = descriptor.getBiomes();
+        List<Identifier> requested = descriptor.getBiomes();
         Set<TagKey<Biome>> categories = descriptor.getBiomeCategories();
         List<Holder<Biome>> explicit = new ArrayList<>();
-        List<ResourceLocation> missing = new ArrayList<>();
-        for (ResourceLocation id : requested) {
+        List<Identifier> missing = new ArrayList<>();
+        for (Identifier id : requested) {
             var biome = biomeLookup.get(ResourceKey.create(Registries.BIOME, id));
             if (biome.isPresent()) {
                 explicit.add(biome.get());
@@ -105,7 +105,7 @@ public class RFTBiomeProvider extends BiomeSource {
 
         var biomeEntries = biomeLookup.listElements();
         if (settings.usesDimensionWorldgen()) {
-            biomeEntries = biomeEntries.sorted(Comparator.comparing(entry -> entry.key().location()));
+            biomeEntries = biomeEntries.sorted(Comparator.comparing(entry -> entry.key().identifier()));
         }
         List<Holder<Biome>> all = biomeEntries.collect(Collectors.toList());
         List<Holder<Biome>> candidates = explicit.isEmpty() ? all : explicit;
@@ -188,7 +188,7 @@ public class RFTBiomeProvider extends BiomeSource {
             var key = sampled.unwrapKey();
             if (key.isPresent()) {
                 return biomeMapping.computeIfAbsent(key.get(), id -> biomeLookup.get(id)
-                        .map(biome -> mapBiome(biome, resolved)).orElseGet(() -> fallback(resolved, id.location().toString())));
+                        .map(biome -> mapBiome(biome, resolved)).orElseGet(() -> fallback(resolved, id.identifier().toString())));
             }
         }
         return fallback(resolved, sampled == null ? "null" : "an unregistered biome");

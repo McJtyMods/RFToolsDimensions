@@ -1,7 +1,7 @@
 package mcjty.rftoolsdim.modules.decorative;
 
+import mcjty.rftoolsdim.setup.DimletTags;
 import mcjty.lib.blocks.RBlock;
-import mcjty.lib.builder.BlockBuilder;
 import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
 import mcjty.lib.modules.IModule;
@@ -10,36 +10,32 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.common.Tags;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import static mcjty.lib.datagen.DataGen.has;
 import static mcjty.rftoolsdim.setup.Registration.registerSimpleBlock;
-import static net.neoforged.neoforge.client.model.generators.ModelProvider.BLOCK_FOLDER;
+import static mcjty.lib.datagen.model.ModelProvider.BLOCK_FOLDER;
 
 public class DecorativeModule implements IModule {
 
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLANK = registerSimpleBlock("dimensional_blank_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLOCK = registerSimpleBlock("dimensional_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_SMALL_BLOCK = registerSimpleBlock("dimensional_small_blocks", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS_BLOCK = registerSimpleBlock("dimensional_cross_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS2_BLOCK = registerSimpleBlock("dimensional_cross2_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN1_BLOCK = registerSimpleBlock("dimensional_pattern1_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN2_BLOCK = registerSimpleBlock("dimensional_pattern2_block", () -> new Block(BlockBuilder.STANDARD_IRON));
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLANK = registerSimpleBlock("dimensional_blank_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLOCK = registerSimpleBlock("dimensional_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_SMALL_BLOCK = registerSimpleBlock("dimensional_small_blocks", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS_BLOCK = registerSimpleBlock("dimensional_cross_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS2_BLOCK = registerSimpleBlock("dimensional_cross2_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN1_BLOCK = registerSimpleBlock("dimensional_pattern1_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN2_BLOCK = registerSimpleBlock("dimensional_pattern2_block", Block::new);
 
     @Override
-    public void init(FMLCommonSetupEvent event) {
+    public void init() {
     }
 
     @Override
-    public void initClient(FMLClientSetupEvent event) {
+    public void initClient() {
 
     }
 
     @Override
-    public void initConfig(IEventBus bus) {
+    public void initConfig() {
     }
 
     @Override
@@ -52,7 +48,7 @@ public class DecorativeModule implements IModule {
                         .blockState(p -> p.singleTextureBlock(DIMENSIONAL_BLOCK.block().get(), BLOCK_FOLDER + "/dimensional_block", "block/decorative/dimblock_block"))
                         .shaped(builder -> builder
                                         .define('s', VariousModule.DIMENSIONALSHARD.get())
-                                        .define('S', Tags.Items.STONES)
+                                        .define('S', DimletTags.item("stones"))
                                         .unlockedBy("shard", has(VariousModule.DIMENSIONALSHARD.get())),
                                 "Ss", "ss"),
                 Dob.blockBuilder(DIMENSIONAL_BLANK)
@@ -71,7 +67,7 @@ public class DecorativeModule implements IModule {
                         .blockState(p -> p.singleTextureBlock(DIMENSIONAL_CROSS_BLOCK.block().get(), BLOCK_FOLDER + "/dimensional_cross_block", "block/decorative/dimblock_pattern3"))
                         .shaped(builder -> builder
                                         .define('s', VariousModule.DIMENSIONALSHARD.get())
-                                        .define('S', Tags.Items.STONES)
+                                        .define('S', DimletTags.item("stones"))
                                         .unlockedBy("shard", has(VariousModule.DIMENSIONALSHARD.get())),
                                 "Ss", "sS"),
                 Dob.blockBuilder(DIMENSIONAL_CROSS2_BLOCK)
@@ -81,7 +77,7 @@ public class DecorativeModule implements IModule {
                         .blockState(p -> p.singleTextureBlock(DIMENSIONAL_CROSS2_BLOCK.block().get(), BLOCK_FOLDER + "/dimensional_cross2_block", "block/decorative/dimblock_pattern4"))
                         .shaped(builder -> builder
                                         .define('s', VariousModule.DIMENSIONALSHARD.get())
-                                        .define('S', Tags.Items.STONES)
+                                        .define('S', DimletTags.item("stones"))
                                         .unlockedBy("shard", has(VariousModule.DIMENSIONALSHARD.get())),
                                 "sS", "Ss"),
                 Dob.blockBuilder(DIMENSIONAL_PATTERN1_BLOCK)
@@ -91,7 +87,7 @@ public class DecorativeModule implements IModule {
                         .blockState(p -> p.singleTextureBlock(DIMENSIONAL_PATTERN1_BLOCK.block().get(), BLOCK_FOLDER + "/dimensional_pattern1_block", "block/decorative/dimblock_pattern7"))
                         .shaped(builder -> builder
                                         .define('s', VariousModule.DIMENSIONALSHARD.get())
-                                        .define('S', Tags.Items.STONES)
+                                        .define('S', DimletTags.item("stones"))
                                         .unlockedBy("shard", has(VariousModule.DIMENSIONALSHARD.get())),
                                 "sS", "sS"),
                 Dob.blockBuilder(DIMENSIONAL_PATTERN2_BLOCK)
@@ -101,7 +97,7 @@ public class DecorativeModule implements IModule {
                         .blockState(p -> p.singleTextureBlock(DIMENSIONAL_PATTERN2_BLOCK.block().get(), BLOCK_FOLDER + "/dimensional_pattern2_block", "block/decorative/dimblock_pattern8"))
                         .shaped(builder -> builder
                                         .define('s', VariousModule.DIMENSIONALSHARD.get())
-                                        .define('S', Tags.Items.STONES)
+                                        .define('S', DimletTags.item("stones"))
                                         .unlockedBy("shard", has(VariousModule.DIMENSIONALSHARD.get())),
                                 "Ss", "Ss"),
                 Dob.blockBuilder(DIMENSIONAL_SMALL_BLOCK)
@@ -111,7 +107,7 @@ public class DecorativeModule implements IModule {
                         .blockState(p -> p.singleTextureBlock(DIMENSIONAL_SMALL_BLOCK.block().get(), BLOCK_FOLDER + "/dimensional_small_block", "block/decorative/dimblock_small_blocks"))
                         .shaped(builder -> builder
                                         .define('s', VariousModule.DIMENSIONALSHARD.get())
-                                        .define('S', Tags.Items.STONES)
+                                        .define('S', DimletTags.item("stones"))
                                         .unlockedBy("shard", has(VariousModule.DIMENSIONALSHARD.get())),
                                 "ss", "sS")
         );

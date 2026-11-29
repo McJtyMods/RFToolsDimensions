@@ -27,17 +27,17 @@ public class GridGenerator {
 
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int realx = chunkpos.x * 16 + x;
-                int realz = chunkpos.z * 16 + z;
+                int realx = chunkpos.x() * 16 + x;
+                int realz = chunkpos.z() * 16 + z;
                 if (realx % 32 == 0 && realz % 32 == 0) {
-                    for (int y = chunkAccess.getMinBuildHeight() ; y < chunkAccess.getMaxBuildHeight() ; y++) {
-                        chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
+                    for (int y = chunkAccess.getMinY() ; y < chunkAccess.getMaxY() ; y++) {
+                        chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
                     }
-                    hmOcean.update(x, chunkAccess.getMaxBuildHeight()-1, z, defaultBlock);
-                    hmWorld.update(x, chunkAccess.getMaxBuildHeight()-1, z, defaultBlock);
+                    hmOcean.update(x, chunkAccess.getMaxY()-1, z, defaultBlock);
+                    hmWorld.update(x, chunkAccess.getMaxY()-1, z, defaultBlock);
                 } else if (realx % 32 == 0 || realz % 32 == 0) {
-                    for (int y = chunkAccess.getMinBuildHeight() ; y < chunkAccess.getMaxBuildHeight() ; y += 32) {
-                        chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
+                    for (int y = chunkAccess.getMinY() ; y < chunkAccess.getMaxY() ; y += 32) {
+                        chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
                         hmOcean.update(x, y, z, defaultBlock);
                         hmWorld.update(x, y, z, defaultBlock);
                     }
@@ -49,9 +49,9 @@ public class GridGenerator {
 
     public static int getBaseHeight(int pX, int pZ, LevelHeightAccessor level) {
         if (pX % 32 == 0 && pZ % 32 == 0) {
-            return level.getMaxBuildHeight()-1;
+            return level.getMaxY()-1;
         } else if (pX % 32 == 0 || pZ % 32 == 0) {
-            return level.getMaxBuildHeight()-32;
+            return level.getMaxY()-32;
         } else {
             return 0;
         }
@@ -62,6 +62,6 @@ public class GridGenerator {
         // @todo not entirely correct
         BlockState[] states = new BlockState[getBaseHeight(pX, pZ, level)];
         Arrays.fill(states, generator.getDefaultBlock());
-        return new NoiseColumn(level.getMinBuildHeight(), states);
+        return new NoiseColumn(level.getMinY(), states);
     }
 }

@@ -14,9 +14,9 @@ import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
 import mcjty.rftoolsdim.modules.enscriber.EnscriberModule;
 import mcjty.rftoolsdim.modules.enscriber.blocks.EnscriberTileEntity;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
@@ -38,13 +38,12 @@ public class GuiEnscriber extends GenericGuiContainer<EnscriberTileEntity, Gener
     private TextField nameField;
     private Label validateField;
 
-    private static final ResourceLocation iconLocation = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensionenscriber.png");
+    private static final Identifier iconLocation = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/dimensionenscriber.png");
 
     public GuiEnscriber(GenericContainer container, Inventory inventory, Component title) {
         super(container, inventory, title, EnscriberModule.ENSCRIBER.block().get().getManualEntry());
 
-        imageWidth = ENSCRIBER_WIDTH;
-        imageHeight = ENSCRIBER_HEIGHT;
+        setWindowDimensions(ENSCRIBER_WIDTH, ENSCRIBER_HEIGHT);
     }
 
     @Override
@@ -132,7 +131,7 @@ public class GuiEnscriber extends GenericGuiContainer<EnscriberTileEntity, Gener
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
         enableButtons();
         validateDimlets();
 

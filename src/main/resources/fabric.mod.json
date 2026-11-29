@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "rftoolsdim",
+  "version": "${version}",
+  "name": "RFToolsDimensions",
+  "description": "Create and power custom dimensions with dimlets",
+  "authors": [
+    "McJty"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "mcjty.rftoolsdim.RFToolsDim"
+    ],
+    "client": [
+      "mcjty.rftoolsdim.setup.ClientSetup"
+    ],
+    "fabric-datagen": [
+      "mcjty.rftoolsdim.datagen.FabricDataGen"
+    ],
+    "rftoolsutility:dimension_manager": [
+      "mcjty.rftoolsdim.apiimpl.DimensionManager"
+    ],
+    "rftoolsutility": [
+      "mcjty.rftoolsdim.compat.RFToolsUtilityCompat::registerTeleportation"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "=26.1.2",
+    "java": ">=25",
+    "fabric-api": ">=0.155.3+26.1.2",
+    "forgeconfigapiport": ">=26.1.5",
+    "mcjtylib": ">=26.1.2-10.0.4-fabric",
+    "rftoolsbase": ">=26.1.2-7.0.2-fabric"
+  },
+  "suggests": {
+    "theoneprobe": "*",
+    "jei": "*",
+    "lostcities": "*",
+    "rftoolsutility": "*",
+    "patchouli": "*"
+  },
+  "accessWidener": "rftoolsdim.accesswidener",
+  "mixins": [
+    "rftoolsdim.mixins.json"
+  ]
+}

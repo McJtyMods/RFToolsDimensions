@@ -2,7 +2,13 @@ package mcjty.rftoolsdim.dimension.terraintypes;
 
 import mcjty.rftoolsdim.dimension.noisesettings.TerrainPresets;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeSet;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Fallable;
+import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 
 import java.util.HashMap;
@@ -61,6 +67,31 @@ public enum TerrainType {
 
     public ResourceKey<NoiseGeneratorSettings> getNoiseSettings() {
         return noiseSettings;
+    }
+
+    public static boolean isSuitableBaseBlock(BlockState state) {
+        var block = state.getBlock();
+        return !state.hasBlockEntity()
+                && !state.isRandomlyTicking()
+                && state.getFluidState().isEmpty()
+                && !block.hasDynamicShape()
+                && !(block instanceof Fallable)
+                && !(block instanceof TntBlock)
+                && state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)
+                && hidesInteriorFaces(state);
+    }
+
+    private static boolean hidesInteriorFaces(BlockState state) {
+        if (state.isSolidRender()) {
+            return true;
+        }
+        // Stable transparent blocks such as glass can also hide faces between identical blocks.
+        for (Direction direction : Direction.values()) {
+            if (!state.skipRendering(state, direction)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static TerrainType byName(String name) {

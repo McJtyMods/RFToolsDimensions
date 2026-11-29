@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.commands;
 
+import mcjty.rftoolsdim.setup.GameEvents;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -14,7 +15,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 public class CommandListDim implements Command<CommandSourceStack> {
 
@@ -22,17 +22,17 @@ public class CommandListDim implements Command<CommandSourceStack> {
 
     public static ArgumentBuilder<CommandSourceStack, ?> register(CommandDispatcher<CommandSourceStack> dispatcher) {
         return Commands.literal("list")
-                .requires(cs -> cs.hasPermission(0))
+                .requires(Commands.hasPermission(Commands.LEVEL_ALL))
                 .executes(CMD);
     }
 
     @Override
     public int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = GameEvents.getServer();
         for (ServerLevel world : server.getAllLevels()) {
             ResourceKey<Level> id = world.dimension();
-            String output = id.location().getPath();
-            DimensionData data = PersistantDimensionManager.get(world).getData(id.location());
+            String output = id.identifier().getPath();
+            DimensionData data = PersistantDimensionManager.get(world).getData(id.identifier());
             if (data != null) {
                 output += " (" + data.getEnergy() + ")";
             }

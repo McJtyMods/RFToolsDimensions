@@ -2,15 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "D": {
-      "item": "minecraft:dirt"
-    },
-    "E": {
-      "item": "rftoolsdim:empty_dimlet"
-    },
-    "O": {
-      "item": "minecraft:obsidian"
-    }
+    "D": "minecraft:dirt",
+    "E": "rftoolsdim:empty_dimlet",
+    "O": "minecraft:obsidian"
   },
   "pattern": [
     "DDD",
@@ -18,7 +12,6 @@
     "DOD"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:empty_biome_controller_dimlet"
   }
 }

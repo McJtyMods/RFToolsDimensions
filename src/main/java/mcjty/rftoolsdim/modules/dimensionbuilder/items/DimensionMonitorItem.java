@@ -1,9 +1,11 @@
 package mcjty.rftoolsdim.modules.dimensionbuilder.items;
 
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import mcjty.lib.builder.TooltipBuilder;
 import mcjty.lib.tooltips.ITooltipSettings;
 import mcjty.lib.varia.Tools;
-import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.dimensionbuilder.client.ClientHelpers;
 import mcjty.lib.gui.ManualEntry;
 import mcjty.rftoolsbase.tools.ManualHelper;
@@ -12,7 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.neoforged.neoforge.common.util.Lazy;
+import mcjty.lib.varia.Lazy;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -29,14 +31,16 @@ public class DimensionMonitorItem extends Item implements ITooltipSettings {
                     TooltipBuilder.parameter("power", ClientHelpers::getPowerString),
                     TooltipBuilder.parameter("name", ClientHelpers::getDimensionName)));
 
-    public DimensionMonitorItem() {
-        super(RFToolsDim.setup.defaultProperties().stacksTo(1));
+    public DimensionMonitorItem(Item.Properties properties) {
+        super(properties.stacksTo(1));
     }
 
     @Override
-    public void appendHoverText(@Nonnull ItemStack stack, @Nullable TooltipContext context, @Nonnull List<Component> list, @Nonnull TooltipFlag flagIn) {
-        super.appendHoverText(stack, context, list, flagIn);
+    public void appendHoverText(@Nonnull ItemStack stack, @Nullable TooltipContext context, TooltipDisplay display, @Nonnull Consumer<Component> tooltipConsumer, @Nonnull TooltipFlag flagIn) {
+        super.appendHoverText(stack, context, display, tooltipConsumer, flagIn);
+        List<Component> list = new ArrayList<>();
         tooltipBuilder.get().makeTooltip(Tools.getId(this), stack, list, flagIn);
+        list.forEach(tooltipConsumer);
     }
 
 

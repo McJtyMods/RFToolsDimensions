@@ -131,7 +131,6 @@
           "name": "rftoolsdim:legendary_lost_knowledge"
         }
       ],
-      "name": "hut_loot",
       "rolls": {
         "type": "minecraft:uniform",
         "max": 5.0,

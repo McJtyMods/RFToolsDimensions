@@ -1,8 +1,11 @@
 package mcjty.rftoolsdim.mixin;
 
+import mcjty.rftoolsdim.dimension.additional.MobSpawnState;
+
 import mcjty.rftoolsdim.dimension.additional.DimensionWeather;
 import mcjty.rftoolsdim.dimension.terraintypes.RFToolsChunkGenerator;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,6 +39,13 @@ public abstract class ServerLevelMixin {
     private void rftoolsdim$advanceWeatherCycle(CallbackInfo callback) {
         if (DimensionWeather.tick((ServerLevel) (Object) this)) {
             callback.cancel();
+        }
+    }
+
+    @Inject(method = "addEntity", at = @At("HEAD"), cancellable = true)
+    private void rftoolsdim$filterSpawns(Entity entity, CallbackInfoReturnable<Boolean> callback) {
+        if (entity instanceof MobSpawnState spawn && spawn.rftoolsdim$isBlocked()) {
+            callback.setReturnValue(false);
         }
     }
 }

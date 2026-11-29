@@ -1,22 +1,56 @@
 {
-  "name": "Fixed Night Time Dimension",
-  "ultrawarm": false,
-  "natural": true,
-  "coordinate_scale": 1,
-  "height": 384,
-  "min_y": -64,
-  "shrunk": false,
-  "has_skylight": true,
-  "has_ceiling": false,
   "ambient_light": 0,
-  "fixed_time": 20000,
-  "piglin_safe": false,
-  "bed_works": true,
-  "respawn_anchor_works": true,
-  "has_raids": false,
+  "coordinate_scale": 1,
+  "has_ceiling": false,
+  "has_skylight": true,
+  "height": 384,
+  "infiniburn": "#minecraft:infiniburn_overworld",
   "logical_height": 256,
+  "min_y": -64,
   "monster_spawn_block_light_limit": 0,
   "monster_spawn_light_level": 0,
-  "infiniburn": "#minecraft:infiniburn_overworld",
-  "effects": "rftoolsdim:effects"
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:audio/background_music": {
+      "creative": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.creative"
+      },
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "minecraft:music.game"
+      }
+    },
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "always",
+      "can_sleep": "when_dark",
+      "error_message": {
+        "translate": "block.minecraft.bed.no_sleep"
+      }
+    },
+    "minecraft:gameplay/nether_portal_spawns_piglin": true,
+    "minecraft:gameplay/respawn_anchor_works": true,
+    "minecraft:visual/ambient_light_color": "#0a0a0a",
+    "minecraft:visual/cloud_color": "#ccffffff",
+    "minecraft:visual/cloud_height": 192.33,
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/sky_color": "#78a7ff",
+    "minecraft:visual/sun_angle": 120,
+    "minecraft:visual/moon_angle": -60,
+    "minecraft:visual/star_angle": 120,
+    "minecraft:visual/star_brightness": 0.5,
+    "minecraft:visual/sky_light_factor": 0.08
+  },
+  "default_clock": "minecraft:overworld",
+  "has_fixed_time": true,
+  "has_ender_dragon_fight": false
 }

@@ -14,27 +14,29 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.gradle.userdev' version '7.1.4'
+    id 'net.fabricmc.fabric-loom' version '1.17.17'
 }
 
 apply plugin: 'com.hypherionmc.modutils.modpublisher'
 
-if (project.file('../gradletools.gradle').exists()) {
-    apply from: '../gradletools.gradle'
-} else {
-    apply from: 'https://raw.githubusercontent.com/McJtyMods/MultiWorkspace/1.21_neo/gradletools.gradle'
-}
+def localGradleTools = [
+        project.findProperty('gradletools_path') ? file(project.property('gradletools_path')) : null,
+        rootProject.file('gradletools.gradle'),
+        file('../Multi_fabric/gradletools.gradle'),
+        file('gradletools.gradle')
+].find { it != null && it.isFile() }
+apply from: localGradleTools ?: 'https://raw.githubusercontent.com/McJtyMods/MultiWorkSpace/26.1.2_fabric/gradletools.gradle'
 
 group = "com.github.mcjty"
-archivesBaseName = "rftoolsdim"
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+base.archivesName = "rftoolsdim-fabric"
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 if (System.getenv('BUILD_NUMBER') != null) {
     version += "-${System.getenv('BUILD_NUMBER')}"
 }
 
 repos()
-at()
+access()
 runs()
 jars()
 
@@ -44,11 +46,28 @@ sourceSets.main.resources {
 
 dependencies {
     mc()
-    jei()
+    config()
+    energy()
     top()
+    jei()
     mcjtylib()
     rftoolsbase()
-    lostcities()
 }
 
-modpublisher(['the-one-probe', 'the-lost-cities'], ['mcjtylib', 'rftools-base'], ['the-one-probe', 'the-lost-cities'], ['mcjtylib', 'rftools-base'], [])
+modpublisher(['the-one-probe', 'rftools-utility'], ['mcjtylib', 'rftools-base', 'fabric-api', 'forge-config-api-port'], ['the-one-probe', 'rftools-utility'], ['mcjtylib', 'rftools-base', 'fabric-api', 'forge-config-api-port'], [])
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+// The manual translation file supplies every English entry for this mod.
+tasks.named('runDatagen') {
+    doLast {
+        def generatedLanguage = file('src/generated/resources/assets/rftoolsdim/lang/en_us.json')
+        if (generatedLanguage.isFile() && generatedLanguage.text.trim() == '{}') {
+            generatedLanguage.delete()
+        }
+    }
+}

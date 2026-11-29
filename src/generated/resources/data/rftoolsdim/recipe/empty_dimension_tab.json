@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
-    "p": {
-      "item": "minecraft:paper"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    }
+    "p": "minecraft:paper",
+    "r": "minecraft:redstone"
   },
   "pattern": [
     "prp",
@@ -15,7 +11,6 @@
     "prp"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:empty_dimension_tab"
   }
 }

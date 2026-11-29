@@ -5,14 +5,14 @@ import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
 import mcjty.rftoolsdim.modules.blob.BlobModule;
 import mcjty.rftoolsdim.modules.blob.entities.DimensionalBlobEntity;
 import net.minecraft.core.BlockPos;
+import mcjty.rftoolsdim.dimension.additional.MobSpawnState;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.pathfinder.PathComputationType;
-import net.neoforged.neoforge.event.EventHooks;
 
 import javax.annotation.Nullable;
 import java.util.Random;
@@ -40,14 +40,14 @@ public class Spawner {
         if (!nocollisions || !canSpawn) {
             return;
         }
-        DimensionalBlobEntity entity = type.create(world);
-        entity.moveTo(x, pos.getY(), z, random.nextFloat() * 360.0F, 0.0F);
-        EventHooks.finalizeMobSpawn(entity, world, world.getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.NATURAL, null);
-        if (entity.isSpawnCancelled()) {
+        DimensionalBlobEntity entity = type.create(world, EntitySpawnReason.NATURAL);
+        entity.snapTo(x, pos.getY(), z, random.nextFloat() * 360.0F, 0.0F);
+        entity.finalizeSpawn(world, world.getCurrentDifficultyAt(entity.blockPosition()), EntitySpawnReason.NATURAL, null);
+        if (((MobSpawnState) entity).rftoolsdim$isBlocked()) {
             return;
         }
-        if (entity.checkSpawnRules(world, MobSpawnType.NATURAL) && entity.checkSpawnObstruction(world)) {
-            entity.finalizeSpawn(world, world.getCurrentDifficultyAt(entity.blockPosition()), MobSpawnType.NATURAL, null);
+        if (entity.checkSpawnRules(world, EntitySpawnReason.NATURAL) && entity.checkSpawnObstruction(world)) {
+            entity.finalizeSpawn(world, world.getCurrentDifficultyAt(entity.blockPosition()), EntitySpawnReason.NATURAL, null);
             world.addFreshEntityWithPassengers(entity);
         }
     }
@@ -76,7 +76,7 @@ public class Spawner {
         BlockPos blockPos = new BlockPos(x, height-1, z);
         while (!isValidSpawnPos(worldIn, blockPos)) {
             blockPos = blockPos.below();
-            if (blockPos.getY() <= worldIn.getMinBuildHeight()+1) {
+            if (blockPos.getY() <= worldIn.getMinY()+1) {
                 return null;
             }
         }

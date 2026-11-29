@@ -29,31 +29,31 @@ public class MazeGenerator {
         long seed = generator.getSeed();
 
         BlockState bedrock = Blocks.BEDROCK.defaultBlockState();
-        int minBuildHeight = chunkAccess.getMinBuildHeight();
+        int minBuildHeight = chunkAccess.getMinY();
 
         for (int y = minBuildHeight; y < 0 ; y++) {
             BlockState b = y < minBuildHeight+2 ? bedrock : defaultBlock;
             for (int x = 0; x < 16; x++) {
                 for (int z = 0; z < 16; z++) {
-                    chunkAccess.setBlockState(mpos.set(x, y, z), b, false);
+                    chunkAccess.setBlockState(mpos.set(x, y, z), b, 0);
                 }
             }
         }
 
         for (int cy = 0 ; cy < 256 ; cy += 16) {
-            boolean isTopOpen = isTopOpen(chunkpos.x, cy, chunkpos.z, seed);
-            boolean isBottomOpen = cy != 0 && isTopOpen(chunkpos.x, cy - 16, chunkpos.z, seed);
-            boolean isEastOpen = isEastOpen(chunkpos.x, cy, chunkpos.z, seed);
-            boolean isWestOpen = isEastOpen(chunkpos.x-1, cy, chunkpos.z, seed);
-            boolean isSouthOpen = isSouthOpen(chunkpos.x, cy, chunkpos.z, seed);
-            boolean isNorthOpen = isSouthOpen(chunkpos.x, cy, chunkpos.z-1, seed);
+            boolean isTopOpen = isTopOpen(chunkpos.x(), cy, chunkpos.z(), seed);
+            boolean isBottomOpen = cy != 0 && isTopOpen(chunkpos.x(), cy - 16, chunkpos.z(), seed);
+            boolean isEastOpen = isEastOpen(chunkpos.x(), cy, chunkpos.z(), seed);
+            boolean isWestOpen = isEastOpen(chunkpos.x()-1, cy, chunkpos.z(), seed);
+            boolean isSouthOpen = isSouthOpen(chunkpos.x(), cy, chunkpos.z(), seed);
+            boolean isNorthOpen = isSouthOpen(chunkpos.x(), cy, chunkpos.z()-1, seed);
             for (int y = cy ; y < cy+4 ; y++) {
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         if (!isBottomOpen || x < 4 || z < 4 || x > 11 || z > 11) {
-                            chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
-                            hmOcean.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
-                            hmWorld.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
+                            chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
+                            hmOcean.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
+                            hmWorld.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
                         }
                     }
                 }
@@ -63,27 +63,27 @@ public class MazeGenerator {
                     for (int z = 0; z < 16; z++) {
                         if (x < 4) {
                             if (!isWestOpen || z < 4 || z > 11) {
-                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
-                                hmOcean.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
-                                hmWorld.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
+                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
+                                hmOcean.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
+                                hmWorld.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
                             }
                         } else if (x > 11) {
                             if (!isEastOpen || z < 4 || z > 11) {
-                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
-                                hmOcean.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
-                                hmWorld.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
+                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
+                                hmOcean.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
+                                hmWorld.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
                             }
                         } else if (z < 4) {
                             if (!isNorthOpen) {
-                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
-                                hmOcean.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
-                                hmWorld.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
+                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
+                                hmOcean.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
+                                hmWorld.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
                             }
                         } else if (z > 11) {
                             if (!isSouthOpen) {
-                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
-                                hmOcean.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
-                                hmWorld.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
+                                chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
+                                hmOcean.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
+                                hmWorld.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
                             }
                         }
                     }
@@ -93,9 +93,9 @@ public class MazeGenerator {
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         if (!isTopOpen || x < 4 || z < 4 || x > 11 || z > 11) {
-                            chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, false);
-                            hmOcean.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
-                            hmWorld.update(x, chunkAccess.getMaxBuildHeight() - 1, z, defaultBlock);
+                            chunkAccess.setBlockState(mpos.set(x, y, z), defaultBlock, 0);
+                            hmOcean.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
+                            hmWorld.update(x, chunkAccess.getMaxY() - 1, z, defaultBlock);
                         }
                     }
                 }
@@ -128,10 +128,10 @@ public class MazeGenerator {
 
     @NotNull
     public static NoiseColumn getBaseColumn(int pX, int pZ, LevelHeightAccessor level, RFToolsChunkGenerator generator) {
-        BlockState[] states = new BlockState[getBaseHeight(pX, pZ, level) - level.getMinBuildHeight()];
+        BlockState[] states = new BlockState[getBaseHeight(pX, pZ, level) - level.getMinY()];
         Arrays.fill(states, generator.getDefaultBlock());
         states[0] = Blocks.BEDROCK.defaultBlockState();
         states[1] = Blocks.BEDROCK.defaultBlockState();
-        return new NoiseColumn(level.getMinBuildHeight(), states);
+        return new NoiseColumn(level.getMinY(), states);
     }
 }
