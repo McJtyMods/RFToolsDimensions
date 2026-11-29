@@ -3,6 +3,13 @@ package mcjty.rftoolsdim.modules.dimlets.data;
 import mcjty.lib.varia.Tools;
 import mcjty.rftoolsdim.compat.LostCityCompat;
 import mcjty.rftoolsdim.dimension.AdminDimletType;
+import mcjty.rftoolsdim.dimension.TimeType;
+import mcjty.rftoolsdim.dimension.additional.SkyDimletType;
+import mcjty.rftoolsdim.dimension.biomes.BiomeControllerType;
+import mcjty.rftoolsdim.dimension.features.FeatureType;
+import mcjty.rftoolsdim.dimension.terraintypes.AttributeType;
+import mcjty.rftoolsdim.dimension.terraintypes.StructureSelection;
+import mcjty.rftoolsdim.dimension.terraintypes.TerrainType;
 import mcjty.rftoolsdim.modules.dimlets.DimletModule;
 import mcjty.rftoolsdim.modules.dimlets.items.DimletItem;
 import mcjty.rftoolsdim.modules.essences.EssencesModule;
@@ -11,7 +18,9 @@ import mcjty.rftoolsdim.modules.essences.blocks.BlockAbsorberTileEntity;
 import mcjty.rftoolsdim.modules.essences.blocks.FluidAbsorberTileEntity;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +51,7 @@ public class DimletTools {
         if (key == null) {
             return "<Unknown>";
         } else {
-            DimletSettings settings = DimletDictionary.get().getSettings(key);
+            DimletSettings settings = DimletDictionary.getClient().getSettings(key);
             if (settings != null) {
                 DimletRarity rarity = settings.getRarity();
                 return rarity.name();
@@ -58,7 +67,7 @@ public class DimletTools {
         if (key == null) {
             return "<Unknown>";
         } else {
-            DimletSettings settings = DimletDictionary.get().getSettings(key);
+            DimletSettings settings = DimletDictionary.getClient().getSettings(key);
             if (settings != null) {
                 int createCost = settings.getCreateCost();
                 int maintainCost = settings.getMaintainCost();
@@ -138,15 +147,14 @@ public class DimletTools {
     }
 
     public static ItemStack getNeededMemoryPart(DimletKey key) {
-        DimletSettings settings = DimletDictionary.get().getSettings(key);
+        return getNeededMemoryPart(DimletDictionary.get().getSettings(key));
+    }
+
+    public static ItemStack getNeededMemoryPart(@Nullable DimletSettings settings) {
         if (settings == null) {
             return ItemStack.EMPTY;
         }
-        DimletRarity rarity = settings.getRarity();
-        if (rarity == null) {
-            return ItemStack.EMPTY;
-        }
-        return switch (rarity) {
+        return switch (settings.getRarity()) {
             case COMMON -> new ItemStack(DimletModule.PART_MEMORY_0.get());
             case UNCOMMON -> new ItemStack(DimletModule.PART_MEMORY_1.get());
             case RARE -> new ItemStack(DimletModule.PART_MEMORY_2.get());
@@ -155,15 +163,14 @@ public class DimletTools {
     }
 
     public static ItemStack getNeededEnergyPart(DimletKey key) {
-        DimletSettings settings = DimletDictionary.get().getSettings(key);
+        return getNeededEnergyPart(DimletDictionary.get().getSettings(key));
+    }
+
+    public static ItemStack getNeededEnergyPart(@Nullable DimletSettings settings) {
         if (settings == null) {
             return ItemStack.EMPTY;
         }
-        DimletRarity rarity = settings.getRarity();
-        if (rarity == null) {
-            return ItemStack.EMPTY;
-        }
-        return switch (rarity) {
+        return switch (settings.getRarity()) {
             case COMMON -> new ItemStack(DimletModule.PART_ENERGY_0.get());
             case UNCOMMON -> new ItemStack(DimletModule.PART_ENERGY_1.get());
             case RARE -> new ItemStack(DimletModule.PART_ENERGY_2.get());
@@ -284,36 +291,42 @@ public class DimletTools {
         return dimletKey != null && dimletKey.type() == DimletType.ADMIN && dimletKey.key().equals(AdminDimletType.OWNER.name().toLowerCase());
     }
 
-    /// Return true if this dimlet can exist (refers to an existing block/biome/...)
     public static boolean isValidDimlet(RegistryAccess access, DimletKey key) {
+        String name = key.key();
+        ResourceLocation id = ResourceLocation.tryParse(name);
         return switch (key.type()) {
-            case BIOME -> isValidBiome(access, key);
-            case BLOCK -> isValidBlock(key);
-            case FLUID -> isValidFluid(key);
-            case ADMIN -> isValidAttribute(key);
-            default -> true;
+            case BIOME -> id != null && access.registryOrThrow(Registries.BIOME).containsKey(id);
+            // The bundled, unqualified categories are legacy selectors.
+            case BIOME_CATEGORY -> id != null && (!name.contains(":") || access.registryOrThrow(Registries.BIOME)
+                    .getTag(TagKey.create(Registries.BIOME, id)).filter(tag -> tag.size() > 0).isPresent());
+            case BLOCK -> id != null && !BuiltInRegistries.BLOCK.get(id).defaultBlockState().isAir();
+            case FLUID -> id != null && !BuiltInRegistries.FLUID.get(id).defaultFluidState().createLegacyBlock().isAir();
+            case TAG -> id != null && BuiltInRegistries.BLOCK.getTag(TagKey.create(Registries.BLOCK, id))
+                    .filter(tag -> tag.size() > 0).isPresent();
+            case STRUCTURE -> isValidStructure(access, name);
+            case TERRAIN -> TerrainType.byName(name) != null;
+            case ATTRIBUTE -> AttributeType.byName(name) != null && (!name.equals("cities") || LostCityCompat.hasLostCities());
+            case BIOME_CONTROLLER -> BiomeControllerType.byName(name) != null;
+            case TIME -> TimeType.byName(name) != null;
+            case FEATURE -> FeatureType.byName(name) != null;
+            case SKY -> SkyDimletType.byName(name) != null;
+            case ADMIN -> AdminDimletType.byName(name) != null;
+            case DIGIT -> name.length() == 1 && name.charAt(0) >= '0' && name.charAt(0) <= '9';
         };
     }
 
-    private static boolean isValidAttribute(DimletKey key) {
-        if ("cities".equals(key.key())) {
-            return LostCityCompat.hasLostCities();
+    private static boolean isValidStructure(RegistryAccess access, String name) {
+        String selection = StructureSelection.normalize(name);
+        if (selection == null) {
+            return false;
         }
-        return true;
-    }
-
-    private static boolean isValidBiome(RegistryAccess access, DimletKey key) {
-        return access.registry(Registries.BIOME).get().containsKey(new ResourceLocation(key.key()));
-//        return ForgeRegistries.BIOMES.getValue(new ResourceLocation(key.key())) != null;
-    }
-
-    private static boolean isValidBlock(DimletKey key) {
-        Block value = Tools.getBlock(new ResourceLocation(key.key()));
-        return value != null && value != Blocks.AIR;
-    }
-
-    private static boolean isValidFluid(DimletKey key) {
-        Fluid fluid = Tools.getFluid(new ResourceLocation(key.key()));
-        return fluid != null && fluid.defaultFluidState().createLegacyBlock().getBlock() != Blocks.AIR;
+        if (StructureSelection.isMode(selection)) {
+            return true;
+        }
+        boolean tagOnly = selection.startsWith("#");
+        ResourceLocation id = new ResourceLocation(tagOnly ? selection.substring(1) : selection);
+        var structures = access.registryOrThrow(Registries.STRUCTURE);
+        return (!tagOnly && (structures.containsKey(id) || access.registryOrThrow(Registries.STRUCTURE_SET).containsKey(id)))
+                || structures.getTag(TagKey.create(Registries.STRUCTURE, id)).filter(tag -> tag.size() > 0).isPresent();
     }
 }

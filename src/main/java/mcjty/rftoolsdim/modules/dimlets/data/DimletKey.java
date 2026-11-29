@@ -9,7 +9,7 @@ public record DimletKey(DimletType type, String key) implements Comparable<Dimle
     }
 
     public static DimletKey create(String serialized) {
-        String[] split = serialized.split("#");
+        String[] split = serialized.split("#", 2);
         return new DimletKey(DimletType.byName(split[0]), split[1]);
     }
 

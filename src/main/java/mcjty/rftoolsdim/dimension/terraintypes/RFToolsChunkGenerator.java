@@ -7,9 +7,6 @@ import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.compat.LostCityCompat;
 import mcjty.rftoolsdim.dimension.data.DimensionSettings;
 import mcjty.rftoolsdim.dimension.features.RFTFeature;
-import mcjty.rftoolsdim.dimension.noisesettings.NoiseSamplingSettingsBuilder;
-import mcjty.rftoolsdim.dimension.noisesettings.NoiseSettingsBuilder;
-import mcjty.rftoolsdim.dimension.noisesettings.NoiseSliderBuilder;
 import mcjty.rftoolsdim.dimension.terraintypes.generators.*;
 import mcjty.rftoolsdim.tools.PerlinNoiseGenerator14;
 import net.minecraft.core.Holder;
@@ -48,7 +45,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
-import java.util.function.Consumer;
 
 public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
 
@@ -106,39 +102,6 @@ public class RFToolsChunkGenerator extends NoiseBasedChunkGenerator {
         var compatibleSets = sets.stream().filter(set -> set.value().structures().stream()
                 .anyMatch(entry -> entry.structure().value().biomes().stream().anyMatch(biomes::contains))).toList();
         return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, levelSeed, compatibleSets);
-    }
-
-    // Refresh after changing settings
-    public void changeSettings(Consumer<NoiseSettingsBuilder> noiseBuilderConsumer,
-                               Consumer<NoiseSamplingSettingsBuilder> samplingSettingsBuilderConsumer,
-                               Consumer<NoiseSliderBuilder> topSliderBuilderConsumer,
-                               Consumer<NoiseSliderBuilder> bottomSliderBuilderConsumer) {
-        NoiseGeneratorSettings settings = this.settings.value();
-
-        // @todo 1.19
-//        NoiseSamplingSettingsBuilder samplingSettingsBuilder = NoiseSamplingSettingsBuilder.create(settings.noiseSettings().noiseSamplingSettings());
-//        samplingSettingsBuilderConsumer.accept(samplingSettingsBuilder);
-//
-//        NoiseSliderBuilder topSliderBuilder = NoiseSliderBuilder.create(settings.noiseSettings().topSlideSettings());
-//        topSliderBuilderConsumer.accept(topSliderBuilder);
-//
-//        NoiseSliderBuilder bottomSliderBuilder = NoiseSliderBuilder.create(settings.noiseSettings().bottomSlideSettings());
-//        bottomSliderBuilderConsumer.accept(bottomSliderBuilder);
-//
-//        NoiseSettingsBuilder noiseSettingsBuilder = NoiseSettingsBuilder.create(settings.noiseSettings())
-//                .samplingSettings(samplingSettingsBuilder)
-//                .topSlider(topSliderBuilder)
-//                .bottomSlider(bottomSliderBuilder);
-//        noiseBuilderConsumer.accept(noiseSettingsBuilder);
-//
-//        NoiseGeneratorSettings newsettings = NoiseGeneratorSettingsBuilder.create(settings)
-//                .noiseSettings(noiseSettingsBuilder)
-//                .build(dimensionSettings);
-//        this.settings = Holder.direct(newsettings);
-    }
-
-    public NoiseGeneratorSettings getNoiseGeneratorSettings() {
-        return settings.value();
     }
 
     @Nullable

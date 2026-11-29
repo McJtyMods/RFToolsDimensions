@@ -16,6 +16,7 @@ import java.util.*;
 public class DimletDictionary {
 
     private static final DimletDictionary INSTANCE = new DimletDictionary();
+    private static final DimletDictionary CLIENT = new DimletDictionary();
 
     private final Map<DimletKey, DimletSettings> dimlets = new HashMap<>();
     private final Map<DimletRarity, List<DimletKey>> dimletsByRarity = new HashMap<>(); // Only dimlets with worldgen == true
@@ -23,6 +24,14 @@ public class DimletDictionary {
 
     public static DimletDictionary get() {
         return INSTANCE;
+    }
+
+    public static DimletDictionary getClient() {
+        return CLIENT;
+    }
+
+    public void receivePackage(Map<DimletKey, DimletSettings> entries) {
+        dimlets.putAll(entries);
     }
 
     public void reset() {

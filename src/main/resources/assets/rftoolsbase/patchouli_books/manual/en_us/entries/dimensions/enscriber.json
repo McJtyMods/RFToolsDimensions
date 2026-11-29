@@ -17,7 +17,8 @@
     },
     {
       "type": "text",
-      "text": "Dimlets control terrain, biomes, blocks, fluids, structures, time, sky, and other properties. The resulting tab can be given to the Dimension Builder."
+      "title": "Dimlet order",
+      "text": "Place modifiers immediately before the Terrain or Feature dimlet they should affect. For example, place Waterworld before Normal terrain, or a Fluid and a Block before Liquid Spheres. Use one Terrain, one Time, and one Biome Controller. See $(l:rftoolsbase:dimlets/dimlets)Dimlets$(/l) for supported combinations."
     }
   ]
 }

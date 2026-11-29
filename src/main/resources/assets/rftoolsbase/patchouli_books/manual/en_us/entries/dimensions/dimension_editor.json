@@ -9,7 +9,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "The Dimension Editor can place a Matter Receiver in an existing dimension. Insert its Realized Dimension Tab and a Matter Receiver."
+      "text": "To recover a lost Matter Receiver, supply FE and insert the dimension's bound Realized Dimension Tab and a replacement Matter Receiver. The Editor places it near the arrival point. Use the Dialing Device to find the new destination."
     },
     {
       "type": "crafting",
@@ -17,11 +17,13 @@
     },
     {
       "type": "text",
-      "text": "With TNT enabled in the server configuration, a dimension owner can insert TNT and the dimension tab to retire it. Retirement requires that players and chunk loaders leave the dimension and its chunks unload. Operators can also use /rftoolsdim forget <name>."
+      "title": "Retire a dimension",
+      "text": "If the server enables TNT, the dimension owner can insert TNT and the bound tab. Operators can use $(c)/rftoolsdim forget <name>$(). Players must leave and active chunk tickets must clear. Use $(c)/rftoolsdim forgetinvalid$() to clean up stale records for missing levels."
     },
     {
       "type": "text",
-      "text": "Retirement keeps the dimension files. Before retiring a dimension you may want to restore, back up the entire world with the server stopped. To reuse the name after retirement, stop the server and move the old directory out of the save's dimensions/rftoolsdim folder. Keep the archive with your world backups. Use the Enscriber to recover dimlets from stale copies of the tab."
+      "title": "Archive a dimension",
+      "text": "Retirement keeps the region files. Back up the entire stopped server world before retiring a dimension you may want to restore. Before reusing its name, stop the server and move $(c)dimensions/rftoolsdim/<name>$() out of the save. Use the Enscriber to recover dimlets from stale tabs."
     }
   ]
 }

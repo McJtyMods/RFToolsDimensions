@@ -1,4 +1,8 @@
 1.20-11.0.12:
+- Added Cherry Grove, Deep Dark, and Ancient City dimlets and expanded the Mekanism dimlet catalog
+- Dimlet package export uses the server biome and structure registries, and bad package entries are reported without preventing startup
+- Reduced Dimlet Workbench stalls on large catalogs and fixed block recipes changing after restart
+- Unresearched Lost Knowledge now gives each available pattern of its rarity an equal chance
 - Fixed Structure and Sky dimlets, including Structure None and No Clouds
 - Fixed dark chat, hotbar, and held item rendering in RFTools dimensions
 - New dimensions always generate an arrival platform and can generate RFTools features in Nether and End biomes

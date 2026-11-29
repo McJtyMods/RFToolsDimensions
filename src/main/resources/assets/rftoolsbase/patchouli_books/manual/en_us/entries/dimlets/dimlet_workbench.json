@@ -17,7 +17,8 @@
     },
     {
       "type": "text",
-      "text": "Select a known dimlet recipe in the GUI. Missing ingredients are shown from the dimlet pattern, including energy parts, memory parts, shards, and essences."
+      "title": "Use a pattern",
+      "text": "Research Lost Knowledge and insert it into an adjacent Knowledge Holder. Select a known recipe in the Workbench to highlight its pattern. Match the highlighted grid and add the empty dimlet, memory and energy parts, and the indicated essence."
     }
   ]
 }

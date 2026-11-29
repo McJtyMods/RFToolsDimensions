@@ -1,10 +1,18 @@
 package mcjty.rftoolsdim.modules.dimlets.data;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import mcjty.lib.varia.JSonTools;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.Locale;
 
 public class DimletSettings {
 
@@ -65,21 +73,69 @@ public class DimletSettings {
 
     }
 
-    public static DimletSettings parse(JsonObject jsonObject) {
-        Builder builder = new Builder();
-
-        builder.rarity(DimletRarity.byName(JSonTools.getElement(jsonObject, "rarity").orElseThrow(() -> new IllegalStateException("Missing rarity")).getAsString()));
-//        JSonTools.getElement(jsonObject, "rarity").ifPresent(e -> builder.rarity(DimletRarity.byName(e.getAsString())));
-        JSonTools.getElement(jsonObject, "create").ifPresent(e -> builder.createCost(e.getAsInt()));
-        JSonTools.getElement(jsonObject, "maintain").ifPresent(e -> builder.maintainCost(e.getAsInt()));
-        JSonTools.getElement(jsonObject, "ticks").ifPresent(e -> builder.tickCost(e.getAsInt()));
-        JSonTools.getElement(jsonObject, "worldgen").ifPresent(e -> builder.worldgen(e.getAsBoolean()));
-        JSonTools.getElement(jsonObject, "dimlet").ifPresent(e -> builder.dimlet(e.getAsBoolean()));
-        if (jsonObject.has("essence")) {
-            builder.essence(JSonTools.jsonToItemStack(jsonObject.getAsJsonObject("essence")));
+    public static DimletSettings parse(JsonObject entry) {
+        String name = DimletPackages.requireString(entry, "rarity");
+        DimletRarity rarity = DimletRarity.byName(name.toLowerCase(Locale.ROOT));
+        if (rarity == null) {
+            throw new JsonParseException("Unknown rarity '" + name + "'");
         }
-
+        Builder builder = new Builder()
+                .rarity(rarity)
+                .createCost(readInt(entry, "create", 0))
+                .maintainCost(readInt(entry, "maintain", 0))
+                .tickCost(readInt(entry, "ticks", 0))
+                .worldgen(readBoolean(entry, "worldgen"))
+                .dimlet(readBoolean(entry, "dimlet"));
+        if (entry.has("essence")) {
+            builder.essence(readEssence(entry.get("essence").getAsJsonObject()));
+        }
         return builder.build();
+    }
+
+    private static int readInt(JsonObject entry, String field, int fallback) {
+        JsonElement value = entry.get(field);
+        if (value == null) {
+            return fallback;
+        }
+        if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()) {
+            try {
+                return value.getAsBigDecimal().intValueExact();
+            } catch (ArithmeticException e) {
+                throw new JsonParseException("Expected a 32-bit integer for '" + field + "'");
+            }
+        }
+        throw new JsonParseException("Expected an integer for '" + field + "'");
+    }
+
+    private static boolean readBoolean(JsonObject entry, String field) {
+        JsonElement value = entry.get(field);
+        if (value == null) {
+            return false;
+        }
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new JsonParseException("Expected true or false for '" + field + "'");
+        }
+        return value.getAsBoolean();
+    }
+
+    private static ItemStack readEssence(JsonObject essence) {
+        String name = DimletPackages.requireString(essence, "item");
+        ResourceLocation id = ResourceLocation.tryParse(name);
+        if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
+            throw new JsonParseException("Unknown essence item '" + name + "'");
+        }
+        ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(id), readInt(essence, "amount", 1));
+        if (essence.has("nbt")) {
+            try {
+                stack.setTag(TagParser.parseTag(DimletPackages.requireString(essence, "nbt")));
+            } catch (CommandSyntaxException e) {
+                throw new JsonParseException("Invalid essence NBT: " + e.getMessage());
+            }
+        }
+        if (stack.isEmpty() || stack.getCount() > stack.getMaxStackSize()) {
+            throw new JsonParseException("Invalid essence stack size or item");
+        }
+        return stack;
     }
 
     public ItemStack getEssence() {

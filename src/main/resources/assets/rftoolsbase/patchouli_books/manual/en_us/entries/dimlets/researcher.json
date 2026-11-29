@@ -17,7 +17,8 @@
     },
     {
       "type": "text",
-      "text": "Research is the bridge between loot and crafting. Once knowledge is known and stored, the Dimlet Workbench can make matching dimlets."
+      "title": "Choose your research",
+      "text": "Unresearched Lost Knowledge picks a random pattern of its rarity. Each available pattern has the same chance and repeats are possible. Research a ready dimlet or an absorber with a sample to target its pattern. An incomplete absorber can fail."
     }
   ]
 }

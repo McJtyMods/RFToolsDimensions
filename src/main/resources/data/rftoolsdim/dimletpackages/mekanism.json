@@ -21,7 +21,7 @@
   },
   {
     "type": "block",
-    "key": "mekanism:block_copper",
+    "key": "mekanism:block_fluorite",
     "rarity": "common",
     "create": 10,
     "maintain": 10,
@@ -46,6 +46,46 @@
     "create": 10,
     "maintain": 10,
     "ticks": 10,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
+    "key": "mekanism:block_raw_lead",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
+    "key": "mekanism:block_raw_osmium",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
+    "key": "mekanism:block_raw_tin",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
+    "key": "mekanism:block_raw_uranium",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
     "worldgen": true,
     "dimlet": true
   },
@@ -111,7 +151,7 @@
   },
   {
     "type": "block",
-    "key": "mekanism:copper_ore",
+    "key": "mekanism:fluorite_ore",
     "rarity": "uncommon",
     "create": 100,
     "maintain": 100,
@@ -121,7 +161,7 @@
   },
   {
     "type": "block",
-    "key": "mekanism:fluorite_ore",
+    "key": "mekanism:deepslate_fluorite_ore",
     "rarity": "uncommon",
     "create": 100,
     "maintain": 100,
@@ -141,7 +181,27 @@
   },
   {
     "type": "block",
+    "key": "mekanism:deepslate_lead_ore",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
     "key": "mekanism:osmium_ore",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
+    "key": "mekanism:deepslate_osmium_ore",
     "rarity": "uncommon",
     "create": 100,
     "maintain": 100,
@@ -171,7 +231,27 @@
   },
   {
     "type": "block",
+    "key": "mekanism:deepslate_tin_ore",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
     "key": "mekanism:uranium_ore",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "block",
+    "key": "mekanism:deepslate_uranium_ore",
     "rarity": "uncommon",
     "create": 100,
     "maintain": 100,
@@ -1701,6 +1781,16 @@
   },
   {
     "type": "fluid",
+    "key": "mekanism:nutritional_paste",
+    "rarity": "rare",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "fluid",
     "key": "mekanism:oxygen",
     "rarity": "rare",
     "create": 200,
@@ -1712,6 +1802,26 @@
   {
     "type": "fluid",
     "key": "mekanism:sodium",
+    "rarity": "rare",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "fluid",
+    "key": "mekanism:steam",
+    "rarity": "rare",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "fluid",
+    "key": "mekanism:superheated_sodium",
     "rarity": "rare",
     "create": 200,
     "maintain": 200,
@@ -1742,6 +1852,26 @@
   {
     "type": "fluid",
     "key": "mekanism:sulfuric_acid",
+    "rarity": "rare",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "fluid",
+    "key": "mekanism:uranium_hexafluoride",
+    "rarity": "rare",
+    "create": 200,
+    "maintain": 200,
+    "ticks": 100,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "fluid",
+    "key": "mekanism:uranium_oxide",
     "rarity": "rare",
     "create": 200,
     "maintain": 200,

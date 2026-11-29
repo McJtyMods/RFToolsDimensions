@@ -51,6 +51,16 @@
   },
   {
     "type": "biome",
+    "key": "minecraft:cherry_grove",
+    "rarity": "common",
+    "create": 10,
+    "maintain": 10,
+    "ticks": 1,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "biome",
     "key": "minecraft:cold_ocean",
     "rarity": "common",
     "create": 10,
@@ -132,6 +142,16 @@
   {
     "type": "biome",
     "key": "minecraft:dripstone_caves",
+    "rarity": "common",
+    "create": 10,
+    "maintain": 10,
+    "ticks": 1,
+    "worldgen": true,
+    "dimlet": true
+  },
+  {
+    "type": "biome",
+    "key": "minecraft:deep_dark",
     "rarity": "common",
     "create": 10,
     "maintain": 10,

@@ -148,10 +148,10 @@ public class CompiledDescriptor {
             biomeControllerType = BiomeControllerType.SINGLE;
         }
         if (baseBlock == null) {
-            baseBlock = Tools.getBlock(new ResourceLocation(DimensionConfig.DEFAULT_BASE_BLOCK.get())).defaultBlockState();
+            baseBlock = DimensionConfig.getDefaultBaseBlock();
         }
         if (baseLiquid == null) {
-            baseLiquid = Tools.getBlock(new ResourceLocation(DimensionConfig.DEFAULT_BASE_FLUID.get())).defaultBlockState();
+            baseLiquid = DimensionConfig.getDefaultBaseFluid();
         }
     }
 
@@ -280,13 +280,13 @@ public class CompiledDescriptor {
         compiledFeature.getBlocks().addAll(collectedBlocks);
         collectedBlocks.clear();
         if (compiledFeature.getBlocks().isEmpty()) {
-            compiledFeature.getBlocks().add(Tools.getBlock(new ResourceLocation(DimensionConfig.DEFAULT_BASE_BLOCK.get())).defaultBlockState());
+            compiledFeature.getBlocks().add(DimensionConfig.getDefaultBaseBlock());
         }
 
         compiledFeature.getFluids().addAll(collectedFluids);
         collectedFluids.clear();
         if (compiledFeature.getFluids().isEmpty()) {
-            compiledFeature.getFluids().add(Tools.getBlock(new ResourceLocation(DimensionConfig.DEFAULT_BASE_FLUID.get())).defaultBlockState());
+            compiledFeature.getFluids().add(DimensionConfig.getDefaultBaseFluid());
         }
 
         features.add(compiledFeature);
@@ -308,7 +308,7 @@ public class CompiledDescriptor {
             throw ERROR(ONLY_ONE_BLOCK);
         }
         if (collectedBlocks.isEmpty()) {
-            baseBlock = Tools.getBlock(new ResourceLocation(DimensionConfig.DEFAULT_BASE_BLOCK.get())).defaultBlockState();
+            baseBlock = DimensionConfig.getDefaultBaseBlock();
         } else {
             baseBlock = collectedBlocks.iterator().next();
         }

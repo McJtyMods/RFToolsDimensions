@@ -289,18 +289,18 @@ public class WorkbenchTileEntity extends GenericTileEntity {
 
     public List<DimletClientHelper.DimletWithInfo> getDimlets() {
         Set<KnowledgeKey> knownKeys = getSupportedKnowledgeKeys();
+        var overworld = LevelTools.getOverworld(level);
+        var knowledge = KnowledgeManager.get();
         List<DimletClientHelper.DimletWithInfo> dimlets = new ArrayList<>();
         for (DimletKey dimlet : DimletDictionary.get().getDimlets()) {
-            boolean craftable = isCraftable(knownKeys, dimlet);
+            boolean craftable = !knownKeys.isEmpty() && knownKeys.contains(knowledge.getKnowledgeKey(overworld, dimlet));
             dimlets.add(new DimletClientHelper.DimletWithInfo(dimlet, craftable));
         }
         return dimlets;
     }
 
     private boolean isCraftable(Set<KnowledgeKey> knownKeys, DimletKey dimlet) {
-        ServerLevel overworld = LevelTools.getOverworld(level);
-        KnowledgeKey kkey = KnowledgeManager.get().getKnowledgeKey(overworld, overworld.getSeed(), dimlet);
-        return knownKeys.contains(kkey);
+        return knownKeys.contains(KnowledgeManager.get().getKnowledgeKey(LevelTools.getOverworld(level), dimlet));
     }
 
     @ServerCommand(type = DimletClientHelper.DimletWithInfo.class, serializer = DimletClientHelper.DimletWithInfo.Serializer.class)
