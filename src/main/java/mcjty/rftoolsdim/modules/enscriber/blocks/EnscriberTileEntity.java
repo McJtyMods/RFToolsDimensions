@@ -9,6 +9,7 @@ import mcjty.lib.builder.BlockBuilder;
 import mcjty.lib.container.ContainerFactory;
 import mcjty.lib.container.GenericContainer;
 import mcjty.lib.container.GenericItemHandler;
+import mcjty.lib.setup.Registration;
 import mcjty.lib.tileentity.Cap;
 import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericTileEntity;
@@ -36,6 +37,8 @@ import mcjty.rftoolsdim.modules.dimlets.items.DimletItem;
 import mcjty.rftoolsdim.modules.enscriber.EnscriberModule;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
@@ -79,14 +82,41 @@ public class EnscriberTileEntity extends GenericTileEntity {
     private static final Function<EnscriberTileEntity, GenericItemHandler> ITEM_CAP = be -> be.items;
 
     @Cap(type = CapType.CONTAINER)
-    private static final Function<EnscriberTileEntity, MenuProvider> SCREEN_CAP = be -> new DefaultContainerProvider<GenericContainer>("Enscriber")
-            .containerSupplier(container(EnscriberModule.CONTAINER_ENSCRIBER, CONTAINER_FACTORY, be))
-            .itemHandler(() -> be.items)
-            .shortListener(Sync.integer(() -> be.error.getCode().ordinal(), v -> be.clientErrorCode = v))
-            .setupSync(be);
+    private static final Function<EnscriberTileEntity, MenuProvider> SCREEN_CAP = be -> {
+        be.validateDimlets();
+        return new DefaultContainerProvider<GenericContainer>("Enscriber")
+                .containerSupplier(container(EnscriberModule.CONTAINER_ENSCRIBER, CONTAINER_FACTORY, be))
+                .itemHandler(() -> be.items)
+                .shortListener(Sync.integer(() -> be.error.getCode().ordinal(), v -> be.clientErrorCode = v))
+                .setupSync(be);
+    };
 
     public EnscriberTileEntity(BlockPos pos, BlockState state) {
         super(EnscriberModule.TYPE_ENSCRIBER.get(), pos, state);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.saveAdditional(tag, provider);
+        items.save(tag, "items", provider);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider provider) {
+        super.loadAdditional(tag, provider);
+        items.load(tag, "items", provider);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        items.applyImplicitComponents(input.get(Registration.ITEM_INVENTORY));
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        items.collectImplicitComponents(builder);
     }
 
     private static boolean isDimensionTab(ItemStack s) {

@@ -1,4 +1,6 @@
 1.21-12.0.6:
+- Fixed the Dimension Enscriber losing its dimlets and tabs when the world reloads or the block is picked up
+- Fixed a chunk generation crash when a biome lists the same placed feature more than once in one decoration step
 - Added Cherry Grove, Deep Dark, Ancient City, and Trial Chambers dimlets and expanded the Mekanism dimlet catalog
 - Fixed Ore and Glass Tag dimlets on NeoForge, including existing dimlets and dimension tabs
 - Dimlet package export uses the server biome and structure registries, and bad package entries are reported without preventing startup
