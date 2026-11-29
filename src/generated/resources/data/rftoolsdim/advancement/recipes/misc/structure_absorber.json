@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:structure_absorber"
+        "recipes": "rftoolsdim:structure_absorber"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

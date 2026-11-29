@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:biome_absorber"
+        "recipes": "rftoolsdim:biome_absorber"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

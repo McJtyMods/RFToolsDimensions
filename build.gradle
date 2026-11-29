@@ -14,26 +14,36 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.gradle.userdev' version '7.1.4'
+    id 'net.neoforged.gradle.userdev' version '7.1.39'
 }
 
 apply plugin: 'com.hypherionmc.modutils.modpublisher'
 
-if (project.file('../gradletools.gradle').exists()) {
-    apply from: '../gradletools.gradle'
+// Share build tools with Multi_neo in standalone and workspace builds.
+def sharedTools = [rootProject.file('gradletools.gradle'),
+                   file('../Multi_neo/gradletools.gradle'),
+                   file('../gradletools.gradle')].find { it.isFile() }
+if (sharedTools != null) {
+    apply from: sharedTools
 } else {
-    apply from: 'https://raw.githubusercontent.com/McJtyMods/MultiWorkspace/1.21_neo/gradletools.gradle'
+    apply from: 'https://raw.githubusercontent.com/McJtyMods/MultiWorkspace/26.3_neo/gradletools.gradle'
 }
 
 group = "com.github.mcjty"
-archivesBaseName = "rftoolsdim"
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+base.archivesName = "rftoolsdim"
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 if (System.getenv('BUILD_NUMBER') != null) {
     version += "-${System.getenv('BUILD_NUMBER')}"
 }
 
 repos()
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeModule 'maven.modrinth', 'the-lost-cities' }
+    }
+}
 at()
 runs()
 jars()
@@ -44,11 +54,16 @@ sourceSets.main.resources {
 
 dependencies {
     mc()
-    jei()
     top()
+    jei()
     mcjtylib()
     rftoolsbase()
-    lostcities()
+    if (findProject(':LostCities') != null || findProperty('lostcities_version') != null) {
+        lostcities()
+    } else {
+        compileOnly "maven.modrinth:the-lost-cities:26.3-12.0.2"
+    }
 }
 
-modpublisher(['the-one-probe', 'the-lost-cities'], ['mcjtylib', 'rftools-base'], ['the-one-probe', 'the-lost-cities'], ['mcjtylib', 'rftools-base'], [])
+modpublisher(['the-one-probe', 'the-lost-cities', 'rftools-utility'], ['mcjtylib', 'rftools-base'],
+        ['the-one-probe', 'the-lost-cities', 'rftools-utility'], ['mcjtylib', 'rftools-base'], [])

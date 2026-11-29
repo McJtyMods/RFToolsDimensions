@@ -23,18 +23,19 @@ import mcjty.rftoolsdim.modules.decorative.DecorativeModule;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.SurfaceRules;
+import net.minecraft.world.level.levelgen.material.rule.BlockRule;
+import net.minecraft.world.level.levelgen.material.rule.MaterialRule;
+import net.minecraft.world.level.levelgen.material.rule.SequenceRule;
+import mcjty.rftoolsdim.dimension.features.FeatureType;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import javax.annotation.Nullable;
@@ -68,7 +69,7 @@ public class DimensionCreator {
         reservedDimensionNames.clear();
     }
 
-    public void clearDimension(ResourceLocation id) {
+    public void clearDimension(Identifier id) {
         reservedDimensionNames.remove(id.getPath());
     }
 
@@ -80,17 +81,17 @@ public class DimensionCreator {
             return null;
         }
         ResourceKey<Level> type = world.dimension();
-        ResourceLocation id = type.location();
+        Identifier id = type.identifier();
         return getCompiledDescriptor(world, id);
     }
 
-    public CompiledDescriptor getCompiledDescriptor(Level overworld, ResourceLocation id) {
+    public CompiledDescriptor getCompiledDescriptor(Level overworld, Identifier id) {
         DimensionSettings settings = getDimensionSettings(overworld, id);
         return settings == null ? null : settings.getRuntimeDescriptor();
     }
 
     @Nullable
-    private DimensionSettings getDimensionSettings(Level level, ResourceLocation id) {
+    private DimensionSettings getDimensionSettings(Level level, Identifier id) {
         ServerLevel world = LevelTools.getLevel(level, id);
         if (world != null && world.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator generator) {
             return generator.getDimensionSettings();
@@ -130,12 +131,12 @@ public class DimensionCreator {
     // Function to get the RFTools Dimensions world for the given name. Supports both rftoolsdim:xxx notation
     // as well as just xxx
     public Level getDimWorld(String name) {
-        ResourceLocation id = ResourceLocation.parse(name);
+        Identifier id = Identifier.parse(name);
         ResourceKey<Level> type = LevelTools.getId(id);
         ServerLevel world = ServerLifecycleHooks.getCurrentServer().getLevel(type);
         if (world == null) {
             if (!name.contains(":")) {
-                id = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, name);
+                id = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, name);
                 type = LevelTools.getId(id);
                 return ServerLifecycleHooks.getCurrentServer().getLevel(type);
             }
@@ -152,7 +153,7 @@ public class DimensionCreator {
 
     @Nullable
     public String getNameError(Level world, @Nullable BlockPos pos, String name) {
-        ResourceLocation id = dimensionId(name);
+        Identifier id = dimensionId(name);
         if (id == null) {
             return "Invalid dimension name: " + name;
         }
@@ -171,18 +172,18 @@ public class DimensionCreator {
     }
 
     @Nullable
-    private static ResourceLocation dimensionId(String name) {
+    private static Identifier dimensionId(String name) {
         for (String segment : name.split("/", -1)) {
             if (segment.isEmpty() || segment.equals(".") || segment.equals("..")) {
                 return null;
             }
         }
-        return ResourceLocation.tryParse(RFToolsDim.MODID + ":" + name);
+        return Identifier.tryParse(RFToolsDim.MODID + ":" + name);
     }
 
     public ServerLevel createWorld(Level world, String name, long seed, DimensionDescriptor descriptor,
                                    DimensionDescriptor randomizedDescriptor, UUID owner, boolean createReceiver) {
-        ResourceLocation id = dimensionId(name);
+        Identifier id = dimensionId(name);
         if (id == null) {
             throw new IllegalArgumentException("Invalid dimension name: " + name);
         }
@@ -206,16 +207,16 @@ public class DimensionCreator {
 
         var server = world.getServer();
         var registries = server.registryAccess();
-        var biomes = registries.registryOrThrow(Registries.BIOME);
-        for (ResourceLocation biome : compiled.getBiomes()) {
+        var biomes = registries.lookupOrThrow(Registries.BIOME);
+        for (Identifier biome : compiled.getBiomes()) {
             if (!biomes.containsKey(biome)) {
                 throw new IllegalArgumentException("Biome " + biome + " is missing. Restore its mod or datapack, or replace the dimlet.");
             }
         }
 
-        var structures = registries.registryOrThrow(Registries.STRUCTURE).asLookup();
+        var structures = registries.lookupOrThrow(Registries.STRUCTURE);
         if (!compiled.getStructures().isEmpty() && compiled.getStructures().stream().noneMatch(StructureSelection::isMode)) {
-            StructureSelection.resolve(compiled.getStructures(), structures, registries.registryOrThrow(Registries.STRUCTURE_SET).asLookup(),
+            StructureSelection.resolve(compiled.getStructures(), structures, registries.lookupOrThrow(Registries.STRUCTURE_SET),
                     missing -> {
                         throw new IllegalArgumentException("Structure, tag or set " + missing
                                 + " is missing or empty. Restore its mod or datapack, or replace the dimlet.");
@@ -228,12 +229,12 @@ public class DimensionCreator {
             case NIGHT -> DimensionRegistry.CAVERN_NIGHT_ID;
             case NORMAL -> DimensionRegistry.CAVERN_ID;
         } : compiled.getTimeType().getDimensionType();
-        var type = registries.registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, dimensionType));
-        var preset = registries.registryOrThrow(Registries.NOISE_SETTINGS).getOrThrow(terrain.getNoiseSettings());
+        var type = registries.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, dimensionType));
+        var preset = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(terrain.getNoiseSettings());
         var generator = new RFToolsChunkGenerator(
                 structures,
-                new RFTBiomeProvider(registries.registryOrThrow(Registries.WORLD_PRESET).asLookup(), biomes.asLookup(), settings),
-                seed, Holder.direct(adapt(preset, settings)), settings
+                new RFTBiomeProvider(registries.lookupOrThrow(Registries.WORLD_PRESET), biomes, settings),
+                seed, Holder.direct(adapt(preset.value(), settings)), settings
         );
         generator.validate();
 
@@ -283,25 +284,23 @@ public class DimensionCreator {
 
         if (compiledDescriptor.getBaseBlock() != null) {
             builder.baseBlock(compiledDescriptor.getBaseBlock());
-            SurfaceRules.RuleSource adapted = adaptSurfaceRule(in.surfaceRule(), compiledDescriptor.getBaseBlock());
-            builder.ruleSource(adapted);
+            builder.ruleSource(Holder.direct(adaptMaterialRule(in.materialRule().value(), compiledDescriptor.getBaseBlock())));
+        }
+        if (compiledDescriptor.getFeatureControls().contains(FeatureType.CLEAN)) {
+            builder.ruleSource(Holder.direct(new SequenceRule(List.of())));
         }
         builder.liquidBlock(compiledDescriptor.getBaseLiquid());
         return builder.build(settings);
     }
 
-    private SurfaceRules.RuleSource adaptSurfaceRule(SurfaceRules.RuleSource input, BlockState baseBlock) {
-        if (input instanceof SurfaceRules.BlockRuleSource) {
-            return new SurfaceRules.BlockRuleSource(baseBlock);
-        } else if (input instanceof SurfaceRules.SequenceRuleSource sequenceRuleSource) {
-            SurfaceRules.SequenceRuleSource output = new SurfaceRules.SequenceRuleSource(new ArrayList<>());
-            for (SurfaceRules.RuleSource source : sequenceRuleSource.sequence()) {
-                output.sequence().add(adaptSurfaceRule(source, baseBlock));
-            }
-            return output;
-        } else {
-            return input;
+    private MaterialRule adaptMaterialRule(MaterialRule rule, BlockState baseBlock) {
+        if (rule instanceof BlockRule) {
+            return new BlockRule(baseBlock);
         }
+        if (rule instanceof SequenceRule sequence) {
+            return new SequenceRule(sequence.sequence().stream().map(child -> adaptMaterialRule(child, baseBlock)).toList());
+        }
+        return rule;
     }
 
     // Returns null on success, otherwise an error string.

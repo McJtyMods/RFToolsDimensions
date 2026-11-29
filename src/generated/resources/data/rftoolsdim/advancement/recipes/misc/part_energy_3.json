@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:part_energy_3"
+        "recipes": "rftoolsdim:part_energy_3"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

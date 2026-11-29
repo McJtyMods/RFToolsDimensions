@@ -20,9 +20,11 @@ import mcjty.rftoolsdim.modules.dimlets.data.DimletSettings;
 import mcjty.rftoolsdim.modules.dimlets.network.PacketSendDimletPackages;
 import mcjty.rftoolsdim.modules.knowledge.data.KnowledgeManager;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
@@ -33,7 +35,6 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.HashMap;
 import java.util.List;
@@ -68,7 +69,7 @@ public class ForgeEventHandlers {
 
     @SubscribeEvent
     public void onWorldTick(LevelTickEvent.Pre event) {
-        if (!event.getLevel().isClientSide) {
+        if (!event.getLevel().isClientSide()) {
             // This should be in PotentialSpawns but that doesn't appear to be working correctly
             handleSpawning(event);
 
@@ -79,7 +80,7 @@ public class ForgeEventHandlers {
     }
 
     private void handleSpawning(LevelTickEvent.Pre event) {
-        if (event.getLevel().isClientSide) {
+        if (event.getLevel().isClientSide()) {
             return;
         }
         ServerLevel serverWorld = (ServerLevel) event.getLevel();
@@ -89,7 +90,7 @@ public class ForgeEventHandlers {
         if (serverWorld.getChunkSource().getGenerator() instanceof RFToolsChunkGenerator chunkGenerator) {
             if (random.nextInt(20) == 10) {
                 CompiledDescriptor compiledDescriptor = chunkGenerator.getDimensionSettings().getRuntimeDescriptor();
-                DimensionData data = PersistantDimensionManager.get(serverWorld).getData(serverWorld.dimension().location());
+                DimensionData data = PersistantDimensionManager.get(serverWorld).getData(serverWorld.dimension().identifier());
                 if (!compiledDescriptor.getAttributeTypes().contains(AttributeType.NOBLOBS)
                         && !compiledDescriptor.getAttributeTypes().contains(AttributeType.PEACEFUL)) {
                     int count = 0;
@@ -113,7 +114,7 @@ public class ForgeEventHandlers {
 
     @SubscribeEvent
     public void onServerTick(ServerTickEvent.Post event) {
-        DynamicDimensionManager.retireScheduledDimensions(event.getServer());
+        DynamicDimensionManager.applyScheduledLevelChanges(event.getServer());
     }
 
     @SubscribeEvent
@@ -128,7 +129,7 @@ public class ForgeEventHandlers {
         var attributes = descriptor.getAttributeTypes();
         if (category == MobCategory.MONSTER && attributes.contains(AttributeType.PEACEFUL)) {
             for (var spawn : List.copyOf(event.getSpawnerDataList())) {
-                if (!mobs.contains(spawn.type)) {
+                if (!mobs.contains(spawn.value().type())) {
                     event.removeSpawnerData(spawn);
                 }
             }
@@ -138,8 +139,8 @@ public class ForgeEventHandlers {
             return;
         }
         for (var mob : mobs) {
-            if (mob.getCategory() == category && event.getSpawnerDataList().stream().noneMatch(spawn -> spawn.type == mob)) {
-                event.addSpawnerData(new MobSpawnSettings.SpawnerData(mob, 20, 1, 3));
+            if (mob.getCategory() == category && event.getSpawnerDataList().stream().noneMatch(spawn -> spawn.value().type() == mob)) {
+                event.addSpawnerData(new Weighted<>(new MobSpawnSettings.SpawnerData(mob, UniformInt.of(1, 3)), 20));
             }
         }
     }
@@ -147,7 +148,7 @@ public class ForgeEventHandlers {
     @SubscribeEvent
     public void onFinalizeSpawn(FinalizeSpawnEvent event) {
         switch (event.getSpawnType()) {
-            case BREEDING, BUCKET, COMMAND, SPAWN_EGG, DISPENSER -> {
+            case BREEDING, BUCKET, COMMAND, SPAWN_ITEM_USE, DISPENSER -> {
                 return;
             }
         }
@@ -185,7 +186,7 @@ public class ForgeEventHandlers {
     @SubscribeEvent
     public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            DimensionWeather.syncPlayer(player, player.serverLevel());
+            DimensionWeather.syncPlayer(player, player.level());
         }
     }
 
@@ -194,7 +195,7 @@ public class ForgeEventHandlers {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        DimensionWeather.syncPlayer(player, player.serverLevel());
+        DimensionWeather.syncPlayer(player, player.level());
         // Send over the dimlets to the client
         RFToolsDim.setup.getLogger().info("Client logged in: sending dimlet packages");
         Map<DimletKey, DimletSettings> collected = new HashMap<>();
@@ -202,12 +203,12 @@ public class ForgeEventHandlers {
         for (DimletKey key : dictionary.getDimlets()) {
             collected.put(key, dictionary.getSettings(key));
             if (collected.size() >= 100) {
-                RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(player.serverLevel(), collected), player);
+                RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(player.level(), collected), player);
                 collected.clear();
             }
         }
         if (!collected.isEmpty()) {
-            RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(player.serverLevel(), collected), player);
+            RFToolsDimMessages.sendToPlayer(PacketSendDimletPackages.create(player.level(), collected), player);
         }
     }
 

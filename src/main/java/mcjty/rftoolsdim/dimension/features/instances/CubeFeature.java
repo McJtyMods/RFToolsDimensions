@@ -19,9 +19,9 @@ public record CubeFeature(boolean hollow, boolean liquid) implements IFeature {
     @Override
     public boolean generate(WorldGenLevel reader, ChunkGenerator generator, BlockPos pos,
                             List<BlockState> states, List<BlockState> liquids, long prime) {
-        ChunkPos cp = new ChunkPos(pos);
-        int chunkX = cp.x;
-        int chunkZ = cp.z;
+        ChunkPos cp = ChunkPos.containing(pos);
+        int chunkX = cp.x();
+        int chunkZ = cp.z();
         int size = generator instanceof RFToolsChunkGenerator rftools && rftools.getDimensionSettings().usesDimensionWorldgen() ? 2 : 1;
 
         BlockState filler = Blocks.AIR.defaultBlockState();

@@ -89,5 +89,83 @@
     "essence": {
       "id": "minecraft:dirt"
     }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:pale_oak_logs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:pale_oak_log"
+    }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:poplar_logs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:poplar_log"
+    }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:wool_slabs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:white_wool_slab"
+    }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:wool_stairs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:white_wool_stairs"
+    }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:concrete_slabs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:white_concrete_slab"
+    }
+  },
+  {
+    "type": "tag",
+    "key": "minecraft:concrete_stairs",
+    "rarity": "uncommon",
+    "create": 100,
+    "maintain": 100,
+    "ticks": 40,
+    "worldgen": true,
+    "dimlet": true,
+    "essence": {
+      "id": "minecraft:white_concrete_stairs"
+    }
   }
 ]

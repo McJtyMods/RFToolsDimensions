@@ -9,9 +9,9 @@ import mcjty.lib.gui.widgets.Panel;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.modules.workbench.WorkbenchModule;
 import mcjty.rftoolsdim.modules.workbench.blocks.ResearcherTileEntity;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import javax.annotation.Nonnull;
@@ -27,13 +27,12 @@ public class GuiResearcher extends GenericGuiContainer<ResearcherTileEntity, Gen
     private EnergyBar energyBar;
     private Label progress;
 
-    private static final ResourceLocation iconLocation = ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/researcher.png");
+    private static final Identifier iconLocation = Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "textures/gui/researcher.png");
 
     public GuiResearcher(GenericContainer container, Inventory inventory, Component title) {
         super(container, inventory, title, WorkbenchModule.RESEARCHER.block().get().getManualEntry());
 
-        imageWidth = WIDTH;
-        imageHeight = HEIGHT;
+        setWindowDimensions(WIDTH, HEIGHT);
     }
 
     @Override
@@ -65,7 +64,7 @@ public class GuiResearcher extends GenericGuiContainer<ResearcherTileEntity, Gen
     }
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int x, int y) {
+    protected void renderBg(@Nonnull GuiGraphicsExtractor graphics, float partialTicks, int x, int y) {
         updateFields();
         drawWindow(graphics, partialTicks, x, y);
     }

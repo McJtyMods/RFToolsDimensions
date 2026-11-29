@@ -1,5 +1,10 @@
 package mcjty.rftoolsdim.modules.blob;
 
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+
+import static mcjty.rftoolsdim.RFToolsDim.MODID;
+import net.minecraft.core.registries.Registries;
 import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
 import mcjty.lib.modules.IModule;
@@ -32,19 +37,19 @@ public class BlobModule implements IModule {
                     MobCategory.MONSTER)
                     .sized(1.0F, 1.0F)
                     .setShouldReceiveVelocityUpdates(false)
-                    .build("dimensional_blob_common"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "dimensional_blob_common"))));
     public static final Supplier<EntityType<DimensionalBlobEntity>> DIMENSIONAL_BLOB_RARE = ENTITIES.register("dimensional_blob_rare",
             () -> EntityType.Builder.of((EntityType<DimensionalBlobEntity> type, Level world) -> new DimensionalBlobEntity(type, world, DimletRarity.RARE),
                     MobCategory.MONSTER)
                     .sized(1.3F, 1.3F)
                     .setShouldReceiveVelocityUpdates(false)
-                    .build("dimensional_blob_rare"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "dimensional_blob_rare"))));
     public static final Supplier<EntityType<DimensionalBlobEntity>> DIMENSIONAL_BLOB_LEGENDARY = ENTITIES.register("dimensional_blob_legendary",
             () -> EntityType.Builder.of((EntityType<DimensionalBlobEntity> type, Level world) -> new DimensionalBlobEntity(type, world, DimletRarity.LEGENDARY),
                     MobCategory.MONSTER)
                     .sized(1.8F, 1.8F)
                     .setShouldReceiveVelocityUpdates(false)
-                    .build("dimensional_blob_legendary"));
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(MODID, "dimensional_blob_legendary"))));
 
     public BlobModule(IEventBus bus, Dist dist) {
         bus.addListener(this::registerEntityAttributes);

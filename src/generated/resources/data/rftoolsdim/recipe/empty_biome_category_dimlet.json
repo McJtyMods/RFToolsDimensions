@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "tag": "minecraft:saplings"
-    },
-    "E": {
-      "item": "rftoolsdim:empty_dimlet"
-    },
-    "r": {
-      "item": "minecraft:redstone"
-    }
+    "C": "#minecraft:saplings",
+    "E": "rftoolsdim:empty_dimlet",
+    "r": "minecraft:redstone"
   },
   "pattern": [
     "rCr",
@@ -18,7 +11,6 @@
     "rCr"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:empty_biome_category_dimlet"
   }
 }

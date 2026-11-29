@@ -10,6 +10,7 @@ import mcjty.rftoolsdim.dimension.power.PowerHandler;
 import mcjty.rftoolsdim.modules.blob.BlobModule;
 import mcjty.rftoolsdim.modules.decorative.DecorativeModule;
 import mcjty.rftoolsdim.modules.dimensionbuilder.DimensionBuilderModule;
+import mcjty.rftoolsdim.modules.dimensionbuilder.client.DimensionItemProperties;
 import mcjty.rftoolsdim.modules.dimensionbuilder.items.PhasedFieldGenerator;
 import mcjty.rftoolsdim.modules.dimensioneditor.DimensionEditorModule;
 import mcjty.rftoolsdim.modules.dimlets.DimletModule;
@@ -64,9 +65,9 @@ public class RFToolsDim {
         bus.addListener(this::onRegisterCapabilities);
 
         if (dist.isClient()) {
+            bus.addListener(DimensionItemProperties::register);
             NeoForge.EVENT_BUS.addListener(ClientSetup::onPlayerLogout);
             NeoForge.EVENT_BUS.addListener(OverlayRenderer::render);
-            bus.addListener(ClientSetup::registerDimensionEffects);
             bus.addListener(modules::initClient);
 //            FMLJavaModLoadingContext.get().getModEventBus().addListener(ClientEventHandlers::onClientTick);
         }
@@ -74,20 +75,20 @@ public class RFToolsDim {
 
     private void processIMC(final InterModProcessEvent event) {
         event.getIMCStream().forEach(message -> {
-            if (IDimensionManager.GET_DIMENSION_MANAGER.equals(message.getMethod())) {
-                Supplier<Function<IDimensionManager, Void>> supplier = message.getMessageSupplier();
-                supplier.get().apply(new DimensionManager());
+            if (IDimensionManager.GET_DIMENSION_MANAGER.equals(message.method())) {
+                Supplier<?> supplier = message.messageSupplier();
+                ((Function<IDimensionManager, Void>) supplier.get()).apply(new DimensionManager());
             }
         });
     }
 
-    public static <T extends Item> Supplier<T> tab(Supplier<T> supplier) {
-        return instance.setup.tab(supplier);
+    public static <T extends Item> Function<Item.Properties, T> tab(Function<Item.Properties, T> factory) {
+        return properties -> setup.tab(() -> factory.apply(properties)).get();
     }
 
-    private void onDataGen(GatherDataEvent event) {
+    private void onDataGen(GatherDataEvent.Client event) {
         DataGen datagen = new DataGen(MODID, event);
-        modules.datagen(datagen, event.getLookupProvider());
+        modules.datagen(datagen, event.getWorldLookupProvider());
         datagen.generate();
     }
 
@@ -108,7 +109,7 @@ public class RFToolsDim {
         Registration.ITEMS.getRegister().getEntries().forEach(entry -> {
             Item item = entry.get();
             if (item instanceof PhasedFieldGenerator generator) {
-                event.registerItem(Capabilities.EnergyStorage.ITEM, (stack, context) -> generator.createEnergyStorage(stack), item);
+                event.registerItem(Capabilities.Energy.ITEM, (stack, context) -> generator.createEnergyStorage(context), item);
             }
         });
     }

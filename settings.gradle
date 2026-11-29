@@ -8,5 +8,17 @@ pluginManagement {
 }
 
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.5.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
+
+// Prefer matching sibling sources for standalone development.
+['McJtyLib', 'TheOneProbe', 'RFToolsBase', 'LostCities'].each { mod ->
+    def configured = providers.gradleProperty("mod.${mod}").orNull
+    def checkout = configured ? file(configured) : file("../${mod}_neo")
+    if (new File(checkout, 'build.gradle').isFile()) {
+        include mod
+        project(":${mod}").projectDir = checkout
+    }
+}
+
+rootProject.name = 'RFToolsDimensions'

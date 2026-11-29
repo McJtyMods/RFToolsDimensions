@@ -3,7 +3,7 @@
   "criteria": {
     "has_the_recipe": {
       "conditions": {
-        "recipe": "rftoolsdim:legendary_lost_knowledge"
+        "recipes": "rftoolsdim:legendary_lost_knowledge"
       },
       "trigger": "minecraft:recipe_unlocked"
     },

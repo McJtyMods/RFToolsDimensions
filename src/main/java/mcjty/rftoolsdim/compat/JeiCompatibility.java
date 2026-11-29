@@ -10,7 +10,7 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.registration.ISubtypeRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -22,8 +22,8 @@ public class JeiCompatibility implements IModPlugin {
 
     @Nonnull
     @Override
-    public ResourceLocation getPluginUid() {
-        return ResourceLocation.fromNamespaceAndPath(RFToolsDim.MODID, "jeiplugin");
+    public Identifier getPluginUid() {
+        return Identifier.fromNamespaceAndPath(RFToolsDim.MODID, "jeiplugin");
     }
 
     @Override
@@ -53,9 +53,5 @@ public class JeiCompatibility implements IModPlugin {
             return key == null ? "null" : key.key();
         }
 
-        @Override
-        public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
-            return "";
-        }
     }
 }

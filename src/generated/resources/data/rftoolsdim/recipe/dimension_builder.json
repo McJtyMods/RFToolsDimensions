@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "F": {
-      "item": "rftoolsbase:machine_frame"
-    },
-    "d": {
-      "item": "minecraft:diamond"
-    },
-    "e": {
-      "item": "minecraft:emerald"
-    },
-    "g": {
-      "item": "minecraft:gold_ingot"
-    },
-    "o": {
-      "tag": "c:ender_pearls"
-    }
+    "F": "rftoolsbase:machine_frame",
+    "d": "minecraft:diamond",
+    "e": "minecraft:emerald",
+    "g": "minecraft:gold_ingot",
+    "o": "#c:ender_pearls"
   },
   "pattern": [
     "oeo",
@@ -24,7 +13,6 @@
     "ggg"
   ],
   "result": {
-    "count": 1,
     "id": "rftoolsdim:dimension_builder"
   }
 }

@@ -62,19 +62,19 @@
     },
     "facing=up,operationtype=building1": {
       "model": "rftoolsdim:block/dimensioneditor_busy1",
-      "x": -90
+      "x": 270
     },
     "facing=up,operationtype=building2": {
       "model": "rftoolsdim:block/dimensioneditor_busy2",
-      "x": -90
+      "x": 270
     },
     "facing=up,operationtype=charging": {
       "model": "rftoolsdim:block/dimensioneditor",
-      "x": -90
+      "x": 270
     },
     "facing=up,operationtype=empty": {
       "model": "rftoolsdim:block/dimensioneditor_empty",
-      "x": -90
+      "x": 270
     },
     "facing=west,operationtype=building1": {
       "model": "rftoolsdim:block/dimensioneditor_busy1",

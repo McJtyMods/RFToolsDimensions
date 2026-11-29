@@ -1,6 +1,8 @@
 package mcjty.rftoolsdim.modules.dimlets.lootmodifier;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.core.Holder;
+import java.util.Optional;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -21,8 +23,7 @@ import java.util.List;
 
 public class EndermanLootModifier extends LootModifier {
 
-    public static final MapCodec<EndermanLootModifier> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            LOOT_CONDITIONS_CODEC.fieldOf("conditions").forGetter(l -> l.conditions),
+    public static final MapCodec<EndermanLootModifier> CODEC = RecordCodecBuilder.mapCodec(instance -> codecStart(instance).and(instance.group(
             Codec.FLOAT.fieldOf("commonKnowledgeChance").forGetter(l -> l.commonKnowledgeChance),
             Codec.FLOAT.fieldOf("uncommonKnowledgeChance").forGetter(l -> l.uncommonKnowledgeChance),
             Codec.FLOAT.fieldOf("rareKnowledgeChance").forGetter(l -> l.rareKnowledgeChance),
@@ -31,7 +32,7 @@ public class EndermanLootModifier extends LootModifier {
             Codec.FLOAT.fieldOf("uncommonDimletChance").forGetter(l -> l.uncommonDimletChance),
             Codec.FLOAT.fieldOf("rareDimletChance").forGetter(l -> l.rareDimletChance),
             Codec.FLOAT.fieldOf("legendaryDimletChance").forGetter(l -> l.legendaryDimletChance)
-    ).apply(instance, EndermanLootModifier::new));
+    )).apply(instance, EndermanLootModifier::new));
 
 
     private final float commonKnowledgeChance;
@@ -43,10 +44,10 @@ public class EndermanLootModifier extends LootModifier {
     private final float rareDimletChance;
     private final float legendaryDimletChance;
 
-    public EndermanLootModifier(LootItemCondition[] conditionsIn,
+    public EndermanLootModifier(Optional<Holder<LootItemCondition>> condition, int priority,
                                 float commonKnowledgeChance, float uncommonKnowledgeChance, float rareKnowledgeChance, float legendaryKnowledgeChance,
                                 float commonDimletChance, float uncommonDimletChance, float rareDimletChance, float legendaryDimletChance) {
-        super(conditionsIn);
+        super(condition, priority);
         this.commonKnowledgeChance = commonKnowledgeChance;
         this.uncommonKnowledgeChance = uncommonKnowledgeChance;
         this.rareKnowledgeChance = rareKnowledgeChance;

@@ -5,7 +5,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
@@ -26,7 +26,7 @@ public class StructureSelection {
 
     public static String normalize(String name) {
         boolean tag = name.startsWith("#");
-        var id = ResourceLocation.tryParse(tag ? name.substring(1) : name);
+        var id = Identifier.tryParse(tag ? name.substring(1) : name);
         return id == null ? null : (tag ? "#" : "") + id;
     }
 
@@ -40,7 +40,7 @@ public class StructureSelection {
         Set<Holder<Structure>> enabledStructures = new LinkedHashSet<>();
         for (String selection : selections) {
             boolean tagOnly = selection.startsWith("#");
-            ResourceLocation id = ResourceLocation.tryParse(tagOnly ? selection.substring(1) : selection);
+            Identifier id = Identifier.tryParse(tagOnly ? selection.substring(1) : selection);
             var set = sets.get(ResourceKey.create(Registries.STRUCTURE_SET, id));
             var structure = structures.get(ResourceKey.create(Registries.STRUCTURE, id));
             var tag = structures.get(TagKey.create(Registries.STRUCTURE, id));
@@ -61,7 +61,7 @@ public class StructureSelection {
         }
 
         Set<Holder<Structure>> withPlacement = new LinkedHashSet<>();
-        for (var set : sets.listElements().sorted(Comparator.comparing(holder -> holder.key().location())).toList()) {
+        for (var set : sets.listElements().sorted(Comparator.comparing(holder -> holder.key().identifier())).toList()) {
             var entries = set.value().structures();
             var selectedEntries = entries.stream().filter(entry -> enabledStructures.contains(entry.structure())).toList();
             if (!selectedEntries.isEmpty()) {
@@ -72,7 +72,7 @@ public class StructureSelection {
         }
         enabledStructures.removeAll(withPlacement);
         for (var structure : enabledStructures) {
-            int salt = structure.unwrapKey().orElseThrow().location().hashCode() & Integer.MAX_VALUE;
+            int salt = structure.unwrapKey().orElseThrow().identifier().hashCode() & Integer.MAX_VALUE;
             var placement = new RandomSpreadStructurePlacement(12, 5, RandomSpreadType.LINEAR, salt);
             result.add(Holder.direct(new StructureSet(structure, placement)));
         }

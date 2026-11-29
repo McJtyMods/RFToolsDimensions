@@ -1,5 +1,6 @@
 package mcjty.rftoolsdim.dimension.tools;
 
+import com.mojang.serialization.Lifecycle;
 import mcjty.rftoolsdim.RFToolsDim;
 import mcjty.rftoolsdim.compat.RFToolsUtilityCompat;
 import mcjty.rftoolsdim.dimension.data.DimensionCreator;
@@ -11,13 +12,14 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
-import net.minecraft.world.level.border.BorderChangeListener;
+
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.storage.DerivedLevelData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.neoforge.common.NeoForge;
@@ -40,7 +42,7 @@ import java.util.function.Consumer;
  */
 public class DynamicDimensionManager {
 
-    private static final List<RetirementRequest> pendingRetirements = new ArrayList<>();
+    private static final List<ScheduledLevelChange> pendingLevelChanges = new ArrayList<>();
 
     public static boolean isRegistered(MinecraftServer server, ResourceKey<Level> key) {
         return server.getLevel(key) != null || getLevelStem(server, key) != null;
@@ -53,20 +55,19 @@ public class DynamicDimensionManager {
     @SuppressWarnings("deprecation")
     public static ServerLevel createLevel(MinecraftServer server, ResourceKey<Level> key, LevelStem stem, Consumer<ServerLevel> initialize) {
         if (isRegistered(server, key)) {
-            throw new IllegalStateException("Dimension " + key.location() + " is already registered");
+            throw new IllegalStateException("Dimension " + key.identifier() + " is already registered");
         }
         if (hasRetainedFiles(server, key)) {
-            throw new IllegalStateException(retainedFilesMessage(key.location()));
+            throw new IllegalStateException(retainedFilesMessage(key.identifier()));
         }
 
         var registry = replaceStem(server, key, stem);
-        var overworld = server.overworld();
         var worldData = server.getWorldData();
         ServerLevel level = new ServerLevel(
                 server, server.executor, server.storageSource, new DerivedLevelData(worldData, worldData.overworldData()),
-                key, stem, server.progressListenerFactory.create(11), false,
-                BiomeManager.obfuscateSeed(worldData.worldGenOptions().seed()),
-                List.of(), false, null
+                key, stem, false,
+                BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()),
+                List.of(), false
         );
 
         try {
@@ -77,15 +78,15 @@ public class DynamicDimensionManager {
         }
 
         installStems(server, registry);
-        server.forgeGetWorldMap().put(key, level);
-        overworld.getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(level.getWorldBorder()));
-        server.markWorldsDirty();
+        server.levels.put(key, level);
+        level.getWorldBorder().setAbsoluteMaxSize(server.getAbsoluteMaxWorldSize());
+        server.getPlayerList().addWorldborderListener(level);
         notifyLevelLoaded(level);
         syncClientDimensionLists(key, true);
         return level;
     }
 
-    public static String retainedFilesMessage(ResourceLocation id) {
+    public static String retainedFilesMessage(Identifier id) {
         return "Dimension " + id + " has saved files. Stop the server and archive dimensions/" + id.getNamespace() + "/" + id.getPath() + " before reusing the name.";
     }
 
@@ -102,44 +103,50 @@ public class DynamicDimensionManager {
                 var archiveRoot = server.storageSource.getLevelPath(LevelResource.ROOT).resolve("rftoolsdim_failed_creations");
                 Files.createDirectories(archiveRoot);
                 var archive = Files.move(path, archiveRoot.resolve(UUID.randomUUID().toString()));
-                RFToolsDim.setup.getLogger().warn("Archived failed creation of {} at {}", level.dimension().location(), archive);
+                RFToolsDim.setup.getLogger().warn("Archived failed creation of {} at {}", level.dimension().identifier(), archive);
             }
         } catch (IOException | RuntimeException cleanupFailure) {
             failure.addSuppressed(cleanupFailure);
         }
     }
 
-    public static void requestRetirement(MinecraftServer server, ResourceLocation id, boolean staleOnly, Consumer<RetirementResult> callback) {
-        pendingRetirements.add(new RetirementRequest(server, id, staleOnly, callback));
+    // Schedule changes on the server thread, after Minecraft finishes ticking and iterating its levels.
+    public static void runAfterLevelTicks(MinecraftServer server, Runnable change) {
+        pendingLevelChanges.add(new ScheduledLevelChange(server, change));
     }
 
-    public static void retireScheduledDimensions(MinecraftServer server) {
-        if (pendingRetirements.isEmpty()) {
+    public static void applyScheduledLevelChanges(MinecraftServer server) {
+        if (pendingLevelChanges.isEmpty()) {
             return;
         }
-        var requests = List.copyOf(pendingRetirements);
-        pendingRetirements.clear();
-        for (var request : requests) {
-            if (request.server() != server) {
-                continue;
-            }
-            try {
-                RetirementResult result;
+        var changes = List.copyOf(pendingLevelChanges);
+        pendingLevelChanges.clear();
+        for (var change : changes) {
+            if (change.server() == server) {
                 try {
-                    result = retire(server, request.id(), request.staleOnly());
+                    change.action().run();
                 } catch (RuntimeException error) {
-                    RFToolsDim.setup.getLogger().error("Could not retire dimension {}", request.id(), error);
-                    result = new RetirementResult(false, "Could not retire " + request.id() + ". See the server log.");
+                    RFToolsDim.setup.getLogger().error("Could not apply a scheduled dimension change", error);
                 }
-                request.callback().accept(result);
-            } catch (RuntimeException error) {
-                RFToolsDim.setup.getLogger().error("Could not report retirement of {}", request.id(), error);
             }
         }
+    }
+
+    public static void requestRetirement(MinecraftServer server, Identifier id, boolean staleOnly, Consumer<RetirementResult> callback) {
+        runAfterLevelTicks(server, () -> {
+            RetirementResult result;
+            try {
+                result = retire(server, id, staleOnly);
+            } catch (RuntimeException error) {
+                RFToolsDim.setup.getLogger().error("Could not retire dimension {}", id, error);
+                result = new RetirementResult(false, "Could not retire " + id + ". See the server log.");
+            }
+            callback.accept(result);
+        });
     }
 
     @SuppressWarnings("deprecation")
-    private static RetirementResult retire(MinecraftServer server, ResourceLocation id, boolean staleOnly) {
+    private static RetirementResult retire(MinecraftServer server, Identifier id, boolean staleOnly) {
         if (!RFToolsDim.MODID.equals(id.getNamespace())) {
             return new RetirementResult(false, id + " is outside the RFTools Dimensions namespace.");
         }
@@ -164,14 +171,7 @@ public class DynamicDimensionManager {
         if (liveRFToolsLevel) {
             level.save(null, true, false);
             notifyLevelUnloaded(level);
-            server.forgeGetWorldMap().remove(key);
-            server.markWorldsDirty();
-            var border = server.overworld().getWorldBorder();
-            for (var listener : List.copyOf(border.listeners)) {
-                if (listener instanceof BorderChangeListener.DelegateBorderChangeListener delegate && delegate.worldBorder == level.getWorldBorder()) {
-                    border.removeListener(listener);
-                }
-            }
+            server.levels.remove(key);
             try {
                 level.close();
             } catch (IOException | RuntimeException error) {
@@ -181,7 +181,6 @@ public class DynamicDimensionManager {
         }
         if (registry != null) {
             installStems(server, registry);
-            server.storageSource.saveDataTag(server.registryAccess(), server.getWorldData(), server.getPlayerList().getSingleplayerData());
         }
 
         if (liveRFToolsLevel || (level == null && (stem == null || removeStem))) {
@@ -194,6 +193,7 @@ public class DynamicDimensionManager {
         metadata.forget(id);
         DimensionCreator.get().clearDimension(id);
         if (liveRFToolsLevel || removeStem) {
+            server.saveEverything(true, true, false);
             syncClientDimensionLists(key, false);
             return new RetirementResult(true, "Retired " + id + ". Its dimension files have been kept.");
         }
@@ -202,16 +202,16 @@ public class DynamicDimensionManager {
 
     @Nullable
     private static LevelStem getLevelStem(MinecraftServer server, ResourceKey<Level> key) {
-        return server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(stemKey(key));
+        return server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM).getValue(stemKey(key));
     }
 
     private static ResourceKey<LevelStem> stemKey(ResourceKey<Level> key) {
-        return ResourceKey.create(Registries.LEVEL_STEM, key.location());
+        return ResourceKey.create(Registries.LEVEL_STEM, key.identifier());
     }
 
     private static Registry<LevelStem> replaceStem(MinecraftServer server, ResourceKey<Level> key, @Nullable LevelStem stem) {
-        var old = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM);
-        var replacement = new MappedRegistry<>(Registries.LEVEL_STEM, old.registryLifecycle(), false);
+        var old = server.registryAccess().lookupOrThrow(Registries.LEVEL_STEM);
+        var replacement = new MappedRegistry<>(Registries.LEVEL_STEM, Lifecycle.stable(), false);
         var dimension = stemKey(key);
         for (var entry : old.entrySet()) {
             if (!entry.getKey().equals(dimension)) {
@@ -229,13 +229,16 @@ public class DynamicDimensionManager {
         var registries = new HashMap<ResourceKey<? extends Registry<?>>, Registry<?>>(composite.registries);
         registries.put(Registries.LEVEL_STEM, stems);
         composite.registries = registries;
+        var settings = server.getWorldGenSettings();
+        settings.dimensions = new WorldDimensions(stems);
+        settings.setDirty();
     }
 
     private static void notifyLevelLoaded(ServerLevel level) {
         try {
             NeoForge.EVENT_BUS.post(new LevelEvent.Load(level));
         } catch (RuntimeException error) {
-            RFToolsDim.setup.getLogger().error("Error notifying listeners of dimension creation {}", level.dimension().location(), error);
+            RFToolsDim.setup.getLogger().error("Error notifying listeners of dimension creation {}", level.dimension().identifier(), error);
         }
     }
 
@@ -243,7 +246,7 @@ public class DynamicDimensionManager {
         try {
             NeoForge.EVENT_BUS.post(new LevelEvent.Unload(level));
         } catch (RuntimeException error) {
-            RFToolsDim.setup.getLogger().error("Error notifying listeners of dimension retirement {}", level.dimension().location(), error);
+            RFToolsDim.setup.getLogger().error("Error notifying listeners of dimension retirement {}", level.dimension().identifier(), error);
         }
     }
 
@@ -252,13 +255,13 @@ public class DynamicDimensionManager {
             Set<ResourceKey<Level>> dimensions = Set.of(key);
             PacketSyncDimensionListChanges.updateClientDimensionLists(added ? dimensions : Set.of(), added ? Set.of() : dimensions);
         } catch (RuntimeException error) {
-            RFToolsDim.setup.getLogger().error("Could not sync dimension {} to clients", key.location(), error);
+            RFToolsDim.setup.getLogger().error("Could not sync dimension {} to clients", key.identifier(), error);
         }
     }
 
     public record RetirementResult(boolean success, String message) {
     }
 
-    private record RetirementRequest(MinecraftServer server, ResourceLocation id, boolean staleOnly, Consumer<RetirementResult> callback) {
+    private record ScheduledLevelChange(MinecraftServer server, Runnable action) {
     }
 }

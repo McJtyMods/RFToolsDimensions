@@ -15,7 +15,6 @@ import mcjty.rftoolsdim.setup.Registration;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -26,7 +25,6 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import java.util.function.Supplier;
 
 import static mcjty.lib.datagen.DataGen.has;
-import static mcjty.rftoolsdim.RFToolsDim.tab;
 import static mcjty.rftoolsdim.setup.Registration.*;
 
 public class EnscriberModule implements IModule {
@@ -34,7 +32,7 @@ public class EnscriberModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, EnscriberTileEntity> ENSCRIBER = RBLOCKS.registerBlock("enscriber",
             EnscriberTileEntity.class,
             EnscriberTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             EnscriberTileEntity::new);
     public static final Supplier<BlockEntityType<EnscriberTileEntity>> TYPE_ENSCRIBER = ENSCRIBER.be();
     public static final Supplier<MenuType<GenericContainer>> CONTAINER_ENSCRIBER = CONTAINERS.register("enscriber", GenericContainer::createContainerType);

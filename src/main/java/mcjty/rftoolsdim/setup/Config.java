@@ -30,9 +30,9 @@ public class Config {
         COMMON_CONFIG = COMMON_BUILDER.build();
         CLIENT_CONFIG = CLIENT_BUILDER.build();
 
-        mod.registerConfig(ModConfig.Type.CLIENT, CLIENT_CONFIG);
-        mod.registerConfig(ModConfig.Type.COMMON, COMMON_CONFIG);
-        mod.registerConfig(ModConfig.Type.SERVER, SERVER_CONFIG);
+        mod.registerConfig(ModConfig.Type.LOCAL, CLIENT_CONFIG);
+        mod.registerConfig(ModConfig.Type.SYNCED, COMMON_CONFIG, "rftoolsdim-common.toml");
+        mod.registerConfig(ModConfig.Type.SYNCED, SERVER_CONFIG, "rftoolsdim-server.toml");
     }
 
     private static void setupGeneralConfig() {

@@ -31,14 +31,14 @@ import java.util.function.Supplier;
 
 import static mcjty.lib.datagen.DataGen.has;
 import static mcjty.rftoolsdim.setup.Registration.*;
-import static net.neoforged.neoforge.client.model.generators.ModelProvider.BLOCK_FOLDER;
+import static mcjty.lib.datagen.model.ModelProvider.BLOCK_FOLDER;
 
 public class EssencesModule implements IModule {
 
     public static final RBlock<BaseBlock, BlockItem, BlockAbsorberTileEntity> BLOCK_ABSORBER = RBLOCKS.registerBlock("block_absorber",
             BlockAbsorberTileEntity.class,
             BlockAbsorberTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             BlockAbsorberTileEntity::new);
     public static final DeferredItem<BlockItem> BLOCK_ABSORBER_ITEM = BLOCK_ABSORBER.item();
     public static final Supplier<BlockEntityType<BlockAbsorberTileEntity>> TYPE_BLOCK_ABSORBER = BLOCK_ABSORBER.be();
@@ -46,7 +46,7 @@ public class EssencesModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, FluidAbsorberTileEntity> FLUID_ABSORBER = RBLOCKS.registerBlock("fluid_absorber",
             FluidAbsorberTileEntity.class,
             FluidAbsorberTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             FluidAbsorberTileEntity::new);
     public static final DeferredItem<BlockItem> FLUID_ABSORBER_ITEM = FLUID_ABSORBER.item();
     public static final Supplier<BlockEntityType<FluidAbsorberTileEntity>> TYPE_FLUID_ABSORBER = FLUID_ABSORBER.be();
@@ -54,7 +54,7 @@ public class EssencesModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, BiomeAbsorberTileEntity> BIOME_ABSORBER = RBLOCKS.registerBlock("biome_absorber",
             BiomeAbsorberTileEntity.class,
             BiomeAbsorberTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             BiomeAbsorberTileEntity::new);
     public static final DeferredItem<BlockItem> BIOME_ABSORBER_ITEM = BIOME_ABSORBER.item();
     public static final Supplier<BlockEntityType<BiomeAbsorberTileEntity>> TYPE_BIOME_ABSORBER = BIOME_ABSORBER.be();
@@ -62,14 +62,14 @@ public class EssencesModule implements IModule {
     public static final RBlock<BaseBlock, BlockItem, StructureAbsorberTileEntity> STRUCTURE_ABSORBER = RBLOCKS.registerBlock("structure_absorber",
             StructureAbsorberTileEntity.class,
             StructureAbsorberTileEntity::createBlock,
-            block -> new BlockItem(block.get(), Registration.createStandardProperties()),
+            (block, properties) -> new BlockItem(block.get(), properties.useBlockDescriptionPrefix()),
             StructureAbsorberTileEntity::new);
     public static final DeferredItem<BlockItem> STRUCTURE_ABSORBER_ITEM = STRUCTURE_ABSORBER.item();
     public static final Supplier<BlockEntityType<StructureAbsorberTileEntity>> TYPE_STRUCTURE_ABSORBER = STRUCTURE_ABSORBER.be();
 
     public static final Supplier<AttachmentType<BiomeAbsorberData>> BIOME_ABSORBER_DATA = ATTACHMENT_TYPES.register(
             "biome_absorber_data", () -> AttachmentType.builder(() -> BiomeAbsorberData.DEFAULT)
-                    .serialize(BiomeAbsorberData.CODEC)
+                    .serialize(BiomeAbsorberData.CODEC.fieldOf("data"))
                     .build());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<BiomeAbsorberData>> ITEM_BIOME_ABSORBER_DATA = COMPONENTS.registerComponentType(
             "biome_absorber_data",
@@ -79,7 +79,7 @@ public class EssencesModule implements IModule {
 
     public static final Supplier<AttachmentType<BlockFluidAbsorberData>> BLOCKFLUID_ABSORBER_DATA = ATTACHMENT_TYPES.register(
             "blockfluid_absorber_data", () -> AttachmentType.builder(() -> BlockFluidAbsorberData.DEFAULT)
-                    .serialize(BlockFluidAbsorberData.CODEC)
+                    .serialize(BlockFluidAbsorberData.CODEC.fieldOf("data"))
                     .build());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlockFluidAbsorberData>> ITEM_BLOCKFLUID_ABSORBER_DATA = COMPONENTS.registerComponentType(
             "blockfluid_absorber_data",
@@ -89,7 +89,7 @@ public class EssencesModule implements IModule {
 
     public static final Supplier<AttachmentType<StructureAbsorberData>> STRUCTURE_ABSORBER_DATA = ATTACHMENT_TYPES.register(
             "structure_absorber_data", () -> AttachmentType.builder(() -> StructureAbsorberData.DEFAULT)
-                    .serialize(StructureAbsorberData.CODEC)
+                    .serialize(StructureAbsorberData.CODEC.fieldOf("data"))
                     .build());
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<StructureAbsorberData>> ITEM_STRUCTURE_ABSORBER_DATA = COMPONENTS.registerComponentType(
             "structure_absorber_data",
@@ -117,7 +117,7 @@ public class EssencesModule implements IModule {
                         .ironPickaxeTags()
                         .parentedItem("block/block_absorber")
                         .standardLoot(ITEM_BLOCKFLUID_ABSORBER_DATA.get())
-                        .blockState(p -> p.singleTextureBlockC(BLOCK_ABSORBER.block().get(), BLOCK_FOLDER + "/block_absorber", "block/blockabsorber", builder -> builder.renderType("cutout")))
+                        .blockState(p -> p.singleTextureBlock(BLOCK_ABSORBER.block().get(), BLOCK_FOLDER + "/block_absorber", "block/blockabsorber"))
                         .shaped(builder -> builder
                                         .define('s', mcjty.rftoolsbase.modules.various.VariousModule.DIMENSIONALSHARD.get())
                                         .define('C', Blocks.SPONGE)
@@ -128,7 +128,7 @@ public class EssencesModule implements IModule {
                         .ironPickaxeTags()
                         .parentedItem("block/fluid_absorber")
                         .standardLoot(ITEM_BLOCKFLUID_ABSORBER_DATA.get())
-                        .blockState(p -> p.singleTextureBlockC(FLUID_ABSORBER.block().get(), BLOCK_FOLDER + "/fluid_absorber", "block/fluidabsorber", builder -> builder.renderType("cutout")))
+                        .blockState(p -> p.singleTextureBlock(FLUID_ABSORBER.block().get(), BLOCK_FOLDER + "/fluid_absorber", "block/fluidabsorber"))
                         .shaped(builder -> builder
                                         .define('s', mcjty.rftoolsbase.modules.various.VariousModule.DIMENSIONALSHARD.get())
                                         .define('C', Blocks.SPONGE)
@@ -139,7 +139,7 @@ public class EssencesModule implements IModule {
                         .ironPickaxeTags()
                         .parentedItem("block/biome_absorber")
                         .standardLoot(ITEM_BIOME_ABSORBER_DATA.get())
-                        .blockState(p -> p.singleTextureBlockC(BIOME_ABSORBER.block().get(), BLOCK_FOLDER + "/biome_absorber", "block/biomeabsorber", builder -> builder.renderType("cutout")))
+                        .blockState(p -> p.singleTextureBlock(BIOME_ABSORBER.block().get(), BLOCK_FOLDER + "/biome_absorber", "block/biomeabsorber"))
                         .shaped(builder -> builder
                                         .define('s', mcjty.rftoolsbase.modules.various.VariousModule.DIMENSIONALSHARD.get())
                                         .define('C', Blocks.SPONGE)
@@ -150,7 +150,7 @@ public class EssencesModule implements IModule {
                         .ironPickaxeTags()
                         .parentedItem("block/structure_absorber")
                         .standardLoot(ITEM_STRUCTURE_ABSORBER_DATA.get())
-                        .blockState(p -> p.singleTextureBlockC(STRUCTURE_ABSORBER.block().get(), BLOCK_FOLDER + "/structure_absorber", "block/structureabsorber", builder -> builder.renderType("cutout")))
+                        .blockState(p -> p.singleTextureBlock(STRUCTURE_ABSORBER.block().get(), BLOCK_FOLDER + "/structure_absorber", "block/structureabsorber"))
                         .shaped(builder -> builder
                                         .define('s', mcjty.rftoolsbase.modules.various.VariousModule.DIMENSIONALSHARD.get())
                                         .define('C', Blocks.SPONGE)

@@ -1,7 +1,6 @@
 package mcjty.rftoolsdim.modules.decorative;
 
 import mcjty.lib.blocks.RBlock;
-import mcjty.lib.builder.BlockBuilder;
 import mcjty.lib.datagen.DataGen;
 import mcjty.lib.datagen.Dob;
 import mcjty.lib.modules.IModule;
@@ -17,17 +16,17 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 
 import static mcjty.lib.datagen.DataGen.has;
 import static mcjty.rftoolsdim.setup.Registration.registerSimpleBlock;
-import static net.neoforged.neoforge.client.model.generators.ModelProvider.BLOCK_FOLDER;
+import static mcjty.lib.datagen.model.ModelProvider.BLOCK_FOLDER;
 
 public class DecorativeModule implements IModule {
 
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLANK = registerSimpleBlock("dimensional_blank_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLOCK = registerSimpleBlock("dimensional_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_SMALL_BLOCK = registerSimpleBlock("dimensional_small_blocks", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS_BLOCK = registerSimpleBlock("dimensional_cross_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS2_BLOCK = registerSimpleBlock("dimensional_cross2_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN1_BLOCK = registerSimpleBlock("dimensional_pattern1_block", () -> new Block(BlockBuilder.STANDARD_IRON));
-    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN2_BLOCK = registerSimpleBlock("dimensional_pattern2_block", () -> new Block(BlockBuilder.STANDARD_IRON));
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLANK = registerSimpleBlock("dimensional_blank_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_BLOCK = registerSimpleBlock("dimensional_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_SMALL_BLOCK = registerSimpleBlock("dimensional_small_blocks", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS_BLOCK = registerSimpleBlock("dimensional_cross_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_CROSS2_BLOCK = registerSimpleBlock("dimensional_cross2_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN1_BLOCK = registerSimpleBlock("dimensional_pattern1_block", Block::new);
+    public static final RBlock<Block, BlockItem, BlockEntity> DIMENSIONAL_PATTERN2_BLOCK = registerSimpleBlock("dimensional_pattern2_block", Block::new);
 
     @Override
     public void init(FMLCommonSetupEvent event) {
