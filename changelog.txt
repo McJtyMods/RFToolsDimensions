@@ -1,3 +1,6 @@
+1.21-12.1.1:
+- Fixed Dimensional Blobs failing to inflict their defensive effects on nearby players.
+
 1.21-12.1.0:
 - Added Cherry Grove, Deep Dark, Ancient City, and Trial Chambers dimlets, plus more Mekanism materials.
 - Added Mob, Weather, and Effect controls and restored Oregen and Efficiency.

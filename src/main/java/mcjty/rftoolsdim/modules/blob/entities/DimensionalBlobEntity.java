@@ -31,17 +31,20 @@ public class DimensionalBlobEntity extends Monster {
     public float prevSquishFactor;
 
     private final DimletRarity rarity;
-    private AABB targetBox = null;
+    private final double infectionRange;
 
     private int tickCounter = 5;
 
     private static final TargetingConditions PREDICATE = TargetingConditions.forCombat();
-//            .allowUnseeable();
 
     public DimensionalBlobEntity(EntityType<? extends Monster> type, Level worldIn, DimletRarity rarity) {
         super(type, worldIn);
         this.rarity = rarity;
-        calculateTargetBox(getBoundingBox());
+        this.infectionRange = switch (rarity) {
+            case COMMON, UNCOMMON -> 5.0;
+            case RARE -> 9.0;
+            case LEGENDARY -> 15.0;
+        };
     }
 
     private static int getDefaultMaxHealth(DimletRarity rarity) {
@@ -119,25 +122,6 @@ public class DimensionalBlobEntity extends Monster {
         };
     }
 
-    // @todo 1.18
-//    @Override
-//    public void setBoundingBox(@Nonnull AABB bb) {
-//        super.setBoundingBox(bb);
-//        calculateTargetBox(bb);
-//    }
-
-    private void calculateTargetBox(AABB bb) {
-        if (rarity != null) {
-            double radius = switch (rarity) {
-                case COMMON, UNCOMMON -> 5.0;
-                case RARE -> 9.0;
-                case LEGENDARY -> 15.0;
-            };
-            targetBox = bb.inflate(radius);
-        }
-    }
-
-
     private void infectPlayer(Player player) {
         player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 100));
         player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100));
@@ -169,13 +153,11 @@ public class DimensionalBlobEntity extends Monster {
             }
 
             this.squishAmount *= 0.6F;
-        } else {
-            if (random.nextFloat() < .05) {
-                List<Player> players = level().getNearbyPlayers(PREDICATE, this, targetBox);
-                for (Player player : players) {
-                    infectPlayer(player);
-                }
-
+        } else if (random.nextFloat() < 0.05F) {
+            AABB targetBox = getBoundingBox().inflate(infectionRange);
+            List<Player> players = level().getNearbyPlayers(PREDICATE, this, targetBox);
+            for (Player player : players) {
+                infectPlayer(player);
             }
         }
     }
