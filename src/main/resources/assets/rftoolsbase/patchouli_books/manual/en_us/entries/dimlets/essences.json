@@ -11,7 +11,7 @@
   "pages": [
     {
       "type": "text",
-      "text": "Common, Rare, and Legendary Essence are crafting ingredients for dimlets and higher tier dimlet parts. They represent the rarity cost of a dimlet."
+      "text": "Dimensional Blobs drop Common, Rare, or Legendary Essence for dimlets and higher tier dimlet parts. All blobs can inflict Hunger and Weakness on nearby players. Rare and Legendary blobs also inflict Poison, and Legendary blobs can inflict Wither."
     },
     {
       "type": "text",
