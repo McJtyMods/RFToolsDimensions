@@ -1,3 +1,6 @@
+26.3-15.0.1-fabric:
+- Fixed Dimensional Blobs failing to inflict their defensive effects on nearby players.
+
 26.3-15.0.0-fabric:
 - Port to Minecraft 26.3 on Fabric.
 
