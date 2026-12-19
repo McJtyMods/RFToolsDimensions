@@ -563,7 +563,7 @@ public class CompiledDescriptor {
             return 0;
         }
         int cost = Math.max(0, maintainCostPerTick
-                + (int) (randomizedCostPerTick * DimensionConfig.RANDOMIZED_DIMLET_COST_FACTOR.get()));
+                + (int) (randomizedCostPerTick * DimensionConfig.getRandomizedDimletCostFactor()));
         if (efficiencyBonus == 0) {
             return cost;
         }

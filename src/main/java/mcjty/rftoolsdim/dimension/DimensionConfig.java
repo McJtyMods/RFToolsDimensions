@@ -1,6 +1,7 @@
 package mcjty.rftoolsdim.dimension;
 
 import mcjty.rftoolsdim.RFToolsDim;
+import mcjty.rftoolsdim.setup.Config;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Blocks;
@@ -108,8 +109,12 @@ public class DimensionConfig {
         SERVER_BUILDER.pop();
     }
 
+    public static double getRandomizedDimletCostFactor() {
+        return Config.SERVER_CONFIG.isLoaded() ? RANDOMIZED_DIMLET_COST_FACTOR.get() : RANDOMIZED_DIMLET_COST_FACTOR.getDefault();
+    }
+
     public static BlockState getDefaultBaseBlock() {
-        String name = DEFAULT_BASE_BLOCK.get();
+        String name = Config.SERVER_CONFIG.isLoaded() ? DEFAULT_BASE_BLOCK.get() : DEFAULT_BASE_BLOCK.getDefault();
         ResourceLocation id = ResourceLocation.tryParse(name);
         if (id != null && BuiltInRegistries.BLOCK.containsKey(id)) {
             return BuiltInRegistries.BLOCK.get(id).defaultBlockState();
@@ -119,7 +124,7 @@ public class DimensionConfig {
     }
 
     public static BlockState getDefaultBaseFluid() {
-        String name = DEFAULT_BASE_FLUID.get();
+        String name = Config.SERVER_CONFIG.isLoaded() ? DEFAULT_BASE_FLUID.get() : DEFAULT_BASE_FLUID.getDefault();
         ResourceLocation id = ResourceLocation.tryParse(name);
         if (id != null) {
             var fluid = BuiltInRegistries.FLUID.get(id).defaultFluidState();
