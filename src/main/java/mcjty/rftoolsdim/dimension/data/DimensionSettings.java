@@ -7,6 +7,7 @@ import mcjty.rftoolsdim.dimension.descriptor.CompiledDescriptor;
 import mcjty.rftoolsdim.dimension.descriptor.DescriptorError;
 import mcjty.rftoolsdim.dimension.descriptor.DimensionDescriptor;
 import mcjty.rftoolsdim.modules.dimlets.data.DimletKey;
+import mcjty.rftoolsdim.setup.Config;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
@@ -68,10 +69,16 @@ public class DimensionSettings {
     }
 
     public CompiledDescriptor getCompiledDescriptor() {
-        if (compiledDescriptor == null) {
-            compiledDescriptor = compileDescriptor(List.of());
+        var compiled = compiledDescriptor;
+        if (compiled == null) {
+            // The client validates saved world generation before the integrated server loads its config.
+            boolean configLoaded = Config.SERVER_CONFIG.isLoaded();
+            compiled = compileDescriptor(List.of());
+            if (configLoaded) {
+                compiledDescriptor = compiled;
+            }
         }
-        return compiledDescriptor;
+        return compiled;
     }
 
     public CompiledDescriptor getRuntimeDescriptor() {
