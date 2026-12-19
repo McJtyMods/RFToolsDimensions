@@ -14,8 +14,9 @@ plugins {
 // Prefer matching local libraries for standalone development of this new port.
 ['McJtyLib', 'TheOneProbe', 'RFToolsBase'].each { mod ->
     def configured = providers.gradleProperty("mod.${mod}").orNull
-    def checkout = configured ? file(configured) : file("../${mod}_fabric")
-    if (new File(checkout, 'build.gradle').isFile()) {
+    def candidates = configured ? [file(configured)] : [file("../${mod}"), file("../${mod}_fabric")]
+    def checkout = candidates.find { new File(it, 'build.gradle').isFile() }
+    if (checkout != null) {
         include mod
         project(":${mod}").projectDir = checkout
     }
