@@ -1,3 +1,6 @@
+26.1.2-13.0.2:
+- Restricted free dimlets at the Dimlet Workbench to creative players and operators.
+
 26.1.2-13.0.1:
 - Fixed Dimensional Blobs failing to inflict their defensive effects on nearby players.
 
