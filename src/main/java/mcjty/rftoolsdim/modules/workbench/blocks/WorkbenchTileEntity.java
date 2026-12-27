@@ -16,6 +16,7 @@ import mcjty.lib.tileentity.CapType;
 import mcjty.lib.tileentity.GenericTileEntity;
 import mcjty.lib.typed.Key;
 import mcjty.lib.typed.Type;
+import mcjty.lib.typed.TypedMap;
 import mcjty.lib.varia.LevelTools;
 import mcjty.lib.varia.OrientationTools;
 import mcjty.rftoolsbase.tools.ManualHelper;
@@ -185,7 +186,11 @@ public class WorkbenchTileEntity extends GenericTileEntity {
         return true;
     }
 
-    private void cheatDimlet(Player player, DimletKey key) {
+    private void cheatDimlet(Player player, TypedMap params) {
+        if (!player.isCreative() && !player.hasPermissions(2)) {
+            return;
+        }
+        DimletKey key = new DimletKey(DimletType.byName(params.get(PARAM_TYPE)), params.get(PARAM_ID));
         ItemStack dimlet = DimletTools.getDimletStack(key);
         ItemHandlerHelper.giveItemToPlayer(player, dimlet);
     }
@@ -297,7 +302,7 @@ public class WorkbenchTileEntity extends GenericTileEntity {
             (te, player, params) -> te.suggestParts(player, new DimletKey(DimletType.byName(params.get(PARAM_TYPE)), params.get(PARAM_ID))));
     @ServerCommand
     public static final Command<?> CMD_CHEATDIMLET = Command.<WorkbenchTileEntity>create("workbench.cheatDimlet",
-            (te, player, params) -> te.cheatDimlet(player, new DimletKey(DimletType.byName(params.get(PARAM_TYPE)), params.get(PARAM_ID))));
+            WorkbenchTileEntity::cheatDimlet);
     @ServerCommand
     public static final Command<?> CMD_HILIGHT_PATTERN = Command.<WorkbenchTileEntity>create("workbench.hilightPattern",
             (te, player, params) -> te.hilightPattern(player, new DimletKey(DimletType.byName(params.get(PARAM_TYPE)), params.get(PARAM_ID))));
