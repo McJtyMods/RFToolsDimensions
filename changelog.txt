@@ -1,3 +1,6 @@
+26.1.2-13.0.3-fabric:
+- Restricted free dimlets at the Dimlet Workbench to creative players and operators.
+
 26.1.2-13.0.2-fabric:
 - Added Dimlet variant matching in Reliable Recipe Viewer
 
